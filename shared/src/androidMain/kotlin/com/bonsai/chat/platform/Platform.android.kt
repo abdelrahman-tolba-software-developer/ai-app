@@ -104,8 +104,8 @@ actual fun currentTimeMillis(): Long = System.currentTimeMillis()
 
 actual fun batteryInfo(): BatteryInfo {
     val mgr = androidAppContext()
-        .getSystemService(Context.BATTERY_SERVICE) as? android.app.BatteryManager
-    val level = mgr?.getIntProperty(android.app.BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: 100
+        .getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
+    val level = mgr?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: 100
     val charging = mgr?.isCharging ?: false
     return BatteryInfo(levelPercent = level, charging = charging)
 }

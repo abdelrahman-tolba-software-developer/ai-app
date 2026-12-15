@@ -62,7 +62,7 @@ class DuckDuckGoProvider(
         val body = client.get(
             "https://html.duckduckgo.com/html/?q=" + encodeQuery(query),
         ) {
-            header(HttpHeaders.UserAgent, DESKTOP_UA)
+            headers.append(HttpHeaders.UserAgent, DESKTOP_UA)
         }.bodyAsText()
 
         val results = mutableListOf<SearchHit>()
@@ -131,7 +131,7 @@ class DuckDuckGoProvider(
                             s.substring(j + 1, j + 3).toIntOrNull(16)?.let { bytes += it }
                             j += 3
                         }
-                        out.append(bytes.toByteArray().decodeToString())
+                        out.append(ByteArray(bytes.size) { bytes[it].toByte() }.decodeToString())
                         i = j
                     } else {
                         out.append(c); i++

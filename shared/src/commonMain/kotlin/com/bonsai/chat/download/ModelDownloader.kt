@@ -12,12 +12,15 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.utils.io.readAvailable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import okio.FileSystem
 import okio.Path
 import okio.Path.Companion.toPath
+import okio.buffer
+import okio.use
 
 /**
  * Resumable HF model downloader, single implementation for both platforms
@@ -181,19 +184,20 @@ class ModelDownloader(
                 }
 
                 val channel = resp.bodyAsChannel()
-                val sink = fs.appending(part)
+                // appendingSink returns a raw Sink: buffer() it so write(ByteArray) is available
+                val sink = fs.appendingSink(part).buffer()
                 try {
                     var lastEmit = currentTimeMillis()
                     var rateWindowStart = lastEmit
                     var rateWindowBytes = 0L
-                    while (!channel.isClosedForRead) {
-                        val buf = ByteArray(64 * 1024)
-                        val read = channel.readAvailable(buf)
-                        if (read <= 0) continue
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val read = channel.readAvailable(buf, 0, buf.size)
+                        if (read <= 0) break // EOF: the hash/size check below catches truncation
                         sink.write(buf, 0, read)
                         hasher.update(buf, 0, read)
-                        bytesDone += read
-                        rateWindowBytes += read
+                        bytesDone += read.toLong()
+                        rateWindowBytes += read.toLong()
 
                         val now = currentTimeMillis()
                         if (now - lastEmit >= PROGRESS_INTERVAL_MS) {
@@ -291,11 +295,12 @@ class ModelDownloader(
     private fun hashFilePrefix(path: Path, hasher: Sha256, upTo: Long): Boolean = try {
         fs.source(path).use { src ->
             var remaining = upTo
-            val buf = ByteArray(128 * 1024)
+            val buf = okio.Buffer()
             while (remaining > 0) {
-                val n = src.read(buf, 0, minOf(buf.size.toLong(), remaining).toInt())
-                if (n <= 0) break
-                hasher.update(buf, 0, n)
+                val n = src.read(buf, minOf(remaining, 128L * 1024L))
+                if (n <= 0L) break
+                val bytes = buf.readByteArray()
+                hasher.update(bytes, 0, bytes.size)
                 remaining -= n
             }
         }
@@ -306,14 +311,19 @@ class ModelDownloader(
 
     fun readState(dir: Path): DownloadState? = try {
         if (!fs.exists(statePath(dir))) null
-        else json.decodeFromString(DownloadState.serializer(), fs.read(statePath(dir)) { readString() })
+        else json.decodeFromString(
+            DownloadState.serializer(),
+            fs.read(statePath(dir)) { readUtf8() },
+        )
     } catch (_: Throwable) {
         null
     }
 
     private fun writeState(dir: Path, state: DownloadState) = try {
         fs.createDirectories(dir)
-        fs.write(statePath(dir)) { writeString(json.encodeToString(DownloadState.serializer(), state)) }
+        fs.write(statePath(dir)) {
+            writeUtf8(json.encodeToString(DownloadState.serializer(), state))
+        }
     } catch (_: Throwable) {
         // best-effort persistence; resume falls back to .part size without etag check
     }
@@ -338,10 +348,16 @@ class ModelDownloader(
 
 // ---- small okio compat helpers ---------------------------------------------
 
-/** Delete-then-move promotion; okio has no atomic rename abstraction. */
+/** Delete-then-rename promotion; okio exposes `atomicMove` but not POSIX
+ * rename-over-existing, so the target is cleared first. */
 internal fun okio.FileSystem.atomicRename(from: Path, to: Path) {
     runCatching { delete(to) }
-    move(from, to)
+    runCatching { atomicMove(from, to) }.onFailure {
+        // some filesystems refuse atomic moves onto a just-deleted path;
+        // fall back to a plain (still correct, slower) copy + delete
+        copy(from, to)
+        delete(from)
+    }
 }
 
 internal fun okio.FileSystem.deleteIfExistsCompat(path: Path) {
