@@ -3,6 +3,9 @@ kotlin = "2.3.20"
 compose-multiplatform = "1.13.0"
 agp = "9.5.3"
 android-compileSdk = "37"
+# AGP 9 split SDK minors out: Compose Multiplatform 1.13's Android artifacts
+# require platform 37.1+, installed via `sdkmanager "platforms;android-37.2"`.
+android-compileSdkMinor = "2"
 android-minSdk = "26"
 android-targetSdk = "36"
 coroutines = "1.10.2"
