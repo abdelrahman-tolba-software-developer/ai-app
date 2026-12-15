@@ -21,7 +21,7 @@ object AndroidBootstrap {
     private val pressureHandlers = mutableListOf<() -> Unit>()
 
     fun init(context: Context) {
-        if (::appContext.get()) return
+        if (::appContext.isInitialized) return
         val app = context.applicationContext as? Application ?: context.applicationContext
         appContext = app
         app.registerComponentCallbacks(object : ComponentCallbacks2 {
@@ -62,16 +62,19 @@ actual fun storageInfo(): StorageInfo {
     return StorageInfo(freeBytes = stat.availableBytes, totalBytes = stat.totalBytes)
 }
 
-actual fun deviceRamGb(): Int = try {
-    val si: StructSysinfo = Os.sysinfo()
-    val totalBytes = si.totalram.toLong() * si.page_size.toLong()
-    (totalBytes / (1024L * 1024L * 1024L)).toInt()
-} catch (_: Throwable) {
-    val mi = android.app.ActivityManager(androidAppContext()).memoryInfo
-    (mi.totalMem / (1024L * 1024L * 1024L)).toInt()
+actual fun deviceRamGb(): Int {
+    // ActivityManager.memoryInfo.totalMem is the documented device-total read
+    // (no permission, works on every API level we support).
+    val am = androidAppContext()
+        .getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+    val totalBytes = am?.let {
+        val info = android.app.ActivityManager.MemoryInfo()
+        it.getMemoryInfo(info)
+        info.totalMem
+    } ?: 0L
+    return (totalBytes / (1024L * 1024L * 1024L)).toInt()
 }
 
-@Suppress("DEPRECATION")
 private fun androidAppContext(): Context = AndroidBootstrap.appContext
 
 actual fun isNetworkUnmetered(): Boolean {
