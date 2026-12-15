@@ -1,0 +1,1 @@
+Shared chat feature layer providing serializable conversation models, JSON-file-backed persistence, and a single-turn ViewModel that orchestrates RAG augmentation, LLM streaming, thinking-partitioning, and state management.

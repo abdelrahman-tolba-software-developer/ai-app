@@ -1,0 +1,4 @@
+- Platform differences are expressed as `expect`/`actual` pairs in matching package paths (`bridge`, `net`, `platform`) rather than runtime feature checks.
+- Native interop is wrapped in a thin `LlamaNative` object whose methods validate availability first and delegate to either JNI `external` declarations or cinterop `bonsai_*` functions.
+- Platform-specific configuration values (GPU layers, quantized KV, model storage path, network metering) are exposed as top-level `actual fun` returning primitive types instead of objects.
+- Memory-pressure callbacks are registered once per platform via a mutable list of handlers and dispatched synchronously when the OS notification fires.

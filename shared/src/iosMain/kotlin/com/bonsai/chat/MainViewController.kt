@@ -2,6 +2,7 @@ package com.bonsai.chat
 
 import androidx.compose.ui.window.ComposeUIViewController
 import com.bonsai.chat.platform.fireMemoryPressure
+import com.bonsai.chat.ui.App
 import platform.UIKit.UIViewController
 
 /**

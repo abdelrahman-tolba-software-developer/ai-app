@@ -1,0 +1,128 @@
+# 知识卡导出索引文件
+schema_version: 1
+locale: en-US
+branch: main
+nodes_managed: true
+exported_at: "2026-12-15T18:27:27Z"
+modules:
+    "":
+        dir_name: Bonsai Chat Gradle Multi-Module Root
+        title: Bonsai Chat Gradle Multi-Module Root
+        scope:
+            - build.gradle.kts
+            - gradle.properties
+            - settings.gradle.kts
+            - gradle/
+        source_files: []
+        children:
+            - android_app
+            - native_llama_bridge
+            - shared_core
+            - shared_platform_impls
+        depends_on: []
+        related_to: []
+    android_app:
+        dir_name: Android Application Shell
+        title: Android Application Shell
+        scope:
+            - androidApp/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: shared_core
+    native_llama_bridge:
+        dir_name: Bonsai Native Bridge (llama.cpp C ABI + Android JNI)
+        title: Bonsai Native Bridge (llama.cpp C ABI + Android JNI)
+        scope:
+            - native/bridge/
+            - native/jni/
+            - native/CMakeLists.txt
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: shared_core/platform_bridge_net
+            - path: shared_platform_impls
+    shared_core:
+        dir_name: Bonsai Chat Shared Core
+        title: Bonsai Chat Shared Core
+        scope:
+            - shared/src/commonMain/kotlin/com/bonsai/chat/
+        source_files: []
+        children:
+            - shared_core/chat_feature
+            - shared_core/download_feature
+            - shared_core/models_settings
+            - shared_core/platform_bridge_net
+            - shared_core/ui
+        depends_on: []
+        related_to:
+            - path: android_app
+    shared_core/chat_feature:
+        dir_name: Chat Feature Core (Models, Repository & ViewModel)
+        title: Chat Feature Core (Models, Repository & ViewModel)
+        scope:
+            - shared/src/commonMain/kotlin/com/bonsai/chat/chat/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: shared_core/models_settings
+            - path: shared_core/ui
+    shared_core/download_feature:
+        dir_name: Resumable Model File Downloader
+        title: Resumable Model File Downloader
+        scope:
+            - shared/src/commonMain/kotlin/com/bonsai/chat/download/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: shared_core/models_settings
+    shared_core/models_settings:
+        dir_name: Model Catalog, App Settings & Hand-Wired Dependency Graph
+        title: Model Catalog, App Settings & Hand-Wired Dependency Graph
+        scope:
+            - shared/src/commonMain/kotlin/com/bonsai/chat/models/
+            - shared/src/commonMain/kotlin/com/bonsai/chat/settings/
+            - shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: shared_core/chat_feature
+            - path: shared_core/download_feature
+    shared_core/platform_bridge_net:
+        dir_name: Platform, Native & Network Bridge Abstractions
+        title: Platform, Native & Network Bridge Abstractions
+        scope:
+            - shared/src/commonMain/kotlin/com/bonsai/chat/platform/
+            - shared/src/commonMain/kotlin/com/bonsai/chat/bridge/
+            - shared/src/commonMain/kotlin/com/bonsai/chat/net/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: native_llama_bridge
+    shared_core/ui:
+        dir_name: Shared Compose UI Screens (Model Picker, Chat, Settings, Downloads)
+        title: Shared Compose UI Screens (Model Picker, Chat, Settings, Downloads)
+        scope:
+            - shared/src/commonMain/kotlin/com/bonsai/chat/ui/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: shared_core/chat_feature
+    shared_platform_impls:
+        dir_name: Platform-Specific Shared Implementations (Android & iOS)
+        title: Platform-Specific Shared Implementations (Android & iOS)
+        scope:
+            - shared/src/androidMain/kotlin/com/bonsai/chat/
+            - shared/src/iosMain/kotlin/com/bonsai/chat/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: native_llama_bridge

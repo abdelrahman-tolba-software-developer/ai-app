@@ -1,0 +1,9 @@
+schema_version: 1
+module_path: shared_core/download_feature
+title: Resumable Model File Downloader
+scope:
+    - shared/src/commonMain/kotlin/com/bonsai/chat/download/
+source_files: []
+depends_on: []
+related_to:
+    - path: shared_core/models_settings

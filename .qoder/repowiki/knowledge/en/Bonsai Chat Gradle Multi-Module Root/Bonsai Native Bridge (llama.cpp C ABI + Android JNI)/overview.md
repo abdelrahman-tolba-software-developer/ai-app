@@ -1,0 +1,1 @@
+C++ bridge exposing a narrow C ABI over llama.cpp for GGUF model loading, chat-template rendering, and streaming token generation, with an Android JNI wrapper on top.

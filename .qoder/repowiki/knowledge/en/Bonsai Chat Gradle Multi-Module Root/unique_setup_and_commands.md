@@ -1,0 +1,1 @@
+Build the whole tree with `./gradlew assemble` or `./gradlew :androidApp:assembleDebug`; the root only declares plugins and repositories — all per-module configuration lives in each subproject's `build.gradle.kts`.

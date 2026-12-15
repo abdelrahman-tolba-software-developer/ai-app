@@ -1,0 +1,1 @@
+Gradle Kotlin DSL with `libs.versions.toml` catalog, AGP 9 paired with Kotlin Multiplatform `com.android.library`, Compose Multiplatform, and Kotlin/Native for the JNI bridge to llama.cpp.

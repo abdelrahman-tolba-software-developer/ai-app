@@ -1,0 +1,1 @@
+C++17 bridging llama.cpp (stock ggml-org/llama.cpp pinned at 557d16642f31c0de2a1781b6b5a2d9ab403e83c3, Ternary-Bonsai-2-*-Q2_0) via its C API; Android JNI 1.6 for the `libbonsai.so` export.

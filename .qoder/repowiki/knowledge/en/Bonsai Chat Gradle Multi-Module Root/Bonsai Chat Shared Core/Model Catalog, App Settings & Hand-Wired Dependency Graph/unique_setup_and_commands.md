@@ -1,0 +1,1 @@
+SHA256 values in `ModelCatalog` are refreshed by the external script `native/tools/fetch-sha256sums.sh`; empty `expectedSha256` means hash verification is skipped (used for the 2.5-27B repo which publishes no checksums). Stock build targets `Ternary-Bonsai-*-Q2_0.gguf`; PQ2_0 / MTP variants require the PrismML fork build gated behind `native/PIN.md`.

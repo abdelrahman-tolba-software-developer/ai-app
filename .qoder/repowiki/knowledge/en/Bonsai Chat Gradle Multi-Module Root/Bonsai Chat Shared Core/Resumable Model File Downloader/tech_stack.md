@@ -1,0 +1,1 @@
+Kotlin Multiplatform commonMain using Ktor Client for HTTP, Okio FileSystem for cross-platform I/O, kotlinx.serialization for `download.state.json`, kotlinx.coroutines Flow/StateFlow for reactive status, and a platform-provided `Sha256` digest from `com.bonsai.chat.platform`.

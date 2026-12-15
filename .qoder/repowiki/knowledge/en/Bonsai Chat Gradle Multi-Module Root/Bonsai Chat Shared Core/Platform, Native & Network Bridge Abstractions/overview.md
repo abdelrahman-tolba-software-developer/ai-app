@@ -1,0 +1,1 @@
+Kotlin/expect abstractions that let shared chat code reach platform storage, the llama.cpp C bridge, and a per-platform Ktor HTTP client without depending on Android or iOS specifics.

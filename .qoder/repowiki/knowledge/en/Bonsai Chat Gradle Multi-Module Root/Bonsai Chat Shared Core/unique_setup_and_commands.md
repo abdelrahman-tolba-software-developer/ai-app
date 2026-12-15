@@ -1,0 +1,1 @@
+Call `AppGraph.init()` exactly once from each platform entry point before any screen renders; all state is then accessed through the global `AppGraph` singletons.

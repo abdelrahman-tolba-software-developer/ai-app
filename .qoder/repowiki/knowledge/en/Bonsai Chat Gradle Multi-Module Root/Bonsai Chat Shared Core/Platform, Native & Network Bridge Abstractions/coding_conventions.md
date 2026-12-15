@@ -1,0 +1,3 @@
+- Platform-specific behavior is exposed as `expect` declarations in `commonMain` with matching `actual` implementations per target, keeping shared code free of Android/iOS imports.
+- Bridge contracts are expressed as `expect object` or `expect fun` pairs accompanied by immutable `data class` parameter types (e.g. `NativeGenParams`, `StorageInfo`, `BatteryInfo`) rather than ad-hoc argument lists.
+- Long-lived native resources are identified by opaque `Long` handles returned from `load` and passed back into every subsequent call, with `unload` and `cancel` for teardown.

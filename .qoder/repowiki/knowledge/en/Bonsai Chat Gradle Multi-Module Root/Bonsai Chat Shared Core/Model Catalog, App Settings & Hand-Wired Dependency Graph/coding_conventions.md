@@ -1,0 +1,4 @@
+- Model and setting data classes are annotated with `@Serializable` and use default property values so deserialization can fall back gracefully when keys are missing.
+- The `BonsaiModelId` enum exposes a companion `of(value)` parser that returns `null` for unknown strings, and callers fall back to `BONSAI_4B` rather than crashing.
+- Mutable dependencies exposed from `AppGraph` use `lateinit var` with `private set` and are initialized exactly once inside `init()` guarded by an `initialized` flag.
+- Platform-specific configuration is injected via `internal expect fun` declarations in `AppGraph` and resolved per platform, keeping the common code free of platform branches.

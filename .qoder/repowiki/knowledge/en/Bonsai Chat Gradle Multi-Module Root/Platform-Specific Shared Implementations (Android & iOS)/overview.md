@@ -1,0 +1,1 @@
+Kotlin Multiplatform `actual` implementations for platform primitives, native inference bridge, HTTP client engine, and app graph wiring that differ between Android and iOS.

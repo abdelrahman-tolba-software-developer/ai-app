@@ -1,0 +1,2 @@
+- Plugins are declared centrally in the root `build.gradle.kts` with `apply false` and referenced via `alias(libs.plugins.*)` in subprojects.
+- Dependency versions are pinned exclusively in `gradle/libs.versions.toml` and consumed through type-safe project accessors.

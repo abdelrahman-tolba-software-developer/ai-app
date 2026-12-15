@@ -1,0 +1,1 @@
+Kotlin Multiplatform `expect`/`actual`; Ktor `HttpClient` with per-platform engines (okhttp / darwin); llama.cpp via a hand-written `bonsai_*` C ABI bridged through JNI (Android) and cinterop (iOS).

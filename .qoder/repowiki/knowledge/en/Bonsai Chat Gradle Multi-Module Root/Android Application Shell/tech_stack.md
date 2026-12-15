@@ -1,0 +1,1 @@
+Kotlin Android + Jetpack Compose (`composeCompiler` plugin), AGP classic DSL, Java 17 target, androidx.activity.compose, kotlinx-coroutines-android; depends on the `:shared` KMP module for all UI and logic.

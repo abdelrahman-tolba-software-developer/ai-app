@@ -14,7 +14,8 @@ actual fun platformHttpClient(configure: HttpClientConfig<*>.() -> Unit): HttpCl
     HttpClient(Darwin) {
         configure()
         engine {
-            handleRedirects = true
+            // Ktor 3.x Darwin has no handleRedirects; NSURLSession follows
+            // redirects by default via URLSessionConfiguration.default.
             configureRequest {
                 setAllowsCellularAccess(true)
                 setTimeoutInterval(120.0)

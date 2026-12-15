@@ -1,0 +1,1 @@
+Thin Android application entry point that bootstraps the Compose UI and platform services, delegating all business logic and UI to the shared Kotlin Multiplatform module.

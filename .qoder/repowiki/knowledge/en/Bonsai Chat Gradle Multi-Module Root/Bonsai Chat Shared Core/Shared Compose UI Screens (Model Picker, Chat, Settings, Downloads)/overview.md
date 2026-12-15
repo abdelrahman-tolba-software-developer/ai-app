@@ -1,0 +1,1 @@
+Platform-agnostic Compose screens that render the model picker, chat surface with streaming reasoning traces, settings, and download progress for the Bonsai on-device chat app.

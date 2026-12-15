@@ -21,7 +21,11 @@ kotlin {
     ).forEach { iosTarget ->
         iosTarget.binaries.framework {
             baseName = "Shared"
-            isStatic = true
+            // Must be dynamic: `linkerOpts` below only takes effect if there is
+            // a real link step. With isStatic = true the binary is just an `ar`
+            // archive of objects, so -force_load is silently ignored and the
+            // bonsai_*/llama_* symbols stay undefined and break the app link.
+            isStatic = false
             // llama.cpp / ggml static libraries produced by
             // native/ios/build-llama-xcframework.sh (see native/PIN.md)
             linkerOpts(

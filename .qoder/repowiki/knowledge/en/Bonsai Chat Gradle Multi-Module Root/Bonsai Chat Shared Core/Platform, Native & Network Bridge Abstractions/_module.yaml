@@ -1,0 +1,11 @@
+schema_version: 1
+module_path: shared_core/platform_bridge_net
+title: Platform, Native & Network Bridge Abstractions
+scope:
+    - shared/src/commonMain/kotlin/com/bonsai/chat/platform/
+    - shared/src/commonMain/kotlin/com/bonsai/chat/bridge/
+    - shared/src/commonMain/kotlin/com/bonsai/chat/net/
+source_files: []
+depends_on: []
+related_to:
+    - path: native_llama_bridge
