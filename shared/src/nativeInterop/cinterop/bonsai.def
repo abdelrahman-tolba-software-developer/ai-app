@@ -1,0 +1,6 @@
+package = com.bonsai.chat.cinterop
+headers = bonsai_bridge.h
+
+# Static libraries are force-loaded via shared/build.gradle.kts framework
+# linkerOpts once native/ios/build-llama-xcframework.sh has produced them under
+# native/ios/prebuilt/. The cinterop klib itself only needs the header.

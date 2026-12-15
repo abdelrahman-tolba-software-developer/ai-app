@@ -1,0 +1,23 @@
+# Gradle / IntelliJ
+.gradle/
+build/
+*/build/
+local.properties
+.idea/
+.kotlin/
+
+# Xcode
+iosApp/build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+
+# Native build artifacts
+native/ios/build/
+native/ios/prebuilt/
+native/ios/BonsaiNative.xcframework/
+
+# Model fixtures used by instrumented tests
+fixtures/
+
+.DS_Store
