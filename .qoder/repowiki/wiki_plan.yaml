@@ -1,0 +1,45 @@
+version: 1
+
+scope:
+  include:
+    - "shared/src/**"
+    - "shared/build.gradle.kts"
+    - "androidApp/**"
+    - "iosApp/**"
+    - "native/bridge/**"
+    - "native/jni/**"
+    - "native/ios/**"
+    - "native/tools/**"
+    - "native/CMakeLists.txt"
+    - "native/PIN.md"
+    - "gradle/libs.versions.toml"
+    - "gradle/wrapper/**"
+    - "settings.gradle.kts"
+    - "build.gradle.kts"
+    - "gradle.properties"
+  exclude:
+    - "native/llama.cpp/**"
+    - "**/build/**"
+    - "shared/.cxx/**"
+    - ".gradle/**"
+    - ".kotlin/**"
+
+repowiki:
+  template: "architecture"
+  notes:
+    - text: "native/llama.cpp is a vendored upstream submodule (stock ggml-org/llama.cpp, master) pinned at commit 557d16642f31c0de2a1781b6b5a2d9ab403e83c3. Treat it as a third-party dependency, not project code — do not document its internals as part of this app's architecture."
+      author: "knowledge-plan"
+    - text: "The MVP loads Ternary-Bonsai-2-*-Q2_0.gguf files, which are mainline-compatible with stock llama.cpp. The PrismML fork (PrismML-Eng/llama.cpp, `prism` branch / prism-v7 line) is NOT yet enabled and is required only for PQ2_0/PTQ1_0 quantization packings plus MTP speculative decoding. The `prism-v6` line is stale — never present it as a target."
+      author: "knowledge-plan"
+    - text: "Fork upgrade gate (native/PIN.md): the stock-path smoke test must be green, then the fork build plus the same smoke test on both Android and iOS, before the catalog is flipped to PQ2_0 files in ModelCatalog.quantFor. Describe this as a two-stage gate, not an optional cleanup."
+      author: "knowledge-plan"
+    - text: "Stock and fork share the same public llama.cpp C API, so enabling the fork is a submodule pointer swap plus rebuild only — no Kotlin changes. bonsai_bridge.h is the stability boundary that makes this possible; document it as the contract between native and Kotlin."
+      author: "knowledge-plan"
+  documents: []
+
+knowledgecard:
+  notes:
+    - text: "Exclude native/llama.cpp/** from knowledge module cards — it is a vendored third-party submodule, not a module of this project."
+      author: "knowledge-plan"
+    - text: "Record the llama.cpp pin as: stock ggml-org/llama.cpp at 557d16642f31c0de2a1781b6b5a2d9ab403e83c3, supporting Ternary-Bonsai-2-*-Q2_0. The PrismML-Eng fork (`prism` / prism-v7) is pending and gated behind a stock-then-fork smoke test on both platforms before ModelCatalog.quantFor switches to PQ2_0."
+      author: "knowledge-plan"

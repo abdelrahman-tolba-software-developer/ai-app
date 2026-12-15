@@ -51,7 +51,8 @@ class StreamPartitionerTest {
             thinkingEnabled = false,
         )
         assertEquals("", thinking)
-        assertEquals("no thinking at ", answer)
+        // finish() trims the pair; the stray marker must not survive
+        assertEquals("no thinking at", answer)
     }
 
     @Test

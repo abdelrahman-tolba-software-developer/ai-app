@@ -34,11 +34,17 @@ class StreamPartitioner(
     /** Index where the answer text starts, or -1 while still thinking. */
     private var answerStart: Int = -1
 
+    /** Index where the delimiter that ended thinking starts (never leaked). */
+    private var delimiterStart: Int = -1
+
     fun push(chunk: String): Delta {
         sb.append(chunk)
         if (thinkingEnabled && answerStart < 0) {
             val (idx, len) = firstDelimiter()
-            if (idx >= 0) answerStart = idx + len
+            if (idx >= 0) {
+                delimiterStart = idx
+                answerStart = idx + len
+            }
         }
         val t = currentThinking()
         val a = currentAnswer()
@@ -66,10 +72,29 @@ class StreamPartitioner(
 
     fun currentThinking(): String {
         if (!thinkingEnabled) return ""
-        val end = if (answerStart >= 0) answerStart else sb.length
-        // a partially streamed delimiter tail must not show up as thinking
-        val raw = sb.substring(0, end)
+        // once the delimiter is complete we cut exactly at it; while thinking
+        // is still streaming, hide a partial delimiter fragment
+        val raw = if (delimiterStart >= 0) {
+            sb.substring(0, delimiterStart)
+        } else {
+            sb.substring(0, hidePartialDelimiter(sb.length))
+        }
         return stripOpen(raw).trimEnd()
+    }
+
+    /**
+     * When a delimiter is only partially streamed at the tail of the thinking
+     * section, cut the visible thinking before that fragment so the UI never
+     * flashes `<|end` mid-token.
+     */
+    private fun hidePartialDelimiter(until: Int): Int {
+        val tail = sb.substring(0, until)
+        for (d in delimiters) {
+            for (len in 1 until d.length) {
+                if (tail.endsWith(d.substring(0, len))) return until - len
+            }
+        }
+        return until
     }
 
     fun currentAnswer(): String {

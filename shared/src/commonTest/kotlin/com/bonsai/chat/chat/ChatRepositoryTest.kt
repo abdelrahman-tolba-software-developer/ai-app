@@ -3,6 +3,7 @@ package com.bonsai.chat.chat
 import com.bonsai.chat.search.SearchHit
 import com.bonsai.chat.settings.AppSettings
 import com.bonsai.chat.settings.SettingsStore
+import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -69,4 +70,4 @@ class ChatRepositoryTest {
     }
 }
 
-private fun String.toOkioPath() = okio.Path.Companion.toPath(this)
+private fun String.toOkioPath(): okio.Path = toPath()

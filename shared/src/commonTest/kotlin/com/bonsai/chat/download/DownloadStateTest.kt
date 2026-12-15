@@ -46,8 +46,12 @@ class DownloadStateTest {
 
     @Test
     fun unknownSizeSkipsPreflight() {
-        val file = ModelCatalog.byId(com.bonsai.chat.models.BonsaiModelId.BONSAI_9B).stockFile
-        assertEquals(0L, requiredBytesFor(file)) // sizeBytes == 0 until verified
+        // a repo that publishes no size => preflight must not block the
+        // download (the HEAD response is the authority instead)
+        val unknown = com.bonsai.chat.models.ModelFile("some-file.gguf", sizeBytes = 0L)
+        assertEquals(0L, requiredBytesFor(unknown))
+        val known = ModelCatalog.byId(com.bonsai.chat.models.BonsaiModelId.BONSAI_9B).stockFile
+        assertTrue(requiredBytesFor(known) > 0L, "verified sizes must preflight")
     }
 
     @Test

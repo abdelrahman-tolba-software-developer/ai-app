@@ -1,5 +1,8 @@
 [versions]
-kotlin = "2.3.20"
+# Kotlin must be >= the compiler that produced Compose Multiplatform's iOS
+# klibs: CMP 1.13.0 ships abi_version 2.4.0 (built with 2.4.20), and a
+# Kotlin/Native 2.3.x compiler refuses to read those klibs.
+kotlin = "2.4.20"
 compose-multiplatform = "1.13.0"
 agp = "9.5.3"
 android-compileSdk = "37"
