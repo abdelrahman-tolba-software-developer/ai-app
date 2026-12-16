@@ -41,7 +41,7 @@
 				F1A2000000000000000000B1 /* iOSApp.swift */,
 				F1A2000000000000000000B2 /* Info.plist */,
 			);
-			path = iosApp/iosApp;
+			path = iosApp;
 			sourceTree = "<group>";
 		};
 		F1A2000000000000000000D2 /* Products */ = {
@@ -215,6 +215,10 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../shared/build/bin/iosArm64/debugFramework",
+				);
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = iosApp/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -222,6 +226,11 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					Shared,
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.bonsai.chat.ios;
 				PRODUCT_NAME = bonsaiApp;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -236,6 +245,10 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../shared/build/bin/iosArm64/releaseFramework",
+				);
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = iosApp/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -243,6 +256,11 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					Shared,
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.bonsai.chat.ios;
 				PRODUCT_NAME = bonsaiApp;
 				SWIFT_EMIT_LOC_STRINGS = YES;

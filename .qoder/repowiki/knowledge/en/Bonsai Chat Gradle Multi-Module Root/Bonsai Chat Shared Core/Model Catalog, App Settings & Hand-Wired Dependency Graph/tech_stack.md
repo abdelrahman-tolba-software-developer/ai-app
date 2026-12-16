@@ -1,1 +1,0 @@
-Kotlin Multiplatform commonMain with kotlinx.serialization (`@Serializable`, `Json`) for settings persistence, Okio `FileSystem` for JSON I/O, and Kotlinx Coroutines (`CoroutineScope` + `SupervisorJob` + `Dispatchers.Default`) for background work. Model weights come from Hugging Face repos under `prism-ml/Ternary-Bonsai-*`.

@@ -30,6 +30,10 @@ kotlin {
             // native/ios/build-llama-xcframework.sh (see native/PIN.md)
             linkerOpts(
                 "-force_load", "${rootProject.projectDir}/native/ios/prebuilt/libbonsai-bridge.a",
+                // ggml-blas.o and ops.o reference vecLib (vDSP_*, cblas_sgemm);
+                // the combined archive pulls libggml-blas.a in, so the framework
+                // that supplies them must be named at the framework link.
+                "-framework", "Accelerate",
             )
         }
         iosTarget.compilations.getByName("main").cinterops.create("bonsai") {
@@ -86,6 +90,12 @@ android {
                 abiFilters += listOf("arm64-v8a", "x86_64")
             }
         }
+    }
+    testOptions {
+        // JVM unit tests have no Android framework: without this, an unmocked
+        // android.util.Log call throws inside OkHttp's logger and distorts
+        // anything measured through the HTTP client.
+        unitTests.isReturnDefaultValues = true
     }
     externalNativeBuild {
         cmake {

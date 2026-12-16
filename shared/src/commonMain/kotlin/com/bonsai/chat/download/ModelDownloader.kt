@@ -5,9 +5,10 @@ import com.bonsai.chat.models.ModelFile
 import com.bonsai.chat.net.platformHttpClient
 import com.bonsai.chat.platform.Sha256
 import com.bonsai.chat.platform.currentTimeMillis
-import io.ktor.client.request.get
-import io.ktor.client.request.header
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.head
+import io.ktor.client.request.header
+import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.HttpHeaders
@@ -15,7 +16,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.utils.io.readAvailable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.channelFlow
 import okio.FileSystem
 import okio.Path
 import okio.Path.Companion.toPath
@@ -57,6 +58,19 @@ class ModelDownloader(
      */
     var useForkQuants: Boolean = false
 
+    /**
+     * Hugging Face read token for the gated prism-ml repos. Blank means
+     * anonymous, which those repos reject with 401. [AppGraph] keeps this in
+     * step with `AppSettings.hfToken`.
+     */
+    var authToken: String = ""
+
+    /** Attach `Authorization: Bearer` only when a token is actually configured. */
+    private fun HttpRequestBuilder.authorize() {
+        val token = authToken.trim()
+        if (token.isNotEmpty()) header(HttpHeaders.Authorization, "Bearer $token")
+    }
+
     fun fileFor(model: BonsaiModel): ModelFile =
         if (useForkQuants) {
             model.forkMtpFile ?: model.forkFile ?: model.stockFile
@@ -79,27 +93,38 @@ class ModelDownloader(
 
     private val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
 
-    fun download(model: BonsaiModel, file: ModelFile): Flow<DownloadEvent> = flow {
+    // channelFlow, not flow: the progress ticks are emitted from inside Ktor's
+    // `execute { }` block, and the Darwin engine runs that block under its own
+    // Job. `flow { }` forbids emission from another coroutine — that is what
+    // failed the iPhone download with "Flow invariant is violated" — while
+    // channelFlow's ProducerScope takes sends from anywhere and keeps them ordered.
+    fun download(model: BonsaiModel, file: ModelFile): Flow<DownloadEvent> = channelFlow {
         val url = hfResolveUrl(model, file)
         val dir = dirFor(model).also { fs.createDirectories(it) }
         val part = partPath(dir, file)
         val final = finalPath(dir, file)
 
         if (fs.exists(final)) {
-            emit(DownloadEvent.Completed)
-            return@flow
+            send(DownloadEvent.Completed)
+            return@channelFlow
         }
 
         // ---- probe + resume validation -------------------------------------
         val headResp: HttpResponse = try {
-            client.head(url)
+            client.head(url) { authorize() }
         } catch (t: Throwable) {
-            emit(DownloadEvent.Failed("network probe failed: ${t.message}", retryable = true))
-            return@flow
+            send(DownloadEvent.Failed("network probe failed: ${t.message}", retryable = true))
+            return@channelFlow
         }
         if (headResp.status == HttpStatusCode.NotFound) {
-            emit(DownloadEvent.Failed("file not found on ${model.hfRepo} — check catalog", retryable = false))
-            return@flow
+            send(DownloadEvent.Failed("file not found on ${model.hfRepo} — check catalog", retryable = false))
+            return@channelFlow
+        }
+        // Checked before Started is emitted: a gated repo otherwise leaves the UI
+        // sitting on "Starting 0%" through the whole retry ladder.
+        gatedRepoMessage(headResp.status.value, authToken.isNotBlank())?.let {
+            send(DownloadEvent.Failed(it, retryable = false))
+            return@channelFlow
         }
         val liveEtag = headResp.headers[HttpHeaders.ETag] ?: ""
         val total = headResp.headers[HttpHeaders.ContentLength]?.toLongOrNull()
@@ -117,16 +142,16 @@ class ModelDownloader(
 
         if (total > 0 && resumeFrom >= total) {
             // part already complete on disk — go straight to verify
-            emit(DownloadEvent.Verifying)
+            send(DownloadEvent.Verifying)
             if (verifyAndPromote(part, final, file, dir, url, liveEtag, total)) {
-                emit(DownloadEvent.Completed)
+                send(DownloadEvent.Completed)
             } else {
-                emit(DownloadEvent.Failed("checksum mismatch after resume", retryable = true))
+                send(DownloadEvent.Failed("checksum mismatch after resume", retryable = true))
             }
-            return@flow
+            return@channelFlow
         }
 
-        emit(DownloadEvent.Started(total))
+        send(DownloadEvent.Started(total))
 
         // ---- streamed fetch with backoff ------------------------------------
         var hasher = Sha256()
@@ -134,8 +159,8 @@ class ModelDownloader(
         if (resumeFrom > 0) {
             // must hash the already-downloaded prefix for verification
             if (!hashFilePrefix(part, hasher, resumeFrom)) {
-                emit(DownloadEvent.Failed("cannot read partial file", retryable = true))
-                return@flow
+                send(DownloadEvent.Failed("cannot read partial file", retryable = true))
+                return@channelFlow
             }
             bytesDone = resumeFrom
         }
@@ -147,76 +172,93 @@ class ModelDownloader(
         var lastRetryable = true
 
         while (!succeeded && attempt < MAX_ATTEMPTS) {
-            try {
-                val resp = client.get(url) {
+            // The pump has to live inside `execute`. `client.get()` hands back an
+            // HttpResponse that outlives the engine call, so Ktor buffers the body
+            // in memory before returning it: measured against the live endpoint, a
+            // 100 MB range took 33 s to "return headers" and then read out in 4 ms.
+            // On a 546 MB model that means no tick, no .part file and an OOM; on
+            // iOS jetsam kills the process. prepareGet{}.execute{} streams instead
+            // (headers in 0.8 s, bytes spread across the read loop).
+            val outcome = try {
+                client.prepareGet(url) {
+                    authorize()
                     if (bytesDone > 0) {
                         header(HttpHeaders.Range, "bytes=$bytesDone-")
                         if (liveEtag.isNotEmpty()) {
                             header(HttpHeaders.IfRange, liveEtag)
                         }
                     }
-                }
-                when {
-                    resp.status == HttpStatusCode.PartialContent -> {
-                        // true resume
-                    }
-                    resp.status == HttpStatusCode.OK -> {
-                        // server ignored Range: restart from scratch
-                        if (bytesDone > 0) {
+                }.execute { resp ->
+                    when {
+                        resp.status == HttpStatusCode.PartialContent -> Unit // true resume
+                        resp.status == HttpStatusCode.OK -> {
+                            // server ignored Range: restart from scratch
+                            if (bytesDone > 0) {
+                                bytesDone = 0
+                                hasher = Sha256() // streaming hash cannot rewind
+                                fs.delete(part)
+                            }
+                        }
+                        resp.status == HttpStatusCode.RequestedRangeNotSatisfiable -> {
+                            // Stale offset: drop the partial so the next attempt asks
+                            // for the whole file. Counted as an attempt, because an
+                            // unbounded reset here would spin against a 416 forever.
+                            fs.deleteIfExistsCompat(part)
                             bytesDone = 0
-                            hasher = Sha256() // streaming hash cannot rewind
-                            fs.delete(part)
+                            lastError = "partial file beyond end of remote file"
+                            return@execute Attempt.RETRY
+                        }
+                        else -> {
+                            // The token can go stale between probe and transfer (revoked,
+                            // terms withdrawn), so re-check here and stop immediately.
+                            gatedRepoMessage(resp.status.value, authToken.isNotBlank())?.let {
+                                send(DownloadEvent.Failed(it, retryable = false))
+                                return@execute Attempt.STOP
+                            }
+                            lastError = "unexpected HTTP ${resp.status}"
+                            lastRetryable = resp.status.value >= 500
+                            return@execute Attempt.RETRY
                         }
                     }
-                    resp.status == HttpStatusCode.RequestedRangeNotSatisfiable -> {
-                        fs.deleteIfExistsCompat(part)
-                        bytesDone = 0
-                        continue
-                    }
-                    else -> {
-                        lastError = "unexpected HTTP ${resp.status}"
-                        lastRetryable = resp.status.value >= 500
-                        attempt++
-                        delay(backoffMs + (0..500L).random())
-                        backoffMs = (backoffMs * 2).coerceAtMost(30_000L)
-                        continue
-                    }
-                }
 
-                val channel = resp.bodyAsChannel()
-                // appendingSink returns a raw Sink: buffer() it so write(ByteArray) is available
-                val sink = fs.appendingSink(part).buffer()
-                try {
-                    var lastEmit = currentTimeMillis()
-                    var rateWindowStart = lastEmit
-                    var rateWindowBytes = 0L
-                    val buf = ByteArray(64 * 1024)
-                    while (true) {
-                        val read = channel.readAvailable(buf, 0, buf.size)
-                        if (read <= 0) break // EOF: the hash/size check below catches truncation
-                        sink.write(buf, 0, read)
-                        hasher.update(buf, 0, read)
-                        bytesDone += read.toLong()
-                        rateWindowBytes += read.toLong()
+                    val channel = resp.bodyAsChannel()
+                    // appendingSink returns a raw Sink: buffer() it so write(ByteArray) is available
+                    val sink = fs.appendingSink(part).buffer()
+                    try {
+                        var lastEmit = currentTimeMillis()
+                        var rateWindowStart = lastEmit
+                        var rateWindowBytes = 0L
+                        val buf = ByteArray(64 * 1024)
+                        while (true) {
+                            val read = channel.readAvailable(buf, 0, buf.size)
+                            if (read <= 0) break // EOF: the hash/size check below catches truncation
+                            sink.write(buf, 0, read)
+                            hasher.update(buf, 0, read)
+                            bytesDone += read.toLong()
+                            rateWindowBytes += read.toLong()
 
-                        val now = currentTimeMillis()
-                        if (now - lastEmit >= PROGRESS_INTERVAL_MS) {
-                            val dt = (now - rateWindowStart).coerceAtLeast(1L)
-                            val bps = rateWindowBytes * 1000 / dt
-                            val eta =
-                                if (bps > 0 && total > bytesDone) (total - bytesDone) / bps else -1
-                            emit(DownloadEvent.Progress(bytesDone, total, bps, eta))
-                            lastEmit = now
-                            rateWindowStart = now
-                            rateWindowBytes = 0
-                            writeState(dir, DownloadState(url, liveEtag, bytesDone, total))
+                            val now = currentTimeMillis()
+                            if (now - lastEmit >= PROGRESS_INTERVAL_MS) {
+                                val dt = (now - rateWindowStart).coerceAtLeast(1L)
+                                val bps = rateWindowBytes * 1000 / dt
+                                val eta =
+                                    if (bps > 0 && total > bytesDone) (total - bytesDone) / bps else -1
+                                send(DownloadEvent.Progress(bytesDone, total, bps, eta))
+                                lastEmit = now
+                                rateWindowStart = now
+                                rateWindowBytes = 0
+                                // A tick the UI can see but a resume cannot rebuild from is
+                                // a lie: flush so .part on disk matches the reported count.
+                                sink.flush()
+                                writeState(dir, DownloadState(url, liveEtag, bytesDone, total))
+                            }
                         }
+                    } finally {
+                        sink.flush()
+                        sink.close()
                     }
-                } finally {
-                    sink.flush()
-                    sink.close()
+                    Attempt.STREAMED
                 }
-                succeeded = true
             } catch (t: kotlinx.coroutines.CancellationException) {
                 writeState(dir, DownloadState(url, liveEtag, bytesDone, total))
                 throw t // cooperative pause: keep .part, caller cancels flow
@@ -224,28 +266,42 @@ class ModelDownloader(
                 lastError = t.message ?: "download failed"
                 lastRetryable = true
                 writeState(dir, DownloadState(url, liveEtag, bytesDone, total))
+                Attempt.RETRY
+            }
+
+            if (outcome == Attempt.STOP) return@channelFlow
+
+            if (outcome == Attempt.STREAMED) {
+                succeeded = true
+            } else {
                 attempt++
+                // re-open Range on next attempt from current .part size, and never
+                // count bytes that the failed read did not get to disk
+                if (fs.exists(part)) bytesDone = fs.metadata(part).size ?: bytesDone
+                // Without this the screen keeps the last live tick — a speed that no
+                // longer exists — for the whole backoff, which reads exactly like a
+                // slow but healthy download. A zero rate prints "-- MB/s" and
+                // "calculating…": connected, but no bytes moving.
+                if (total > 0L) send(DownloadEvent.Progress(bytesDone, total, 0L, -1L))
                 if (attempt < MAX_ATTEMPTS) {
                     delay(backoffMs + (0..500L).random())
                     backoffMs = (backoffMs * 2).coerceAtMost(30_000L)
-                    // re-open Range on next attempt from current .part size
-                    if (fs.exists(part)) bytesDone = fs.metadata(part).size ?: bytesDone
                 }
             }
         }
 
         if (!succeeded) {
-            emit(DownloadEvent.Failed(lastError, lastRetryable))
-            return@flow
+            send(DownloadEvent.Failed(lastError, lastRetryable))
+            return@channelFlow
         }
 
         // ---- verify ---------------------------------------------------------
-        emit(DownloadEvent.Verifying)
+        send(DownloadEvent.Verifying)
         if (verifyAndPromoteWithHasher(part, final, hasher, file, dir, url, liveEtag, bytesDone)) {
-            emit(DownloadEvent.Completed)
+            send(DownloadEvent.Completed)
         } else {
             fs.deleteIfExistsCompat(part) // corrupt: full restart next time
-            emit(DownloadEvent.Failed("checksum verification failed", retryable = true))
+            send(DownloadEvent.Failed("checksum verification failed", retryable = true))
         }
     }
 
@@ -347,6 +403,14 @@ class ModelDownloader(
 }
 
 // ---- small okio compat helpers ---------------------------------------------
+
+/**
+ * What one streamed attempt achieved. The transfer runs inside
+ * `HttpStatement.execute { }`, whose block is an ordinary (non-inline) lambda, so
+ * the loop cannot be steered with `continue` from in there — the block reports
+ * back instead and the retry ladder stays in the `while` body.
+ */
+private enum class Attempt { STREAMED, RETRY, STOP }
 
 /** Delete-then-rename promotion; okio exposes `atomicMove` but not POSIX
  * rename-over-existing, so the target is cleared first. */

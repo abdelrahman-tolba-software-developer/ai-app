@@ -1,1 +1,0 @@
-Gradle root that wires the Android app, shared Kotlin/Compose core, and native llama.cpp bridge into a single multiplatform build via version catalogs and plugin aliases.

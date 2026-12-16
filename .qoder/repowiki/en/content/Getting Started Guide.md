@@ -5,14 +5,13 @@
 - [settings.gradle.kts](file://settings.gradle.kts)
 - [build.gradle.kts](file://build.gradle.kts)
 - [gradle.properties](file://gradle.properties)
-- [libs.versions.toml](file://gradle/libs.versions.toml)
 - [androidApp/build.gradle.kts](file://androidApp/build.gradle.kts)
 - [shared/build.gradle.kts](file://shared/build.gradle.kts)
 - [native/CMakeLists.txt](file://native/CMakeLists.txt)
 - [native/PIN.md](file://native/PIN.md)
+- [native/jni/llama_jni.cpp](file://native/jni/llama_jni.cpp)
 - [native/bridge/bonsai_bridge.h](file://native/bridge/bonsai_bridge.h)
 - [native/bridge/bonsai_bridge.cpp](file://native/bridge/bonsai_bridge.cpp)
-- [native/jni/llama_jni.cpp](file://native/jni/llama_jni.cpp)
 - [native/ios/build-llama-xcframework.sh](file://native/ios/build-llama-xcframework.sh)
 - [androidApp/src/main/kotlin/com/bonsai/chat/MainActivity.kt](file://androidApp/src/main/kotlin/com/bonsai/chat/MainActivity.kt)
 - [shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt)
@@ -32,13 +31,13 @@
 9. [Conclusion](#conclusion)
 
 ## Introduction
-This guide helps you set up, build, and run Bonsai Chat on Android and iOS. It covers prerequisites, environment setup, Gradle-based builds for both platforms, the multi-module structure, first launch behavior (including model download), and verification that the native bridge is compiled and linked correctly.
+This guide helps you set up, build, and run Bonsai Chat on Android and iOS. It covers prerequisites, environment setup, Gradle-based builds for both platforms, the Kotlin Multiplatform multi-module layout, first launch behavior including model downloads, and verification that the native bridge is compiled and linked correctly.
 
 ## Project Structure
 Bonsai Chat uses a Kotlin Multiplatform layout with three top-level modules:
-- androidApp: thin Android application shell that boots the shared UI and platform bootstrap.
-- shared: Kotlin Multiplatform module containing business logic, UI, and platform-specific implementations. It also drives the native CMake build for Android and links the prebuilt iOS static library.
-- native: C/C++ code implementing the narrow C ABI over llama.cpp, plus Android JNI glue and an iOS build script that produces a static archive and xcframework.
+- `androidApp`: thin Android application shell that boots the shared UI and platform bootstrap.
+- `shared`: Kotlin Multiplatform module containing business logic, UI, and platform-specific implementations. It also drives the native CMake build for Android and links the prebuilt iOS static library.
+- `native`: C/C++ code implementing the narrow C ABI over llama.cpp, plus Android JNI glue and an iOS build script that produces a static archive and xcframework.
 
 ```mermaid
 graph TB
@@ -65,7 +64,8 @@ S --> X
 
 **Diagram sources**
 - [settings.gradle.kts:31-33](file://settings.gradle.kts#L31-L33)
-- [shared/build.gradle.kts:66-92](file://shared/build.gradle.kts#L66-L92)
+- [shared/build.gradle.kts:18-44](file://shared/build.gradle.kts#L18-L44)
+- [shared/build.gradle.kts:74-100](file://shared/build.gradle.kts#L74-L100)
 - [native/CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
 - [native/ios/build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
 
@@ -88,9 +88,8 @@ Notes:
 
 **Section sources**
 - [gradle.properties:1-22](file://gradle.properties#L1-L22)
-- [libs.versions.toml:1-57](file://gradle/libs.versions.toml#L1-L57)
 - [androidApp/build.gradle.kts:12-46](file://androidApp/build.gradle.kts#L12-L46)
-- [shared/build.gradle.kts:66-92](file://shared/build.gradle.kts#L66-L92)
+- [shared/build.gradle.kts:74-100](file://shared/build.gradle.kts#L74-L100)
 
 ## Installation and Environment Setup
 1. Install JDK 17+, Android SDK (compileSdk 37.1+), Xcode, and CMake 3.22.1.
@@ -124,7 +123,7 @@ What happens under the hood:
 - native/CMakeLists.txt checks for the llama.cpp submodule, builds ggml backends, and links bonsai-bridge into libbonsai.so via the JNI layer.
 
 **Section sources**
-- [shared/build.gradle.kts:66-92](file://shared/build.gradle.kts#L66-L92)
+- [shared/build.gradle.kts:74-100](file://shared/build.gradle.kts#L74-L100)
 - [native/CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
 - [androidApp/build.gradle.kts:12-60](file://androidApp/build.gradle.kts#L12-L60)
 
@@ -143,7 +142,7 @@ What happens under the hood:
 
 **Section sources**
 - [native/ios/build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
-- [shared/build.gradle.kts:18-36](file://shared/build.gradle.kts#L18-L36)
+- [shared/build.gradle.kts:18-44](file://shared/build.gradle.kts#L18-L44)
 
 ## First Launch Experience
 On first launch, the app initializes the dependency graph, reconciles recommended models based on device RAM, and auto-starts a download when on an unmetered network. Subsequent launches reuse downloaded weights.
@@ -218,7 +217,7 @@ VerifyIOS --> End
 ```
 
 **Diagram sources**
-- [shared/build.gradle.kts:66-92](file://shared/build.gradle.kts#L66-L92)
+- [shared/build.gradle.kts:74-100](file://shared/build.gradle.kts#L74-L100)
 - [native/CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
 - [native/jni/llama_jni.cpp:151-190](file://native/jni/llama_jni.cpp#L151-L190)
 - [native/ios/build-llama-xcframework.sh:62-81](file://native/ios/build-llama-xcframework.sh#L62-L81)

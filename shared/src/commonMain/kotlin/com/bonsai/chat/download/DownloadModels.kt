@@ -56,3 +56,28 @@ fun requiredBytesFor(file: ModelFile): Long =
 
 fun hfResolveUrl(model: BonsaiModel, file: ModelFile): String =
     "https://huggingface.co/${model.hfRepo}/resolve/main/${file.fileName}"
+
+/**
+ * Message for a Hugging Face auth rejection, or null for any other status.
+ *
+ * Every prism-ml Bonsai repo is gated, so an anonymous HEAD/GET answers 401 or
+ * 403. Retrying cannot fix that, so the downloader fails immediately with text
+ * that names the actual remedy instead of burning five backoff attempts on a
+ * "unexpected HTTP 401" the user cannot act on. Takes a raw status code rather
+ * than a Ktor type so this stays unit-testable.
+ */
+fun gatedRepoMessage(statusCode: Int, tokenSet: Boolean): String? = when (statusCode) {
+    401 -> if (tokenSet) {
+        "Hugging Face rejected the token (401) — make sure it is a read token for this repo"
+    } else {
+        "This model is gated on Hugging Face — add an access token in Settings"
+    }
+
+    403 -> if (tokenSet) {
+        "Your token has no access to this repo (403) — accept the model terms on Hugging Face"
+    } else {
+        "This model is gated on Hugging Face — add an access token in Settings"
+    }
+
+    else -> null
+}

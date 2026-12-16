@@ -1,1 +1,0 @@
-Kotlin Multiplatform commonMain; kotlinx.serialization (`@Serializable`, `Json { ignoreUnknownKeys = true }`) for JSON persistence; okio `FileSystem` for file I/O; kotlinx.coroutines `StateFlow`/`MutableStateFlow` + `Job` for reactive state and turn cancellation; consumes `com.bonsai.chat.engine.LlmEngine` and `com.bonsai.chat.thinking.StreamPartitioner` from sibling modules.

@@ -1,5 +1,0 @@
-- Data classes representing persisted or serialized entities are annotated with `@Serializable` and use default values for optional fields (e.g. `thinking`, `sources`, `reasoningLevel`, `error`).
-- All filesystem operations in `ChatRepository` are wrapped in `runCatching` so malformed or missing files degrade to empty results rather than throwing.
-- UI state is exposed as a read-only `StateFlow` backed by a private `MutableStateFlow`, with public mutation methods updating `_state.value` via `copy(...)`.
-- Long-running work (per-turn generation) is launched on an injected `CoroutineScope` and tracked in a `turnJob` field so it can be cancelled via `stopGeneration()`.
-- External dependencies are injected through constructor parameters (engine, repo, settingsStore, rag, scope, ensureModelLoaded) rather than looked up internally, enabling composition from `AppGraph`.

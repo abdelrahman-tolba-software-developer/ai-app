@@ -1,1 +1,0 @@
-Kotlin Multiplatform with expect/actual for platform bridges, Okio `FileSystem` for cross-platform IO, Ktor HTTP client (per-platform) for Hugging Face downloads and DuckDuckGo search, kotlinx.coroutines `SupervisorJob` scope for long-running tasks, and llama.cpp C bridge exposed via `bridge.LlamaNative.kt`.

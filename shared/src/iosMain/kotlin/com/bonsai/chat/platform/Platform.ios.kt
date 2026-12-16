@@ -90,8 +90,16 @@ actual fun storageInfo(): StorageInfo {
 }
 
 actual fun deviceRamGb(): Int {
+    // iOS reports the memory an app may actually use, not the hardware size: a
+    // 4 GB iPhone14,4 returns ~3.5 GiB here. Truncating that to 3 GB would push
+    // the 2B (minRamGb = 4) through the TOO_LARGE_FOR_DEVICE gate, so round up
+    // to the hardware RAM class the catalog constants were written against.
     val bytes = runCatching { NSProcessInfo.processInfo.physicalMemory.toLong() }.getOrNull()
-    return if (bytes != null && bytes > 0) (bytes / (1024L * 1024L * 1024L)).toInt() else 4
+    if (bytes != null && bytes > 0) {
+        val gb = 1024L * 1024L * 1024L
+        return ((bytes + gb - 1) / gb).toInt()
+    }
+    return 4
 }
 
 /**

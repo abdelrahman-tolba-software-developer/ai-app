@@ -1,1 +1,0 @@
-Quant selection is toggled via `ModelDownloader.useForkQuants = true` to switch between stock Q2_0 and PrismML PQ2_0/MTP files; this flag plus a rebuild is the documented path for enabling the forked native build once pinned in `native/PIN.md`.

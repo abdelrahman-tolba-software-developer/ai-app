@@ -26,18 +26,38 @@ class DownloadRepository(
 
     private val jobs = mutableMapOf<BonsaiModelId, Job>()
 
-    /** Reconcile on-disk files with in-memory status at app start. */
-    fun reconcile(deviceRamGb: Int) {
+    /**
+     * Reconcile on-disk files with in-memory status at app start.
+     *
+     * [forceAllowed] is the set of `BonsaiModelId.name` the user acknowledged as
+     * oversized; those skip the RAM gate so a forced download keeps showing its
+     * real state (READY / PAUSED / NOT_DOWNLOADED) across launches instead of
+     * reverting to TOO_LARGE_FOR_DEVICE.
+     */
+    fun reconcile(deviceRamGb: Int, forceAllowed: Set<String> = emptySet()) {
         val snapshot = mutableMapOf<BonsaiModelId, ModelState>()
         for (model in ModelCatalog.ALL) {
             val file = downloader.fileFor(model)
+            val oversized = deviceRamGb < model.minRamGb && model.id.name !in forceAllowed
             val status = when {
-                deviceRamGb < model.minRamGb -> ModelStatus.TOO_LARGE_FOR_DEVICE
+                oversized -> ModelStatus.TOO_LARGE_FOR_DEVICE
                 downloader.isDownloaded(model, file) -> ModelStatus.READY
                 downloader.hasPartial(model, file) -> ModelStatus.PAUSED
                 else -> ModelStatus.NOT_DOWNLOADED
             }
-            snapshot[model.id] = ModelState(model, status)
+            val paused = status == ModelStatus.PAUSED
+            // A partial restored at launch has no live event, so without this the
+            // card would read "Paused · 0%". The persisted resume state already
+            // knows how far the transfer got; replay it as a Progress tick with
+            // no rate samples (speed stays "--", ETA "calculating…").
+            val resume = if (paused) downloader.readState(downloader.dirFor(model)) else null
+            snapshot[model.id] = ModelState(
+                model,
+                status,
+                resume
+                    ?.takeIf { it.totalBytes > 0L }
+                    ?.let { DownloadEvent.Progress(it.doneBytes, it.totalBytes, 0L, -1L) },
+            )
         }
         _states.update { snapshot }
     }

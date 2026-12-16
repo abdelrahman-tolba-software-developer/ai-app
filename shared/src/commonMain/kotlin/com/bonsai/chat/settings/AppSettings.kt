@@ -14,9 +14,34 @@ data class AppSettings(
     val webSearchEnabled: Boolean = false,
     val showLargeModels: Boolean = false,
     val firstLaunchDone: Boolean = false,
+    /**
+     * Model ids the user explicitly acknowledged as oversized for this device
+     * ("Force download"). [BonsaiModelId.name] values. Without an entry here a
+     * model below its `minRamGb` is reported TOO_LARGE_FOR_DEVICE on every
+     * launch, which would hide a deliberately forced download.
+     */
+    val forceAllowedModelIds: List<String> = emptyList(),
+    /**
+     * Hugging Face read token, sent as `Authorization: Bearer` on the model
+     * probe and download. The prism-ml Bonsai repos are gated: without a token
+     * they answer 401 and nothing downloads. Stored in settings.json inside
+     * app-private storage, and never sent anywhere except huggingface.co.
+     */
+    val hfToken: String = "",
+    /**
+     * Read every finished assistant reply aloud through the OS voice. Off by
+     * default: audio that starts on its own is not something to surprise a user
+     * with on the first turn.
+     */
+    val autoSpeakReplies: Boolean = false,
 ) {
     val activeModel: BonsaiModelId get() = BonsaiModelId.of(activeModelId) ?: BonsaiModelId.BONSAI_4B
     val reasoning: ReasoningLevel get() = ReasoningLevel.of(reasoningLevel)
+
+    fun allowsOversized(id: BonsaiModelId): Boolean = forceAllowedModelIds.contains(id.name)
+
+    /** Trimmed token, or null when none is configured. */
+    val hfAuthToken: String? get() = hfToken.trim().ifBlank { null }
 }
 
 /** settings.json + conversations/ under the models root (plan: no Datastore). */

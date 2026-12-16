@@ -1,1 +1,0 @@
-No build script in scope; the module is compiled as part of the shared multiplatform module. Persistence root directory is injected at construction via `ChatRepository(fs, rootDir)` and must be writable by the host platform's `FileSystem` implementation.

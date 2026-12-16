@@ -30,7 +30,7 @@ This document explains the iOS implementation of the native bridge that connects
 - The cinterop binding definition and how it maps headers, types, and functions.
 - How Swift integrates with the generated Kotlin/Native framework.
 - Memory management across ARC, Kotlin/Native interop, and native C++.
-- iOS build configuration for static linking, xcframework creation, signing, and deployment targets.
+- iOS build configuration for dynamic linking, xcframework creation, signing, and deployment targets.
 - Debugging strategies for symbol resolution, framework loading, and memory issues on iOS.
 
 The stability boundary between Kotlin and native code is the header file defining the `bonsai_*` C API. Upgrading from stock llama.cpp to the PrismML fork requires only a rebuild because both expose the same public C surface.
@@ -74,27 +74,27 @@ Impl --> Header
 ```
 
 **Diagram sources**
-- [build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 - [CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
 - [bonsai_bridge.h:1-63](file://native/bridge/bonsai_bridge.h#L1-L63)
 - [bonsai_bridge.cpp:1-362](file://native/bridge/bonsai_bridge.cpp#L1-L362)
-- [LlamaNative.ios.kt:1-119](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L119)
+- [LlamaNative.ios.kt:1-126](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L126)
 - [bonsai.def:1-7](file://shared/src/nativeInterop/cinterop/bonsai.def#L1-L7)
-- [build.gradle.kts:1-93](file://shared/build.gradle.kts#L1-L93)
+- [build.gradle.kts:1-101](file://shared/build.gradle.kts#L1-L101)
 - [Info.plist:1-48](file://iosApp/iosApp/Info.plist#L1-L48)
 
 **Section sources**
-- [build.gradle.kts:18-36](file://shared/build.gradle.kts#L18-L36)
+- [build.gradle.kts:18-44](file://shared/build.gradle.kts#L18-L44)
 - [CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
-- [build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 
 ## Core Components
 - Narrow C ABI header: defines the stable contract between Kotlin and native code.
 - C++ bridge implementation: manages sessions, tokenization, sampling, KV cache reuse, stop tags, and error reporting.
 - Kotlin cinterop binding: declares package, headers, and includes; generates Kotlin declarations.
-- Kotlin iOS actual: marshals parameters, allocates native memory, invokes C functions, and frees strings.
+- Kotlin iOS actual: marshals parameters, allocates native memory, invokes C functions, and frees strings using modern kotlinx.cinterop types.
 - Build scripts: compile llama.cpp + bridge into static archives and an xcframework for iOS.
-- Gradle configuration: wires cinterop, links static libraries, and builds a static framework for iOS targets.
+- Gradle configuration: wires cinterop, links dynamic frameworks, and builds a dynamic framework for iOS targets.
 
 Key responsibilities:
 - `bonsai_load/unload`: session lifecycle and context ladder fallback.
@@ -106,11 +106,11 @@ Key responsibilities:
 - [bonsai_bridge.h:14-57](file://native/bridge/bonsai_bridge.h#L14-L57)
 - [bonsai_bridge.cpp:133-359](file://native/bridge/bonsai_bridge.cpp#L133-L359)
 - [bonsai.def:1-7](file://shared/src/nativeInterop/cinterop/bonsai.def#L1-L7)
-- [LlamaNative.ios.kt:30-119](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L30-L119)
-- [build.gradle.kts:18-36](file://shared/build.gradle.kts#L18-L36)
+- [LlamaNative.ios.kt:30-126](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L30-L126)
+- [build.gradle.kts:18-44](file://shared/build.gradle.kts#L18-L44)
 
 ## Architecture Overview
-The iOS runtime path flows from Swift to Kotlin to cinterop-generated bindings, then into the native bridge. Static libraries are force-loaded at link time so the cinterop klib only needs the header.
+The iOS runtime path flows from Swift to Kotlin to cinterop-generated bindings, then into the native bridge. Dynamic frameworks are linked at link time so the cinterop klib can access all symbols directly without force-loading static archives.
 
 ```mermaid
 sequenceDiagram
@@ -139,7 +139,7 @@ Kt-->>Swift : Int result
 ```
 
 **Diagram sources**
-- [LlamaNative.ios.kt:34-109](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L34-L109)
+- [LlamaNative.ios.kt:34-114](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L34-L114)
 - [bonsai_bridge.cpp:133-359](file://native/bridge/bonsai_bridge.cpp#L133-L359)
 
 ## Detailed Component Analysis
@@ -160,16 +160,16 @@ DefFile --> Headers["Map headers = bonsai_bridge.h"]
 Headers --> IncludeDirs["IncludeDirs = native/bridge"]
 IncludeDirs --> GenBindings["Generate Kotlin declarations"]
 GenBindings --> LinkStatic["Linker opts: -force_load libbonsai-bridge.a"]
-LinkStatic --> Framework["Build static framework 'Shared'"]
+LinkStatic --> Framework["Build dynamic framework 'Shared'"]
 ```
 
 **Diagram sources**
 - [bonsai.def:1-7](file://shared/src/nativeInterop/cinterop/bonsai.def#L1-L7)
-- [build.gradle.kts:18-36](file://shared/build.gradle.kts#L18-L36)
+- [build.gradle.kts:18-44](file://shared/build.gradle.kts#L18-L44)
 
 **Section sources**
 - [bonsai.def:1-7](file://shared/src/nativeInterop/cinterop/bonsai.def#L1-L7)
-- [build.gradle.kts:18-36](file://shared/build.gradle.kts#L18-L36)
+- [build.gradle.kts:18-44](file://shared/build.gradle.kts#L18-L44)
 
 ### Header Contract and Type Conversions
 The header defines:
@@ -225,11 +225,13 @@ BridgeAPI --> BatchCallback : "invokes"
 - [bonsai_bridge.h:14-57](file://native/bridge/bonsai_bridge.h#L14-L57)
 
 ### Kotlin iOS Actual Implementation
-The iOS actual bridges Kotlin types to cinterop calls:
-- Allocates arrays of C strings for roles and contents.
-- Marshals `bonsai_gen_params` fields.
+The iOS actual bridges Kotlin types to cinterop calls using modern kotlinx.cinterop patterns:
+- Uses a global `batchCallbacks` map keyed by raw pointer values instead of heap-allocated holders.
+- Marshals `bonsai_gen_params` fields directly without intermediate boxing.
 - Wraps the Kotlin lambda in a native heap box passed as the `user` pointer.
-- Frees the boxed holder after the synchronous call returns.
+- Removes callback entries in a `finally` block after the synchronous call returns.
+- Reads exactly `len` bytes using `readBytes(len).decodeToString()` for UTF-8 safety.
+- Provides helper functions for safe `const char *const *` array construction within MemScope.
 
 ```mermaid
 sequenceDiagram
@@ -237,6 +239,7 @@ participant Kt as "LlamaNative.ios.kt"
 participant CInterop as "cinterop"
 participant Bridge as "bonsai_bridge.cpp"
 Kt->>Kt : memScoped { ... }
+Kt->>Kt : batchCallbacks[box.ptr.rawValue] = onBatch
 Kt->>CInterop : applyTemplate(handle, roles, contents, addGenPrompt)
 CInterop->>Bridge : bonsai_apply_template(...)
 Bridge-->>CInterop : malloc'ed string or NULL
@@ -246,20 +249,20 @@ Kt-->>Caller : String
 Kt->>CInterop : generate(handle, prompt, params, onBatch, userBox)
 CInterop->>Bridge : bonsai_generate(...)
 Bridge-->>Kt : onBatch(user, utf8, len)
-Kt->>Kt : invoke Kotlin lambda
+Kt->>Kt : batchCallbacks[user.rawValue]?.invoke(utf8.readBytes(len).decodeToString())
 Bridge-->>CInterop : generated count or -1
 CInterop-->>Kt : Int
-Kt->>Kt : free nativeHeap box
+Kt->>Kt : batchCallbacks.remove(box.ptr.rawValue)
 Kt-->>Caller : Int
 ```
 
 **Diagram sources**
-- [LlamaNative.ios.kt:34-109](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L34-L109)
+- [LlamaNative.ios.kt:34-114](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L34-L114)
 - [bonsai_bridge.cpp:178-208](file://native/bridge/bonsai_bridge.cpp#L178-L208)
 - [bonsai_bridge.cpp:210-359](file://native/bridge/bonsai_bridge.cpp#L210-L359)
 
 **Section sources**
-- [LlamaNative.ios.kt:30-119](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L30-L119)
+- [LlamaNative.ios.kt:30-126](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L30-L126)
 
 ### Native Bridge Implementation
 The C++ bridge implements:
@@ -307,7 +310,8 @@ ErrorCtx --> End
 ### iOS Build Configuration
 - Static library production: the shell script compiles llama.cpp and the bridge per architecture, combines slices, and creates an xcframework plus a single-device fat archive.
 - Deployment target: configurable via environment variable; defaults to a modern iOS version.
-- Gradle wiring: cinterop created per iOS target, include directories set, and `-force_load` used to link the static archive into the static framework.
+- Gradle wiring: cinterop created per iOS target, include directories set, and `-force_load` used to link the static archive into the **dynamic** framework.
+- **Updated**: Framework is now built as dynamic (`isStatic = false`) to ensure linker options take effect and resolve undefined symbols.
 - Signing and entitlements: handled by Xcode; the app bundle declares required capabilities and minimum OS.
 
 ```mermaid
@@ -320,17 +324,17 @@ BuildArch --> Combine["Combine slices per platform"]
 Combine --> XCFramework["Create BonsaiNative.xcframework"]
 Combine --> FatArchive["Copy device slice to libbonsai-bridge.a"]
 FatArchive --> Gradle["Gradle: linkerOpts -force_load"]
-Gradle --> Framework["Build static framework Shared"]
+Gradle --> Framework["Build dynamic framework Shared"]
 ```
 
 **Diagram sources**
-- [build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 - [CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
-- [build.gradle.kts:18-36](file://shared/build.gradle.kts#L18-L36)
+- [build.gradle.kts:18-44](file://shared/build.gradle.kts#L18-L44)
 
 **Section sources**
-- [build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
-- [build.gradle.kts:18-36](file://shared/build.gradle.kts#L18-L36)
+- [build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
+- [build.gradle.kts:18-44](file://shared/build.gradle.kts#L18-L44)
 - [Info.plist:1-48](file://iosApp/iosApp/Info.plist#L1-L48)
 
 ### Memory Management Approach
@@ -340,12 +344,14 @@ Gradle --> Framework["Build static framework Shared"]
   - Thread-local error string is managed internally.
 - Kotlin/Native interop:
   - `memScoped` ensures temporary allocations are valid for the duration of the block.
-  - `nativeHeap.alloc` boxes the Kotlin callback; freed in a `finally` block after the synchronous native call returns.
+  - Global `batchCallbacks` map stores Kotlin lambdas keyed by raw pointer values; entries removed in `finally` blocks.
+  - Uses `IntVar` boxes instead of custom heap-allocated holders for better memory safety.
   - C strings are converted using `.cstr` and `toKString()`; no manual lifetime management beyond explicit free.
+  - Modern kotlinx.cinterop types provide safer memory handling.
 - ARC coordination:
   - ARC applies to Objective-C/Swift objects.
   - Native C/C++ memory is not ARC-managed; it follows explicit ownership rules defined above.
-  - The Kotlin layer owns the lifetime of the boxed holder and the C string returned by the bridge.
+  - The Kotlin layer owns the lifetime of the callback map entries and the C string returned by the bridge.
 
 ```mermaid
 stateDiagram-v2
@@ -359,7 +365,7 @@ Invalid --> Crash : "use-after-free"
 [No sources needed since this diagram shows conceptual lifecycle, not actual code structure]
 
 **Section sources**
-- [LlamaNative.ios.kt:34-109](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L34-L109)
+- [LlamaNative.ios.kt:34-114](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L34-L114)
 - [bonsai_bridge.cpp:178-208](file://native/bridge/bonsai_bridge.cpp#L178-L208)
 
 ## Dependency Analysis
@@ -367,7 +373,7 @@ The iOS build depends on:
 - The narrow C ABI header for Kotlin bindings.
 - The C++ bridge implementation linked against llama.cpp and ggml backends.
 - The xcframework containing static archives for device and simulator architectures.
-- Gradle configuration to create cinterop and link static libraries.
+- Gradle configuration to create cinterop and link dynamic frameworks.
 
 ```mermaid
 graph LR
@@ -385,13 +391,13 @@ Gradle --> Script
 - [bonsai.def:1-7](file://shared/src/nativeInterop/cinterop/bonsai.def#L1-L7)
 - [bonsai_bridge.h:1-63](file://native/bridge/bonsai_bridge.h#L1-L63)
 - [bonsai_bridge.cpp:1-362](file://native/bridge/bonsai_bridge.cpp#L1-L362)
-- [build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
-- [build.gradle.kts:18-36](file://shared/build.gradle.kts#L18-L36)
+- [build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
+- [build.gradle.kts:18-44](file://shared/build.gradle.kts#L18-L44)
 
 **Section sources**
-- [build.gradle.kts:18-36](file://shared/build.gradle.kts#L18-L36)
+- [build.gradle.kts:18-44](file://shared/build.gradle.kts#L18-L44)
 - [CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
-- [build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 
 ## Performance Considerations
 - Context ladder fallback reduces OOM risk by trying smaller contexts automatically.
@@ -399,6 +405,7 @@ Gradle --> Script
 - Batching and time-based flushing emit UTF-8-safe chunks efficiently.
 - Sampler chain supports deterministic greedy mode when temperature is zero.
 - Metal backend enabled for iOS acceleration.
+- **Updated**: Dynamic framework linking improves symbol resolution and eliminates force-load overhead.
 
 [No sources needed since this section provides general guidance derived from analyzed components]
 
@@ -413,15 +420,17 @@ Checks:
 - Ensure the xcframework contains both device and simulator slices.
 - Verify `-force_load` points to the correct static archive path.
 - Confirm include directories for cinterop point at `native/bridge`.
+- **Updated**: Verify framework is built as dynamic (`isStatic = false`) to ensure linker options take effect.
 
 Actions:
 - Re-run the xcframework script to regenerate combined archives.
 - Clean and rebuild the Gradle task for iOS targets.
 - Validate that the CMake configuration enables the Metal backend for iOS.
+- **Updated**: Check that `isStatic = false` is set in build.gradle.kts to enable proper symbol resolution.
 
 **Section sources**
-- [build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
-- [build.gradle.kts:18-36](file://shared/build.gradle.kts#L18-L36)
+- [build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
+- [build.gradle.kts:18-44](file://shared/build.gradle.kts#L18-L44)
 - [CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
 
 ### Framework Loading Errors
@@ -451,17 +460,18 @@ Symptoms:
 
 Checks:
 - Ensure every `bonsai_apply_template` return value is freed via `bonsai_free_string`.
-- Confirm the native heap box is freed in a `finally` block.
+- Confirm callback entries are removed from the global `batchCallbacks` map in `finally` blocks.
 - Validate that `memScoped` blocks enclose all temporary allocations.
+- **Updated**: Verify use of `IntVar` boxes instead of custom heap-allocated holders.
 
 Actions:
 - Add logging around `bonsai_last_error` to catch early failures.
 - Use Address Sanitizer and Leak Detector in Xcode for iOS builds.
-- Keep the callback holder alive only for the duration of the synchronous call.
+- Keep callback map entries alive only for the duration of the synchronous call.
+- **Updated**: Use modern kotlinx.cinterop types for safer memory management.
 
 **Section sources**
-- [LlamaNative.ios.kt:44-54](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L44-L54)
-- [LlamaNative.ios.kt:56-99](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L56-L99)
+- [LlamaNative.ios.kt:34-114](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L34-L114)
 - [bonsai_bridge.cpp:178-208](file://native/bridge/bonsai_bridge.cpp#L178-L208)
 
 ### Simulator vs Device Differences
@@ -480,7 +490,7 @@ Actions:
 
 **Section sources**
 - [build-llama-xcframework.sh:19-34](file://native/ios/build-llama-xcframework.sh#L19-L34)
-- [build-llama-xcframework.sh:62-81](file://native/ios/build-llama-xcframework.sh#L62-L81)
+- [build-llama-xcframework.sh:82-113](file://native/ios/build-llama-xcframework.sh#L82-L113)
 
 ### Architecture-Specific Compilation Issues
 Symptoms:
@@ -501,4 +511,4 @@ Actions:
 - [build-llama-xcframework.sh:9-11](file://native/ios/build-llama-xcframework.sh#L9-L11)
 
 ## Conclusion
-The iOS cinterop implementation centers on a stable narrow C ABI that isolates Kotlin from llama.cpp internals. The Kotlin/Native cinterop binding maps headers and types cleanly, while the iOS actual handles memory lifetimes explicitly. The build pipeline produces static archives and an xcframework for both device and simulator, with Gradle wiring everything together. For reliable operation, ensure proper symbol linking, correct deployment targets, and strict adherence to ownership rules for native memory. When issues arise, focus on architecture slices, framework embedding, and explicit freeing of native resources.
+The iOS cinterop implementation centers on a stable narrow C ABI that isolates Kotlin from llama.cpp internals. The Kotlin/Native cinterop binding maps headers and types cleanly, while the iOS actual handles memory lifetimes explicitly using modern kotlinx.cinterop patterns. The build pipeline produces static archives and an xcframework for both device and simulator, with Gradle wiring everything together using dynamic framework linking. For reliable operation, ensure proper symbol linking, correct deployment targets, and strict adherence to ownership rules for native memory. When issues arise, focus on architecture slices, framework embedding, and explicit freeing of native resources. The recent switch to dynamic linking resolves symbol resolution issues and improves overall build reliability.

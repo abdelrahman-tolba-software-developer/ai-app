@@ -21,3 +21,5 @@ native/ios/BonsaiNative.xcframework/
 fixtures/
 
 .DS_Store
+.qoder/*
+/ai-app/.qoder/*

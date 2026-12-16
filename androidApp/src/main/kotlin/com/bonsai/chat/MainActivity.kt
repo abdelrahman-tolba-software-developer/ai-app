@@ -23,6 +23,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * Leaving the app is not a pause for voice: a reply keeps reading itself
+     * aloud and the mic stays open otherwise. Rotation is excluded, since the
+     * new Activity should carry on where this one stopped.
+     */
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) AppGraph.releaseSpeech()
+    }
+
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         // forward the Activity-level signal too (covers TRIM_MEMORY_* variants

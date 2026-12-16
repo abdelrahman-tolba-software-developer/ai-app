@@ -1,4 +1,0 @@
-- Resume state is persisted as a `kotlinx.serialization` JSON object (`DownloadState`) written next to the `.part` file, and re-read on each download attempt to resume only when the live ETag still matches.
-- HTTP failures inside the download loop use capped exponential backoff with random jitter (`backoffMs * 2`, capped at 30_000 ms, up to MAX_ATTEMPTS=5) before emitting `DownloadEvent.Failed(retryable = ...)`.
-- Disk mutations that could fail are wrapped in `runCatching { }` (e.g. `atomicRename`, `deleteIfExistsCompat`, `readState`, `writeState`) so transient filesystem errors degrade gracefully rather than aborting the flow.
-- Public state exposure uses `MutableStateFlow` backed by `asStateFlow()` and updated immutably via `update { map.replace(...) }` / `withEvent(...)` helper functions instead of direct mutation.

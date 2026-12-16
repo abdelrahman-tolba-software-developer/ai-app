@@ -1,1 +1,0 @@
-Kotlin Multiplatform with Ktor (`io.ktor.client.engine.okhttp` on Android, `io.ktor.client.engine.darwin` on iOS), Android `ConnectivityManager`/`BatteryManager`/`StatFs`, iOS CoreCrypto SHA-256, NWPathMonitor, UIKit/NotificationCenter, and Kotlin/Native cinterop against the vendored `bonsai_*` C ABI built from llama.cpp.

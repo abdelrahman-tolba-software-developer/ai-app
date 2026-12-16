@@ -10,6 +10,8 @@
 - [native/CMakeLists.txt](file://native/CMakeLists.txt)
 - [native/ios/build-llama-xcframework.sh](file://native/ios/build-llama-xcframework.sh)
 - [native/PIN.md](file://native/PIN.md)
+- [iosApp/iosApp/iOSApp.swift](file://iosApp/iosApp/iOSApp.swift)
+- [iosApp/iosApp/Info.plist](file://iosApp/iosApp/Info.plist)
 </cite>
 
 ## Table of Contents
@@ -48,15 +50,15 @@ D --> H["Kotlin/Native cinterop def<br/>shared/src/nativeInterop/cinterop/bonsai
 - [build.gradle.kts:1-12](file://build.gradle.kts#L1-L12)
 - [settings.gradle.kts:1-33](file://settings.gradle.kts#L1-L33)
 - [androidApp/build.gradle.kts:1-60](file://androidApp/build.gradle.kts#L1-L60)
-- [shared/build.gradle.kts:1-93](file://shared/build.gradle.kts#L1-L93)
+- [shared/build.gradle.kts:1-101](file://shared/build.gradle.kts#L1-L101)
 - [native/CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
-- [native/ios/build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [native/ios/build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 
 **Section sources**
 - [build.gradle.kts:1-12](file://build.gradle.kts#L1-L12)
 - [settings.gradle.kts:1-33](file://settings.gradle.kts#L1-L33)
 - [androidApp/build.gradle.kts:1-60](file://androidApp/build.gradle.kts#L1-L60)
-- [shared/build.gradle.kts:1-93](file://shared/build.gradle.kts#L1-L93)
+- [shared/build.gradle.kts:1-101](file://shared/build.gradle.kts#L1-L101)
 
 ## Core Components
 - Gradle root and settings define plugin management, repositories, and included modules.
@@ -74,9 +76,9 @@ Key responsibilities:
 **Section sources**
 - [settings.gradle.kts:1-33](file://settings.gradle.kts#L1-L33)
 - [androidApp/build.gradle.kts:1-60](file://androidApp/build.gradle.kts#L1-L60)
-- [shared/build.gradle.kts:1-93](file://shared/build.gradle.kts#L1-L93)
+- [shared/build.gradle.kts:1-101](file://shared/build.gradle.kts#L1-L101)
 - [native/CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
-- [native/ios/build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [native/ios/build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 - [gradle.properties:1-22](file://gradle.properties#L1-L22)
 
 ## Architecture Overview
@@ -116,9 +118,9 @@ CM --> JNI
 - [build.gradle.kts:1-12](file://build.gradle.kts#L1-L12)
 - [settings.gradle.kts:1-33](file://settings.gradle.kts#L1-L33)
 - [androidApp/build.gradle.kts:1-60](file://androidApp/build.gradle.kts#L1-L60)
-- [shared/build.gradle.kts:1-93](file://shared/build.gradle.kts#L1-L93)
+- [shared/build.gradle.kts:1-101](file://shared/build.gradle.kts#L1-L101)
 - [native/CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
-- [native/ios/build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [native/ios/build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 
 ## Detailed Component Analysis
 
@@ -144,7 +146,7 @@ Warn --> Output
 
 **Diagram sources**
 - [androidApp/build.gradle.kts:1-60](file://androidApp/build.gradle.kts#L1-L60)
-- [shared/build.gradle.kts:1-93](file://shared/build.gradle.kts#L1-L93)
+- [shared/build.gradle.kts:1-101](file://shared/build.gradle.kts#L1-L101)
 - [native/CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
 
 **Section sources**
@@ -171,12 +173,12 @@ Dev->>Dev : Build iosApp using xcframework
 ```
 
 **Diagram sources**
-- [native/ios/build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
-- [shared/build.gradle.kts:1-93](file://shared/build.gradle.kts#L1-L93)
+- [native/ios/build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
+- [shared/build.gradle.kts:1-101](file://shared/build.gradle.kts#L1-L101)
 
 **Section sources**
-- [native/ios/build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
-- [shared/build.gradle.kts:1-93](file://shared/build.gradle.kts#L1-L93)
+- [native/ios/build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
+- [shared/build.gradle.kts:1-101](file://shared/build.gradle.kts#L1-L101)
 
 ### Native Build Integration (Android and iOS)
 - Android: The shared module enables externalNativeBuild with CMake 3.22.1, passes ABI filters (arm64-v8a, x86_64), and sets STL and feature flags. CMake builds the llama library and ggml backends, then the bonsai-bridge static lib, and finally the Android JNI shared lib.
@@ -196,14 +198,14 @@ I --> J["Link into iosApp"]
 ```
 
 **Diagram sources**
-- [shared/build.gradle.kts:1-93](file://shared/build.gradle.kts#L1-L93)
+- [shared/build.gradle.kts:1-101](file://shared/build.gradle.kts#L1-L101)
 - [native/CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
-- [native/ios/build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [native/ios/build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 
 **Section sources**
-- [shared/build.gradle.kts:1-93](file://shared/build.gradle.kts#L1-L93)
+- [shared/build.gradle.kts:1-101](file://shared/build.gradle.kts#L1-L101)
 - [native/CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
-- [native/ios/build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [native/ios/build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 
 ### Version Management Strategy
 - Android: versionCode and versionName are defined in the Android module’s defaultConfig. Update these values when preparing releases.
@@ -217,6 +219,7 @@ Guidelines:
 
 **Section sources**
 - [androidApp/build.gradle.kts:1-60](file://androidApp/build.gradle.kts#L1-L60)
+- [iosApp/iosApp/Info.plist:1-48](file://iosApp/iosApp/Info.plist#L1-L48)
 
 ### Rollback Procedures
 - Android: Keep previous signed AABs in a secure artifact store. To roll back, republish the previous artifact or revert the version bump and rebuild.
@@ -242,7 +245,7 @@ Best practices:
 
 **Section sources**
 - [androidApp/build.gradle.kts:1-60](file://androidApp/build.gradle.kts#L1-L60)
-- [shared/build.gradle.kts:1-93](file://shared/build.gradle.kts#L1-L93)
+- [shared/build.gradle.kts:1-101](file://shared/build.gradle.kts#L1-L101)
 
 ## Dependency Analysis
 The build relies on:
@@ -264,9 +267,9 @@ IOS --> LLAMA
 
 **Diagram sources**
 - [gradle.properties:1-22](file://gradle.properties#L1-L22)
-- [shared/build.gradle.kts:1-93](file://shared/build.gradle.kts#L1-L93)
+- [shared/build.gradle.kts:1-101](file://shared/build.gradle.kts#L1-L101)
 - [native/CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
-- [native/ios/build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [native/ios/build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 
 **Section sources**
 - [gradle.properties:1-22](file://gradle.properties#L1-L22)
@@ -277,8 +280,6 @@ IOS --> LLAMA
 - Keep LLVM/GGML backends minimal; only enable what is required for the target platform.
 - Avoid bundling large model assets; download them at runtime.
 - Consider enabling R8 with carefully curated keep rules for JNI and reflection usage.
-
-[No sources needed since this section provides general guidance]
 
 ## Troubleshooting Guide
 - Missing llama.cpp submodule:
@@ -293,12 +294,10 @@ IOS --> LLAMA
 
 **Section sources**
 - [native/CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
-- [native/ios/build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [native/ios/build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 
 ## Conclusion
 Bonsai Chat’s deployment surface centers on Gradle-driven Android and iOS builds with a unified native layer built via CMake and a dedicated iOS script. Versioning is centralized in the Android module, while iOS versioning should be synchronized manually. Signing and CI pipelines are not present in the repository but can be layered on top using the documented build steps. Follow the pinning and upgrade gate guidelines to maintain stability when switching native dependencies.
-
-[No sources needed since this section summarizes without analyzing specific files]
 
 ## Appendices
 
@@ -311,5 +310,3 @@ Bonsai Chat’s deployment surface centers on Gradle-driven Android and iOS buil
   - iOS: Archive iosApp; sign with provisioning profile; upload to App Store Connect.
 - Artifacts: Signed AAB, IPA, logs, and generated xcframework.
 - Security: Inject keystore and provisioning secrets via CI secrets; never commit credentials.
-
-[No sources needed since this section provides general guidance]

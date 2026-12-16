@@ -1,2 +1,0 @@
-- Platform bootstrap follows a fixed order in `MainActivity.onCreate`: enable edge-to-edge, call `AndroidBootstrap.init(applicationContext)`, then render the Compose `App()`.
-- Android lifecycle callbacks (e.g. `onTrimMemory`) forward signals into the shared module's platform abstraction (`AndroidPressureSignal.raise()`) rather than handling them locally.

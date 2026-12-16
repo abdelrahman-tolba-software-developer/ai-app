@@ -20,6 +20,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -93,13 +94,25 @@ std::string apply_chat_template(Session * s, const char *const * roles,
 
     const char * tmpl = llama_model_chat_template(s->model, nullptr);
     if (tmpl) {
+        /* res is the FULL rendered length even when the buffer was too small —
+         * llama_chat_apply_template() strncpy()s without null-terminating on
+         * truncation, so resizing straight to res would pad with NULs and hand
+         * the model a prompt missing its trailing generation marker. Retry
+         * bigger instead. A negative res means the template is not one of the
+         * supported builtins, which is what the manual fallback below is for. */
         std::string buf(2 * total_chars + 512, '\0');
-        const int32_t res = llama_chat_apply_template(
-            tmpl, msgs.data(), msgs.size(), add_gen_prompt, buf.data(),
-            static_cast<int32_t>(buf.size()));
-        if (res >= 0) {
-            buf.resize(static_cast<size_t>(res));
-            return buf;
+        for (int retry = 0; retry < 2; ++retry) {
+            const int32_t res = llama_chat_apply_template(
+                tmpl, msgs.data(), msgs.size(), add_gen_prompt, buf.data(),
+                static_cast<int32_t>(buf.size()));
+            if (res < 0) {
+                break;
+            }
+            if (static_cast<size_t>(res) <= buf.size()) {
+                buf.resize(static_cast<size_t>(res));
+                return buf;
+            }
+            buf.assign(static_cast<size_t>(res) + 1, '\0');
         }
     }
 
@@ -220,13 +233,26 @@ int32_t bonsai_generate(int64_t handle, const char * prompt,
 
     const uint32_t ctx_size = llama_n_ctx(s->ctx);
 
-    /* tokenize the full prompt (sizing pass then fill pass) */
+    /* tokenize the full prompt (sizing pass then fill pass).
+     *
+     * llama.cpp's sizing convention is NEGATIVE = the capacity you should have
+     * passed: llama_vocab::tokenize() returns `-res.size()` whenever
+     * n_tokens_max is smaller than the result, so a (nullptr, 0) probe comes
+     * back negative for *every* non-empty prompt. Treating that as a failure
+     * made every generation die here before a single token was decoded. */
     const int32_t text_len = static_cast<int32_t>(strlen(prompt));
-    const int32_t cap = llama_tokenize(s->vocab, prompt, text_len, nullptr, 0,
-                                       /*add_special=*/true,
-                                       /*parse_special=*/true);
+    int32_t cap = llama_tokenize(s->vocab, prompt, text_len, nullptr, 0,
+                                 /*add_special=*/true,
+                                 /*parse_special=*/true);
+    if (cap == std::numeric_limits<int32_t>::min()) {
+        set_error("prompt too large to tokenize");
+        return -1;
+    }
     if (cap < 0) {
-        set_error("tokenization sizing failed");
+        cap = -cap; // the required capacity, not an error
+    }
+    if (cap == 0) {
+        set_error("tokenization produced no tokens");
         return -1;
     }
     std::vector<llama_token> tokens(static_cast<size_t>(cap));
@@ -330,12 +356,30 @@ int32_t bonsai_generate(int64_t handle, const char * prompt,
             break;
         }
 
-        char piece[256];
-        const int32_t plen =
-            llama_token_to_piece(s->vocab, id, piece, sizeof(piece), 0, true);
-        if (plen > 0) {
-            pending.append(piece, static_cast<size_t>(plen));
-            response.append(piece, static_cast<size_t>(plen));
+        /* Same -required convention as llama_tokenize: a negative here means the
+         * piece did not fit, not that the token is empty. Skipping it would
+         * silently drop multi-byte/long special tokens from the answer. */
+        std::string piece_text;
+        {
+            char stack_buf[256];
+            int32_t plen = llama_token_to_piece(
+                s->vocab, id, stack_buf, static_cast<int32_t>(sizeof(stack_buf)),
+                /*lstrip=*/0, /*special=*/true);
+            if (plen < 0) {
+                std::vector<char> heap(static_cast<size_t>(-plen));
+                plen = llama_token_to_piece(s->vocab, id, heap.data(),
+                                            static_cast<int32_t>(heap.size()), 0,
+                                            true);
+                if (plen > 0) {
+                    piece_text.assign(heap.data(), static_cast<size_t>(plen));
+                }
+            } else if (plen > 0) {
+                piece_text.assign(stack_buf, static_cast<size_t>(plen));
+            }
+        }
+        if (!piece_text.empty()) {
+            pending.append(piece_text);
+            response.append(piece_text);
             if (contains_stop_tag(response, params)) {
                 done = true;
             }

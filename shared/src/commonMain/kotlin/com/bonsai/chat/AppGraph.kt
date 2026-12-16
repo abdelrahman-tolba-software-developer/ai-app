@@ -18,6 +18,9 @@ import com.bonsai.chat.search.RagAugmentor
 import com.bonsai.chat.search.SearchProvider
 import com.bonsai.chat.settings.AppSettings
 import com.bonsai.chat.settings.SettingsStore
+import com.bonsai.chat.speech.SpeechController
+import com.bonsai.chat.speech.platformStt
+import com.bonsai.chat.speech.platformTts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -46,6 +49,10 @@ object AppGraph {
         private set
     lateinit var chat: ChatViewModel
         private set
+
+    /** OS speech engines and the rules for using them together. */
+    lateinit var speech: SpeechController
+        private set
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     var searchProvider: SearchProvider = NoopSearchProvider
@@ -59,6 +66,7 @@ object AppGraph {
 
         settingsStore = SettingsStore(fs, root)
         downloader = ModelDownloader(fs, root)
+        downloader.authToken = settingsStore.load().hfToken
         downloadRepo = DownloadRepository(downloader, scope)
         chatRepo = ChatRepository(fs, root)
         engine = LlamaLlmEngine()
@@ -71,6 +79,9 @@ object AppGraph {
         }
 
         val rag = RagAugmentor(searchProvider)
+        speech = SpeechController(platformTts(), platformStt(), scope).apply {
+            autoSpeak = settingsStore.load().autoSpeakReplies
+        }
         chat = ChatViewModel(
             engine = engine,
             chatRepo = chatRepo,
@@ -78,9 +89,15 @@ object AppGraph {
             rag = rag,
             scope = scope,
             ensureModelLoaded = { ensureModelLoaded() },
+            // A new turn or a Stop press must not talk over the model.
+            onAudioInterrupt = { speech.stopSpeaking() },
+            onAnswerReady = { speech.speakReply(it) },
         )
 
-        downloadRepo.reconcile(com.bonsai.chat.platform.deviceRamGb())
+        downloadRepo.reconcile(
+            com.bonsai.chat.platform.deviceRamGb(),
+            settingsStore.load().forceAllowedModelIds.toSet(),
+        )
 
         // memory pressure: drop the warm model; it reloads lazily on next turn
         onMemoryPressure {
@@ -91,7 +108,44 @@ object AppGraph {
 
     fun settings(): AppSettings = settingsStore.load()
 
-    fun updateSettings(next: AppSettings) = settingsStore.save(next)
+    /**
+     * Cut voice output and close the microphone when the app leaves the
+     * foreground. Called from MainActivity.onStop and the iOS
+     * didEnterBackgroundNotification, because neither a reply still being read
+     * nor an open mic belongs to a screen the user has left.
+     */
+    fun releaseSpeech() {
+        if (initialized) speech.release()
+    }
+
+    fun updateSettings(next: AppSettings) {
+        settingsStore.save(next)
+        // The downloader reads the token per request, so saving it here is what
+        // makes the next Retry of a gated model succeed without relaunching.
+        downloader.authToken = next.hfToken
+        // Turning auto-speak off must also silence a reply already playing,
+        // or the switch looks like it did nothing until the text finishes.
+        if (!next.autoSpeakReplies && speech.isSpeaking.value) speech.stopSpeaking()
+        speech.autoSpeak = next.autoSpeakReplies
+    }
+
+    /**
+     * Record the user's acknowledgement that [model] is oversized for this
+     * device, then refresh the reconciled statuses so the picker stops gating
+     * it. Pair with `downloadRepo.start(model)` from a Force download button.
+     */
+    fun allowOversized(model: BonsaiModel) {
+        val s = settings()
+        if (!s.allowsOversized(model.id)) {
+            updateSettings(
+                s.copy(forceAllowedModelIds = (s.forceAllowedModelIds + model.id.name).distinct()),
+            )
+        }
+        downloadRepo.reconcile(
+            com.bonsai.chat.platform.deviceRamGb(),
+            settings().forceAllowedModelIds.toSet(),
+        )
+    }
 
     /** Global web-search switch (requirement #3). */
     fun setSearchEnabled(enabled: Boolean) {

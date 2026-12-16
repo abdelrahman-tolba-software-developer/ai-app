@@ -1,1 +1,0 @@
-On Android, `AndroidBootstrap.init(context)` must be invoked from `MainActivity` / `Application` before `AppGraph.init()`; on iOS, `MainViewController()` is the only Swift-visible entry point and `SharedSwiftBridge.onMemoryWarning()` / `onMemoryWarning()` are called from Swift's `didReceiveMemoryWarning` to trigger memory pressure handling.

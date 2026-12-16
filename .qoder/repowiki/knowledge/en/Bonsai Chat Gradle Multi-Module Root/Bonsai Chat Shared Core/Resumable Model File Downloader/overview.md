@@ -1,1 +1,0 @@
-Cross-platform resumable downloader for Hugging Face model weights with streaming SHA-256 verification, progress reporting, and persisted state for pause/resume.

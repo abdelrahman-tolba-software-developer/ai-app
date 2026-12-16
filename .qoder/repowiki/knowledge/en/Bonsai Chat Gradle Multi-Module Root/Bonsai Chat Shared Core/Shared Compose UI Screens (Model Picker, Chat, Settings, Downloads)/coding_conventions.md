@@ -1,5 +1,0 @@
-- Screens expose only callback parameters (`onContinue`, `onBack`, `onOpenSettings`, `onManageModels`) and never hold navigation logic themselves; routing is centralized in `App.kt`.
-- Application state is accessed through the `AppGraph` singleton (`AppGraph.settings()`, `AppGraph.chat`, `AppGraph.downloadRepo.states`, `AppGraph.updateSettings(...)`) rather than passed down as props.
-- Streaming token updates use two separate `mutableStateOf<String>` values (thinking + answer) so only the affected `Text` recomposes, while finished messages are immutable data classes keyed by timestamp/role/content length.
-- Per-message expand/collapse state is kept in a `mutableStateListOf<String>` of message ids, with a stable `id()` derived from `timestampMs-role-content.length`.
-- Download progress formatting uses the module-local `oneDecimal` helper instead of `String.format`, keeping the code multiplatform-safe.

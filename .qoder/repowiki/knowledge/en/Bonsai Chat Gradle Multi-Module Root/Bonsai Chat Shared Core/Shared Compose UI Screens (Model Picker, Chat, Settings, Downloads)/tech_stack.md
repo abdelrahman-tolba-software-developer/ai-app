@@ -1,1 +1,0 @@
-Kotlin Multiplatform Compose UI using Material3 components (`Scaffold`, `LazyColumn`, `FilterChip`, `LinearProgressIndicator`, `AnimatedVisibility`); state flows from `AppGraph` via `kotlinx.coroutines.flow.collectAsState`; no third-party navigation or theming libraries.

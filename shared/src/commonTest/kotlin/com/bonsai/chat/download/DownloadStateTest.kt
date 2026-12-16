@@ -5,6 +5,7 @@ import kotlinx.serialization.json.Json
 import okio.Path.Companion.toPath
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class DownloadStateTest {
@@ -71,5 +72,23 @@ class DownloadStateTest {
         // layout per plan: <root>/<folder>/<file>
         val path = "/root".toPath() / model.folderName / model.stockFile.fileName
         assertTrue(path.toString().endsWith("bonsai_4b/Ternary-Bonsai-2-4B-Q2_0.gguf"))
+    }
+
+    @Test
+    fun gatedRepoRejectionsNameTheFix() {
+        // No token: the message must send the user to Settings.
+        assertTrue(gatedRepoMessage(401, tokenSet = false)!!.contains("add an access token"))
+        assertTrue(gatedRepoMessage(403, tokenSet = false)!!.contains("add an access token"))
+        // Token present: the problem is the token, not the missing one.
+        assertTrue(gatedRepoMessage(401, tokenSet = true)!!.contains("rejected the token"))
+        assertTrue(gatedRepoMessage(403, tokenSet = true)!!.contains("accept the model terms"))
+    }
+
+    @Test
+    fun otherStatusesAreNotAuthFailures() {
+        // 404 has its own message and 5xx must stay retryable.
+        assertNull(gatedRepoMessage(404, tokenSet = false))
+        assertNull(gatedRepoMessage(503, tokenSet = true))
+        assertNull(gatedRepoMessage(200, tokenSet = true))
     }
 }

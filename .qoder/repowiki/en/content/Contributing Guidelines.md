@@ -11,6 +11,7 @@
 - [shared/src/commonMain/kotlin/com/bonsai/chat/search/SearchProvider.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/search/SearchProvider.kt)
 - [shared/src/commonMain/kotlin/com/bonsai/chat/search/RagAugmentor.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/search/RagAugmentor.kt)
 - [gradle/libs.versions.toml](file://gradle/libs.versions.toml)
+- [native/tools/fetch-sha256sums.sh](file://native/tools/fetch-sha256sums.sh)
 </cite>
 
 ## Table of Contents
@@ -136,7 +137,7 @@ ENG-->>UI : Streamed tokens
 ## Detailed Component Analysis
 
 ### Native Dependency Management and Two-Stage Upgrade Gate
-- Stock llama.cpp is pinned at a specific commit and used for the MVP’s Q2_0 GGUF files.
+- Stock llama.cpp is pinned at a specific commit and used for the MVP's Q2_0 GGUF files.
 - The PrismML fork (branch prism, prism-v7 line) is not yet enabled and is required only for PQ2_0/PTQ1_0 packings plus MTP speculative decoding.
 - The public C API surface is identical between stock and fork; enabling the fork is a submodule pointer swap plus rebuild — no Kotlin changes.
 - The stability boundary is bonsai_bridge.h, which must remain stable across upgrades.
@@ -249,7 +250,7 @@ Config --> Load["Load model into engine"]
 
 ### RAG Augmentation Pipeline
 - Search -> fetch top pages -> chunk -> BM25 rank -> assemble bounded context block.
-- Failures degrade to “answer without sources” with a notice for the UI.
+- Failures degrade to "answer without sources" with a notice for the UI.
 - Context assembly enforces a hard character cap; even if the first chunk exceeds the cap, it is truncated rather than dropped.
 
 ```mermaid
@@ -269,7 +270,7 @@ B --> O["Augmentation(context, sources, notice)"]
 - [shared/src/commonMain/kotlin/com/bonsai/chat/search/RagAugmentor.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/search/RagAugmentor.kt)
 
 ## Dependency Analysis
-Versioning and plugin configuration are centralized in libs.versions.toml. Key versions include Kotlin, Compose Multiplatform, AGP, Ktor, Okio, Coroutines, and Serialization.
+Versioning and plugin configuration are centralized in libs.versions.toml. Key versions include Kotlin 2.4.20, Compose Multiplatform 1.13.0, AGP 9.5.3, Ktor 3.6.2, Okio 3.16.4, Coroutines 1.10.2, and Serialization 1.9.0.
 
 ```mermaid
 graph LR
@@ -351,7 +352,7 @@ Contributions should respect the stability boundary at bonsai_bridge.h, follow t
 - Maintain compatibility with existing model files and settings.
 
 ### Contribution Licensing
-- By submitting contributions, you agree to license your code under the project’s license. Ensure third-party dependencies are compatible.
+- By submitting contributions, you agree to license your code under the project's license. Ensure third-party dependencies are compatible.
 
 ### Code Ownership
 - Each module has a designated owner; consult owners for significant changes.

@@ -17,6 +17,9 @@ fun MainViewController(): UIViewController {
 /** Swift-visible helper object (name stable for the iosApp shell). */
 object SharedSwiftBridge {
     fun onMemoryWarning() = fireMemoryPressure()
+
+    /** Stops read-aloud and closes the mic when the app leaves the foreground. */
+    fun onBackground() = AppGraph.releaseSpeech()
 }
 
 /** Swift calls this from `didReceiveMemoryWarning` / UIApplication notification. */

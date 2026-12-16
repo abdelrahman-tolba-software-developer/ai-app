@@ -3,11 +3,11 @@ schema_version: 1
 locale: en-US
 branch: main
 nodes_managed: true
-exported_at: "2026-12-15T18:27:27Z"
+exported_at: "2026-12-15T22:28:14Z"
 modules:
     "":
-        dir_name: Bonsai Chat Gradle Multi-Module Root
-        title: Bonsai Chat Gradle Multi-Module Root
+        dir_name: Bonsai Chat Gradle Root
+        title: Bonsai Chat Gradle Root
         scope:
             - build.gradle.kts
             - gradle.properties
@@ -29,8 +29,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: shared_core
+        related_to: []
     native_llama_bridge:
         dir_name: Bonsai Native Bridge (llama.cpp C ABI + Android JNI)
         title: Bonsai Native Bridge (llama.cpp C ABI + Android JNI)
@@ -43,7 +42,6 @@ modules:
         depends_on: []
         related_to:
             - path: shared_core/platform_bridge_net
-            - path: shared_platform_impls
     shared_core:
         dir_name: Bonsai Chat Shared Core
         title: Bonsai Chat Shared Core
@@ -57,8 +55,7 @@ modules:
             - shared_core/platform_bridge_net
             - shared_core/ui
         depends_on: []
-        related_to:
-            - path: android_app
+        related_to: []
     shared_core/chat_feature:
         dir_name: Chat Feature Core (Models, Repository & ViewModel)
         title: Chat Feature Core (Models, Repository & ViewModel)
@@ -80,6 +77,7 @@ modules:
         depends_on: []
         related_to:
             - path: shared_core/models_settings
+            - path: shared_core/ui
     shared_core/models_settings:
         dir_name: Model Catalog, App Settings & Hand-Wired Dependency Graph
         title: Model Catalog, App Settings & Hand-Wired Dependency Graph
@@ -93,6 +91,7 @@ modules:
         related_to:
             - path: shared_core/chat_feature
             - path: shared_core/download_feature
+            - path: shared_core/ui
     shared_core/platform_bridge_net:
         dir_name: Platform, Native & Network Bridge Abstractions
         title: Platform, Native & Network Bridge Abstractions
@@ -105,6 +104,7 @@ modules:
         depends_on: []
         related_to:
             - path: native_llama_bridge
+            - path: shared_platform_impls
     shared_core/ui:
         dir_name: Shared Compose UI Screens (Model Picker, Chat, Settings, Downloads)
         title: Shared Compose UI Screens (Model Picker, Chat, Settings, Downloads)
@@ -115,9 +115,11 @@ modules:
         depends_on: []
         related_to:
             - path: shared_core/chat_feature
+            - path: shared_core/download_feature
+            - path: shared_core/models_settings
     shared_platform_impls:
-        dir_name: Platform-Specific Shared Implementations (Android & iOS)
-        title: Platform-Specific Shared Implementations (Android & iOS)
+        dir_name: KMP Platform-Specific Implementations (Android & iOS)
+        title: KMP Platform-Specific Implementations (Android & iOS)
         scope:
             - shared/src/androidMain/kotlin/com/bonsai/chat/
             - shared/src/iosMain/kotlin/com/bonsai/chat/
@@ -125,4 +127,4 @@ modules:
         children: []
         depends_on: []
         related_to:
-            - path: native_llama_bridge
+            - path: shared_core/platform_bridge_net

@@ -10,7 +10,15 @@ struct iOSApp: App {
             forName: UIApplication.didReceiveMemoryWarningNotification,
             object: nil, queue: .main
         ) { _ in
-            SharedSwiftBridge.onMemoryWarning()
+            SharedSwiftBridge.shared.onMemoryWarning()
+        }
+        // Voice must not outlive the screen: stop any read-aloud and release the
+        // microphone instead of leaving it open behind the app.
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification,
+            object: nil, queue: .main
+        ) { _ in
+            SharedSwiftBridge.shared.onBackground()
         }
     }
 
@@ -21,10 +29,10 @@ struct iOSApp: App {
     }
 }
 
-struct ContentView: UIViewRepresentable {
-    func makeUIView(context: Context) -> UIViewController {
+struct ContentView: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> UIViewController {
         MainViewControllerKt.MainViewController()
     }
 
-    func updateUIView(_ uiView: UIViewController, context: Context) {}
+    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
 }

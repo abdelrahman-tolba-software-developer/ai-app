@@ -1,1 +1,0 @@
-Defines the Bonsai model catalog with Hugging Face file metadata, serializable app settings persisted to JSON, and a hand-wired global dependency graph that wires them into the LLM engine and chat pipeline.

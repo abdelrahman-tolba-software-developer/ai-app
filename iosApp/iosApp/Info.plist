@@ -20,6 +20,8 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSHumanReadableReadAccess</key>
@@ -41,6 +43,12 @@
 		<key>NSAllowsArbitraryLoads</key>
 		<false/>
 	</dict>
+	<!-- Voice I/O. Both are processed by iOS itself: dictation runs on the
+	     device with requiresOnDeviceRecognition, and audio is never stored. -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Your voice is transcribed on this device to type a message. Nothing is recorded or uploaded.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Spoken messages are converted to text using iOS on-device dictation, in place of typing.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>

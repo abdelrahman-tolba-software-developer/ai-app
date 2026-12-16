@@ -1,5 +1,0 @@
-- The public surface is declared as `extern "C"` functions in `bonsai_bridge.h` so both the Android JNI wrapper and the iOS Kotlin/Native cinterop can link against the same ABI.
-- Error reporting uses a `thread_local std::string g_last_error` set via `set_error()` and read through `bonsai_last_error()`, which never returns NULL.
-- Ownership of heap memory crosses the C boundary via paired `malloc`/`free` pairs exposed as `bonsai_apply_template` returning `char*` and `bonsai_free_string` to release it.
-- Long-running operations expose cancellation through an `std::atomic<bool>` on the session checked at loop boundaries, with `bonsai_cancel` setting the flag rather than tearing down the context.
-- Java string arrays are copied into `std::vector<std::string>` holders whose `.data()` pointers are passed to the bridge, with `GetStringUTFChars`/`ReleaseStringUTFChars` and `DeleteLocalRef` balanced around each element.

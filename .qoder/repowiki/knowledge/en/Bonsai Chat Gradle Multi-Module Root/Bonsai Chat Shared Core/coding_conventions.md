@@ -1,4 +1,0 @@
-- Feature packages expose interfaces or repository classes while `AppGraph` is the single place where implementations are constructed and injected.
-- Platform-specific behavior is reached only through `expect` declarations in `platform/` and `AppGraph`, never via direct Android/iOS imports in shared code.
-- Long-running work uses the shared `AppGraph.scope` (`CoroutineScope(SupervisorJob() + Dispatchers.Default)`) instead of creating ad-hoc scopes.
-- Serializable domain models live in dedicated `*Models.kt` files within each feature package and are passed through repositories/view models rather than being embedded in UI.

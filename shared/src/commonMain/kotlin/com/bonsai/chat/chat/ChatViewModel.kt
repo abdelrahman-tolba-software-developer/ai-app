@@ -34,6 +34,10 @@ class ChatViewModel(
     private val scope: CoroutineScope,
     /** Loads the active model on demand (wired to AppGraph.ensureModelLoaded). */
     private val ensureModelLoaded: suspend () -> Unit = {},
+    /** Fired when the user starts a turn or presses Stop: cut any voice output. */
+    private val onAudioInterrupt: () -> Unit = {},
+    /** Fired with each finished answer so it can be read aloud. */
+    private val onAnswerReady: (String) -> Unit = {},
 ) {
     private var rag: RagAugmentor = rag
         private set
@@ -75,6 +79,8 @@ class ChatViewModel(
     }
 
     fun send(text: String, overrideSearchEnabled: Boolean? = null) {
+        // Anything still being read aloud belongs to the previous turn.
+        onAudioInterrupt()
         val conv = conversation ?: chatRepo.newConversation(settings.activeModel.name)
             .also { conversation = it }
         var level = settings.reasoning
@@ -231,9 +237,12 @@ class ChatViewModel(
             streamingAnswer = "",
             isThinkingCollapsed = true,
         )
+        // Only a real answer: a turn that died mid-thinking has nothing to say.
+        if (answer.isNotBlank()) onAnswerReady(answer)
     }
 
     fun stopGeneration() {
+        onAudioInterrupt()
         engine.cancel()
         turnJob?.cancel()
     }

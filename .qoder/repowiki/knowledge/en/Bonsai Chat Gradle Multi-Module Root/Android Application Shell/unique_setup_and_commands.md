@@ -1,1 +1,0 @@
-Build requires AGP classic DSL (`android.newDsl=false` configured in `shared/build.gradle.kts`); R8 minification is disabled by default due to llama JNI and large data classes — a release R8 config is marked TBD.

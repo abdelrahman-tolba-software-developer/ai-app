@@ -1,1 +1,0 @@
-Cross-platform Kotlin/Compose shared core that wires the chat, download, settings, model catalog, search, and native engine into a single hand-wired dependency graph consumed by platform UI screens.

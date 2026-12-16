@@ -12,7 +12,16 @@
 - [LlamaNative.android.kt](file://shared/src/androidMain/kotlin/com/bonsai/chat/bridge/LlamaNative.android.kt)
 - [LlamaNative.ios.kt](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt)
 - [bonsai.def](file://shared/src/nativeInterop/cinterop/bonsai.def)
+- [build.gradle.kts](file://shared/build.gradle.kts)
 </cite>
+
+## Update Summary
+**Changes Made**
+- Updated iOS build configuration section to reflect dynamic framework linking requirements
+- Added documentation for stricter validation including disabled shared library builds and code-signing restrictions
+- Enhanced troubleshooting guide with new validation error handling
+- Updated architecture diagrams to show dynamic framework setup
+- Added contributor guidance for build process updates
 
 ## Table of Contents
 1. [Introduction](#introduction)
@@ -31,7 +40,7 @@ This document explains the native build configuration system that compiles and l
 - The single source of truth for native builds: `native/CMakeLists.txt`.
 - The stable C ABI defined by `native/bridge/bonsai_bridge.h` and implemented in `native/bridge/bonsai_bridge.cpp`.
 - The Android JNI wrapper in `native/jni/llama_jni.cpp`, including memory management and error handling.
-- The iOS xcframework build script `native/ios/build-llama-xcframework.sh` and platform-specific flags.
+- The iOS xcframework build script `native/ios/build-llama-xcframework.sh` and platform-specific flags with dynamic framework linking requirements.
 - Kotlin integration via `shared/src/**/bridge/LlamaNative.*` and cinterop definition `shared/src/nativeInterop/cinterop/bonsai.def`.
 - Submodule management, fork switching, and the two-stage gate process documented in `native/PIN.md`.
 
@@ -43,7 +52,7 @@ The native layer is organized around three responsibilities:
 - Stable C ABI: `native/bridge/bonsai_bridge.h` and `.cpp` define and implement the narrow interface over llama.cpp.
 - Platform bindings:
   - Android: `native/jni/llama_jni.cpp` registers JNI methods against `com.bonsai.chat.bridge.LlamaNative`.
-  - iOS: `native/ios/build-llama-xcframework.sh` produces an xcframework; Kotlin/Native uses `shared/src/nativeInterop/cinterop/bonsai.def` to bind the same header.
+  - iOS: `native/ios/build-llama-xcframework.sh` produces an xcframework with dynamic framework linking; Kotlin/Native uses `shared/src/nativeInterop/cinterop/bonsai.def` to bind the same header.
 
 ```mermaid
 graph TB
@@ -63,6 +72,7 @@ CMN["CMakeLists.txt (ANDROID)"]
 end
 subgraph "iOS"
 XCF["build-llama-xcframework.sh"]
+DYN["Dynamic Framework Setup"]
 end
 subgraph "LLM Core"
 LLAMA["llama.cpp (submodule)"]
@@ -77,7 +87,8 @@ HDR --> IMP
 IMP --> LLAMA
 CMN --> IMP
 XCF --> LLAMA
-XCF --> IMP
+XCF --> DYN
+DYN --> IMP
 ```
 
 **Diagram sources**
@@ -85,20 +96,20 @@ XCF --> IMP
 - [bonsai_bridge.h:1-63](file://native/bridge/bonsai_bridge.h#L1-L63)
 - [bonsai_bridge.cpp:1-362](file://native/bridge/bonsai_bridge.cpp#L1-L362)
 - [llama_jni.cpp:1-191](file://native/jni/llama_jni.cpp#L1-L191)
-- [build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 - [LlamaNative.kt:1-52](file://shared/src/commonMain/kotlin/com/bonsai/chat/bridge/LlamaNative.kt#L1-L52)
 - [LlamaNative.android.kt:1-82](file://shared/src/androidMain/kotlin/com/bonsai/chat/bridge/LlamaNative.android.kt#L1-L82)
-- [LlamaNative.ios.kt:1-119](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L119)
+- [LlamaNative.ios.kt:1-126](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L126)
 - [bonsai.def:1-7](file://shared/src/nativeInterop/cinterop/bonsai.def#L1-L7)
 
 **Section sources**
 - [CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
 - [bonsai_bridge.h:1-63](file://native/bridge/bonsai_bridge.h#L1-L63)
 - [llama_jni.cpp:1-191](file://native/jni/llama_jni.cpp#L1-L191)
-- [build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 - [LlamaNative.kt:1-52](file://shared/src/commonMain/kotlin/com/bonsai/chat/bridge/LlamaNative.kt#L1-L52)
 - [LlamaNative.android.kt:1-82](file://shared/src/androidMain/kotlin/com/bonsai/chat/bridge/LlamaNative.android.kt#L1-L82)
-- [LlamaNative.ios.kt:1-119](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L119)
+- [LlamaNative.ios.kt:1-126](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L126)
 - [bonsai.def:1-7](file://shared/src/nativeInterop/cinterop/bonsai.def#L1-L7)
 
 ## Core Components
@@ -113,22 +124,23 @@ XCF --> IMP
   - Manages JNIEnv attachment, local frames, UTF-8 arrays, and callback invocation.
 - iOS xcframework builder:
   - Compiles device and simulator slices, combines them, and emits an xcframework plus a convenience fat archive.
+  - Enforces strict validation for static archives and dynamic framework linking requirements.
 - Kotlin integration:
   - Common API contract in `LlamaNative.kt`.
   - Android actual uses JNI.
-  - iOS actual uses cinterop generated bindings.
+  - iOS actual uses cinterop generated bindings with dynamic framework setup.
 
 **Section sources**
 - [CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
 - [bonsai_bridge.h:1-63](file://native/bridge/bonsai_bridge.h#L1-L63)
 - [llama_jni.cpp:1-191](file://native/jni/llama_jni.cpp#L1-L191)
-- [build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 - [LlamaNative.kt:1-52](file://shared/src/commonMain/kotlin/com/bonsai/chat/bridge/LlamaNative.kt#L1-L52)
 - [LlamaNative.android.kt:1-82](file://shared/src/androidMain/kotlin/com/bonsai/chat/bridge/LlamaNative.android.kt#L1-L82)
-- [LlamaNative.ios.kt:1-119](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L119)
+- [LlamaNative.ios.kt:1-126](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L126)
 
 ## Architecture Overview
-The native stack exposes a narrow C ABI that both Android and iOS Kotlin layers call. On Android, a thin JNI layer translates between Java/Kotlin types and the C ABI. On iOS, Kotlin/Native cinterop binds directly to the same header. The underlying inference engine is llama.cpp, configured through CMake options.
+The native stack exposes a narrow C ABI that both Android and iOS Kotlin layers call. On Android, a thin JNI layer translates between Java/Kotlin types and the C ABI. On iOS, Kotlin/Native cinterop binds directly to the same header with dynamic framework linking to resolve symbols properly. The underlying inference engine is llama.cpp, configured through CMake options.
 
 ```mermaid
 sequenceDiagram
@@ -138,6 +150,7 @@ participant Android as "LlamaNative.android.kt"
 participant JNI as "llama_jni.cpp"
 participant Bridge as "bonsai_bridge.cpp"
 participant LLM as "llama.cpp"
+participant iOS as "Dynamic Framework"
 App->>Common : load(path, nCtx, nGpuLayers, flashAttn, kvQ8)
 Common->>Android : forward
 Android->>JNI : nativeLoad(...)
@@ -155,6 +168,7 @@ Bridge->>LLM : tokenize, prefill, decode loop
 Bridge-->>JNI : batch_cb(utf8)
 JNI-->>Android : onBatch(bytes)
 Android-->>App : onBatch(String)
+Note over iOS : Dynamic framework linking resolves<br/>symbol dependencies at runtime
 ```
 
 **Diagram sources**
@@ -174,7 +188,7 @@ Key behaviors:
 - Creates a static bridge library exposing the C ABI and links it to llama.
 - On Android, creates a shared library wrapping the bridge and applies visibility settings.
 
-Compiler detection and toolchain selection are delegated to CMake’s standard behavior and the Android/iOS toolchains invoked by Gradle and the iOS script. Optimization flags are not hard-coded here; they are controlled by platform toolchains and the iOS script’s `-O` defaults for Release builds.
+Compiler detection and toolchain selection are delegated to CMake's standard behavior and the Android/iOS toolchains invoked by Gradle and the iOS script. Optimization flags are not hard-coded here; they are controlled by platform toolchains and the iOS script's `-O` defaults for Release builds.
 
 ```mermaid
 flowchart TD
@@ -200,7 +214,7 @@ The header defines:
 - A generation parameter struct mirroring sampling knobs.
 - A batch callback type for streaming UTF-8 output.
 - Session lifecycle functions: load/unload.
-- Template rendering returning a malloc’ed string freed by `bonsai_free_string`.
+- Template rendering returning a malloc'ed string freed by `bonsai_free_string`.
 - Synchronous generation with cancellation and thread-local last error.
 
 This header is the contract between Kotlin and native code and is reused by both Android JNI and iOS cinterop.
@@ -327,6 +341,8 @@ JNI-->>Kotlin : int result
 - [LlamaNative.android.kt:1-82](file://shared/src/androidMain/kotlin/com/bonsai/chat/bridge/LlamaNative.android.kt#L1-L82)
 
 ### iOS xcframework Build: build-llama-xcframework.sh
+**Updated** The iOS build script now enforces stricter validation requirements and dynamic framework linking to resolve symbol resolution issues that occur with static frameworks.
+
 Highlights:
 - Iterates over architectures (device arm64 and simulator x86_64).
 - Configures and builds llama.cpp with Metal enabled and OpenMP disabled.
@@ -334,6 +350,12 @@ Highlights:
 - Combines static archives per platform slice using `libtool`.
 - Creates an xcframework containing headers and libraries.
 - Copies a device-only fat archive for direct Kotlin/Native linking during development.
+
+**Enhanced Validation Requirements:**
+- **Disabled shared library builds**: Explicitly sets `-DBUILD_SHARED_LIBS=OFF` to ensure static archives are produced.
+- **Code-signing restrictions**: Sets `-DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO` to prevent signing issues during build.
+- **Static archive discovery**: Uses enhanced validation to discover all required static archives (`libbonsai-bridge.a`, `libllama.a`, `libggml.a`, `libggml-base.a`, `libggml-cpu.a`, `libggml-metal.a`).
+- **Symbol resolution**: Ensures proper symbol resolution through dynamic framework linking in the Kotlin build configuration.
 
 Platform-specific flags:
 - Deployment target configurable via environment variable.
@@ -344,9 +366,12 @@ Platform-specific flags:
 flowchart TD
 Start(["Start iOS build"]) --> ForArch["For each arch (arm64, os-x86_64-sim)"]
 ForArch --> CMakeLLAMA["Configure llama.cpp with Xcode generator"]
-CMakeLLAMA --> CMakeBridge["Configure native bridge via parent CMake"]
+CMakeLLAMA --> ValidateShared["Validate BUILD_SHARED_LIBS=OFF"]
+ValidateShared --> CMakeBridge["Configure native bridge via parent CMake"]
 CMakeBridge --> BuildBridge["Build bonsai-bridge target"]
-BuildBridge --> Collect["Collect .a files per arch"]
+BuildBridge --> DiscoverLibs["Discover static archives"]
+DiscoverLibs --> ValidateArchives["Validate required archives present"]
+ValidateArchives --> Collect["Collect .a files per arch"]
 Collect --> NextArch{"More archs?"}
 NextArch --> |Yes| ForArch
 NextArch --> |No| Combine["Combine slices per platform with libtool"]
@@ -356,10 +381,10 @@ CopyDev --> End(["Done"])
 ```
 
 **Diagram sources**
-- [build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 
 **Section sources**
-- [build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 
 ### Kotlin Integration and C Interop
 - Common API contract:
@@ -373,6 +398,9 @@ CopyDev --> End(["Done"])
   - Uses cinterop-generated bindings from `bonsai.def`.
   - Marshals strings, arrays, and callback boxes safely within `memScoped`.
   - Frees native-allocated strings returned by the bridge.
+  - **Dynamic framework setup**: Requires `isStatic = false` in framework configuration to enable proper linker options and symbol resolution.
+
+**Updated** The iOS build now requires dynamic framework linking to resolve symbol dependencies properly. The framework configuration must use `isStatic = false` to allow `-force_load` linker options to take effect, ensuring all `bonsai_*` and `llama_*` symbols are properly resolved.
 
 ```mermaid
 classDiagram
@@ -416,13 +444,13 @@ LlamaNative_Common <|-- LlamaNative_iOS
 **Diagram sources**
 - [LlamaNative.kt:1-52](file://shared/src/commonMain/kotlin/com/bonsai/chat/bridge/LlamaNative.kt#L1-L52)
 - [LlamaNative.android.kt:1-82](file://shared/src/androidMain/kotlin/com/bonsai/chat/bridge/LlamaNative.android.kt#L1-L82)
-- [LlamaNative.ios.kt:1-119](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L119)
+- [LlamaNative.ios.kt:1-126](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L126)
 - [bonsai.def:1-7](file://shared/src/nativeInterop/cinterop/bonsai.def#L1-L7)
 
 **Section sources**
 - [LlamaNative.kt:1-52](file://shared/src/commonMain/kotlin/com/bonsai/chat/bridge/LlamaNative.kt#L1-L52)
 - [LlamaNative.android.kt:1-82](file://shared/src/androidMain/kotlin/com/bonsai/chat/bridge/LlamaNative.android.kt#L1-L82)
-- [LlamaNative.ios.kt:1-119](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L119)
+- [LlamaNative.ios.kt:1-126](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L126)
 - [bonsai.def:1-7](file://shared/src/nativeInterop/cinterop/bonsai.def#L1-L7)
 
 ## Dependency Analysis
@@ -436,9 +464,11 @@ LlamaNative_Common <|-- LlamaNative_iOS
 - iOS build depends on:
   - Xcode toolchain and cmake.
   - `libtool` and `xcodebuild` for combining and packaging.
+  - **Dynamic framework linking** for proper symbol resolution.
 - Kotlin depends on:
   - Android JNI symbols registered by `llama_jni.cpp`.
   - iOS cinterop bindings generated from `bonsai_bridge.h`.
+  - **Dynamic framework configuration** with `isStatic = false` for linker options.
 
 ```mermaid
 graph LR
@@ -451,24 +481,26 @@ KIOS["LlamaNative.ios.kt"] --> KCommon
 Def["bonsai.def"] --> KIOS
 Script["build-llama-xcframework.sh"] --> LLAMA
 Script --> Bridge
+Script --> DynLink["Dynamic Framework Linking"]
+DynLink --> KIOS
 ```
 
 **Diagram sources**
 - [CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
 - [llama_jni.cpp:1-191](file://native/jni/llama_jni.cpp#L1-L191)
-- [build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 - [LlamaNative.kt:1-52](file://shared/src/commonMain/kotlin/com/bonsai/chat/bridge/LlamaNative.kt#L1-L52)
 - [LlamaNative.android.kt:1-82](file://shared/src/androidMain/kotlin/com/bonsai/chat/bridge/LlamaNative.android.kt#L1-L82)
-- [LlamaNative.ios.kt:1-119](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L119)
+- [LlamaNative.ios.kt:1-126](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L126)
 - [bonsai.def:1-7](file://shared/src/nativeInterop/cinterop/bonsai.def#L1-L7)
 
 **Section sources**
 - [CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
 - [llama_jni.cpp:1-191](file://native/jni/llama_jni.cpp#L1-L191)
-- [build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 - [LlamaNative.kt:1-52](file://shared/src/commonMain/kotlin/com/bonsai/chat/bridge/LlamaNative.kt#L1-L52)
 - [LlamaNative.android.kt:1-82](file://shared/src/androidMain/kotlin/com/bonsai/chat/bridge/LlamaNative.android.kt#L1-L82)
-- [LlamaNative.ios.kt:1-119](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L119)
+- [LlamaNative.ios.kt:1-126](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L126)
 - [bonsai.def:1-7](file://shared/src/nativeInterop/cinterop/bonsai.def#L1-L7)
 
 ## Performance Considerations
@@ -478,8 +510,7 @@ Script --> Bridge
 - Sampler chain: Reference sampling values are applied consistently; greedy mode is selected when temperature is zero.
 - Android JNI: Local frame scoping and explicit detach prevent thread leaks and reduce GC pressure during streaming.
 - iOS xcframework: Building only required ggml backends reduces binary size and link time.
-
-[No sources needed since this section provides general guidance]
+- **Dynamic framework linking**: Proper symbol resolution eliminates runtime symbol lookup overhead and prevents undefined symbol errors.
 
 ## Troubleshooting Guide
 Common issues and resolutions:
@@ -495,6 +526,12 @@ Common issues and resolutions:
 - iOS build failures:
   - Symptom: CMake or xcodebuild errors related to deployment target or SDK paths.
   - Resolution: Export the correct CMake path and ensure Xcode tools are available; verify architecture names and deployment target.
+- **iOS static archive validation failures**:
+  - Symptom: Build fails with "no static archives under build dir" or "missing required archive".
+  - Resolution: Ensure `-DBUILD_SHARED_LIBS=OFF` is honored and all required archives (`libbonsai-bridge.a`, `libllama.a`, `libggml.a`, `libggml-base.a`, `libggml-cpu.a`, `libggml-metal.a`) are present.
+- **iOS symbol resolution errors**:
+  - Symptom: Undefined symbols or linker errors for `bonsai_*` or `llama_*` functions.
+  - Resolution: Verify that the iOS framework uses `isStatic = false` in the framework configuration to enable proper `-force_load` linker options.
 - Fork upgrade smoke test:
   - Symptom: Regression after enabling the fork.
   - Resolution: Follow the two-stage gate: validate stock path first, then build and run the same smoke test on both platforms before flipping the catalog.
@@ -503,13 +540,12 @@ Common issues and resolutions:
 - [CMakeLists.txt:13-17](file://native/CMakeLists.txt#L13-L17)
 - [LlamaNative.android.kt:8-21](file://shared/src/androidMain/kotlin/com/bonsai/chat/bridge/LlamaNative.android.kt#L8-L21)
 - [llama_jni.cpp:22-50](file://native/jni/llama_jni.cpp#L22-L50)
-- [build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [build-llama-xcframework.sh:65-78](file://native/ios/build-llama-xcframework.sh#L65-L78)
+- [build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 - [PIN.md:1-11](file://native/PIN.md#L1-L11)
 
 ## Conclusion
-The native build system centers on a single CMake configuration and a stable C ABI that decouples Kotlin from the underlying llama.cpp implementation. This design enables safe upgrades between stock and fork builds without touching Kotlin code. The Android JNI wrapper and iOS xcframework script provide platform-appropriate integration while preserving the same contract. Following the documented gates and practices ensures reliable builds and smooth transitions to new quantization formats and speculative decoding features.
-
-[No sources needed since this section summarizes without analyzing specific files]
+The native build system centers on a single CMake configuration and a stable C ABI that decouples Kotlin from the underlying llama.cpp implementation. This design enables safe upgrades between stock and fork builds without touching Kotlin code. The Android JNI wrapper and iOS xcframework script provide platform-appropriate integration while preserving the same contract. The updated iOS build configuration now enforces stricter validation requirements and dynamic framework linking to ensure reliable symbol resolution and build consistency. Following the documented gates and practices ensures reliable builds and smooth transitions to new quantization formats and speculative decoding features.
 
 ## Appendices
 
@@ -539,10 +575,12 @@ Steps:
   - Visibility is hidden for the Android shared library to reduce symbol exposure.
 - iOS:
   - Release builds use the default optimization level for the Xcode generator; deployment target and architectures are set explicitly in the script.
+  - **Dynamic framework linking** requires `isStatic = false` to enable proper linker options.
 
 **Section sources**
 - [CMakeLists.txt:39-44](file://native/CMakeLists.txt#L39-L44)
 - [build-llama-xcframework.sh:37-52](file://native/ios/build-llama-xcframework.sh#L37-L52)
+- [build.gradle.kts:22-38](file://shared/build.gradle.kts#L22-L38)
 
 ### Handling Platform Differences
 - Android:
@@ -551,6 +589,7 @@ Steps:
 - iOS:
   - Uses cinterop to bind directly to the C ABI.
   - Manages memory via `memScoped` and explicit freeing of native-allocated strings.
+  - **Requires dynamic framework linking** for proper symbol resolution and linker option support.
 
 **Section sources**
 - [llama_jni.cpp:22-50](file://native/jni/llama_jni.cpp#L22-L50)
@@ -570,3 +609,23 @@ Upgrade gate:
 - [PIN.md:1-11](file://native/PIN.md#L1-L11)
 - [CMakeLists.txt:11-17](file://native/CMakeLists.txt#L11-L17)
 - [bonsai_bridge.h:1-6](file://native/bridge/bonsai_bridge.h#L1-L6)
+
+### iOS Build Process Updates for Contributors
+**Updated** Contributors must update their build processes to accommodate the new validation requirements and dynamic framework setup:
+
+**Required Changes:**
+1. **Ensure static library builds**: Verify that `-DBUILD_SHARED_LIBS=OFF` is properly set in CMake configurations.
+2. **Disable code signing during build**: Use `-DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO` to prevent signing issues.
+3. **Verify static archive discovery**: Ensure all required archives are discovered and validated during the build process.
+4. **Update Kotlin framework configuration**: Set `isStatic = false` in the iOS framework configuration to enable proper linker options.
+5. **Rebuild xcframework**: Run the iOS build script to regenerate the xcframework with proper validation.
+
+**Validation Requirements:**
+- All six required static archives must be present: `libbonsai-bridge.a`, `libllama.a`, `libggml.a`, `libggml-base.a`, `libggml-cpu.a`, `libggml-metal.a`.
+- Dynamic framework linking must be enabled for proper symbol resolution.
+- Code signing must be disabled during the build process.
+
+**Section sources**
+- [build-llama-xcframework.sh:42-56](file://native/ios/build-llama-xcframework.sh#L42-L56)
+- [build-llama-xcframework.sh:65-78](file://native/ios/build-llama-xcframework.sh#L65-L78)
+- [build.gradle.kts:22-38](file://shared/build.gradle.kts#L22-L38)

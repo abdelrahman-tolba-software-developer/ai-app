@@ -8,6 +8,7 @@
 - [bonsai_bridge.h](file://native/bridge/bonsai_bridge.h)
 - [bonsai.def](file://shared/src/nativeInterop/cinterop/bonsai.def)
 - [build.gradle.kts (shared)](file://shared/build.gradle.kts)
+- [LlamaNative.ios.kt](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt)
 </cite>
 
 ## Table of Contents
@@ -46,13 +47,13 @@ H --> D
 ```
 
 **Diagram sources**
-- [build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 - [CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
 - [bonsai.def:1-7](file://shared/src/nativeInterop/cinterop/bonsai.def#L1-L7)
 - [build.gradle.kts (shared):1-93](file://shared/build.gradle.kts#L1-L93)
 
 **Section sources**
-- [build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 - [CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
 - [build.gradle.kts (shared):1-93](file://shared/build.gradle.kts#L1-L93)
 
@@ -67,9 +68,10 @@ Key responsibilities:
 - Deployment target control via environment variables.
 - Static library combination using libtool.
 - xcFramework creation with headers included.
+- Strict validation of required archives and slice presence to prevent partial bundles.
 
 **Section sources**
-- [build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 - [CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
 - [bonsai_bridge.h:1-63](file://native/bridge/bonsai_bridge.h#L1-L63)
 - [bonsai.def:1-7](file://shared/src/nativeInterop/cinterop/bonsai.def#L1-L7)
@@ -86,17 +88,24 @@ Start(["Run build-llama-xcframework.sh"]) --> Env["Read ARCHS and DEPLOYMENT_TAR
 Env --> LoopArch{"For each architecture"}
 LoopArch --> |arm64| Device["Configure + build device slice<br/>iOS arm64"]
 LoopArch --> |os-x86_64-sim| Sim["Configure + build simulator slice<br/>x86_64 iphonesimulator"]
-Device --> CollectLibs["Collect .a files per arch"]
+Device --> CollectLibs["Discover required .a files"]
 Sim --> CollectLibs
-CollectLibs --> Combine["libtool -static to combine per platform"]
-Combine --> XCF["xcodebuild -create-xcframework"]
-XCF --> Output["BonsaiNative.xcframework"]
+CollectLibs --> Validate["Validate required archives"]
+Validate --> Combine["libtool -static to combine per platform"]
+Combine --> SkipEmpty{"Skip empty slices?"}
+SkipEmpty --> |Yes| NextSlice["Proceed to next slice"]
+SkipEmpty --> |No| XCF["xcodebuild -create-xcframework"]
+NextSlice --> XCF
+XCF --> CheckOS{"iPhoneOS slice exists?"}
+CheckOS --> |No| Fail["Fail: no iphoneos slice"]
+CheckOS --> |Yes| Output["BonsaiNative.xcframework"]
 Combine --> DevCopy["Copy device slice to prebuilt/libbonsai-bridge.a"]
-DevCopy --> End(["Done"])
+DevCopy --> Size["Report artifact size"]
+Size --> End(["Done"])
 ```
 
 **Diagram sources**
-- [build-llama-xcframework.sh:19-80](file://native/ios/build-llama-xcframework.sh#L19-L80)
+- [build-llama-xcframework.sh:19-113](file://native/ios/build-llama-xcframework.sh#L19-L113)
 
 ## Detailed Component Analysis
 
@@ -108,6 +117,7 @@ Responsibilities:
 - Combines per-platform static archives into a single fat archive.
 - Creates an xcFramework with headers and libraries.
 - Copies the device slice for Kotlin/Native development convenience.
+- Enforces strict validation to prevent partial bundles and reports generated artifact sizes.
 
 Customization points:
 - BONSAI_IOS_ARCHS: space-separated list of supported architectures.
@@ -116,6 +126,15 @@ Customization points:
 Build flags:
 - Disables examples, tests, server, curl, and OpenMP.
 - Enables Metal backend for GPU acceleration on Apple platforms.
+- Forces `-DBUILD_SHARED_LIBS=OFF` to ensure static archives are produced.
+- Disables code signing via `-DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO`.
+
+Validation and safety:
+- Dynamically discovers all `lib*.a` archives under the bridge build tree instead of hardcoding paths.
+- Verifies presence of required archives: `libbonsai-bridge.a`, `libllama.a`, `libggml.a`, `libggml-base.a`, `libggml-cpu.a`, and `libggml-metal.a`.
+- Skips empty slices when combining per platform to avoid xcodebuild failures.
+- Ensures the iPhoneOS slice exists before creating the xcFramework.
+- Reports the final artifact size for quick verification.
 
 ```mermaid
 sequenceDiagram
@@ -125,20 +144,21 @@ participant CMake as "CMake/Xcode"
 participant Libtool as "libtool"
 participant XCB as "xcodebuild"
 Dev->>Script : Run script with env vars
-Script->>CMake : Configure per arch (device/sim)
+Script->>CMake : Configure per arch (device/sim)<br/>with BUILD_SHARED_LIBS=OFF<br/>and CODE_SIGNING_ALLOWED=NO
 CMake-->>Script : Build .a files
-Script->>Libtool : Combine per platform
+Script->>Script : Discover and validate required archives
+Script->>Libtool : Combine per platform (skip empty slices)
 Libtool-->>Script : combined-*.a
-Script->>XCB : Create xcframework
+Script->>XCB : Create xcframework (ensure iPhoneOS slice)
 XCB-->>Script : BonsaiNative.xcframework
-Script-->>Dev : Outputs ready
+Script-->>Dev : Outputs ready with size report
 ```
 
 **Diagram sources**
-- [build-llama-xcframework.sh:19-80](file://native/ios/build-llama-xcframework.sh#L19-L80)
+- [build-llama-xcframework.sh:19-113](file://native/ios/build-llama-xcframework.sh#L19-L113)
 
 **Section sources**
-- [build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 
 ### CMake Configuration
 Responsibilities:
@@ -203,23 +223,30 @@ L["libbonsai-bridge.a"] -.force_load.-> S
 - [build.gradle.kts (shared):1-93](file://shared/build.gradle.kts#L1-L93)
 
 ### Framework Bundling and Metadata
-- Per-architecture static archives are combined into a single fat archive per platform using libtool.
+- Per-architecture static archives are discovered dynamically and validated before bundling.
+- Required archives (`libbonsai-bridge.a`, `libllama.a`, `libggml.a`, `libggml-base.a`, `libggml-cpu.a`, `libggml-metal.a`) must be present; otherwise the build fails early.
+- Per-platform static archives are combined into a single fat archive using libtool, skipping empty slices to avoid xcodebuild rejections.
 - The xcFramework is created with xcodebuild, bundling headers from the bridge directory.
+- The iPhoneOS slice is mandatory; its absence causes an immediate failure.
 - The device slice is copied to a known location for Kotlin/Native development workflows.
+- Final artifact size is reported for quick verification.
 
 ```mermaid
 flowchart TD
-A["Per-arch .a files"] --> B["Combine per platform"]
-B --> C["Create xcframework with headers"]
-C --> D["BonsaiNative.xcframework"]
-B --> E["Device slice copy for dev"]
+A["Discovered per-arch .a files"] --> B["Validate required archives"]
+B --> C["Combine per platform (skip empty slices)"]
+C --> D["Ensure iPhoneOS slice exists"]
+D --> E["Create xcframework with headers"]
+E --> F["BonsaiNative.xcframework"]
+C --> G["Device slice copy for dev"]
+G --> H["Report artifact size"]
 ```
 
 **Diagram sources**
-- [build-llama-xcframework.sh:62-80](file://native/ios/build-llama-xcframework.sh#L62-L80)
+- [build-llama-xcframework.sh:61-113](file://native/ios/build-llama-xcframework.sh#L61-L113)
 
 **Section sources**
-- [build-llama-xcframework.sh:62-80](file://native/ios/build-llama-xcframework.sh#L62-L80)
+- [build-llama-xcframework.sh:61-113](file://native/ios/build-llama-xcframework.sh#L61-L113)
 
 ## Dependency Analysis
 - The shell script depends on CMake, Xcode tools, and libtool.
@@ -237,13 +264,13 @@ Def --> BridgeHdr["bonsai_bridge.h"]
 ```
 
 **Diagram sources**
-- [build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 - [CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
 - [build.gradle.kts (shared):1-93](file://shared/build.gradle.kts#L1-L93)
 - [bonsai.def:1-7](file://shared/src/nativeInterop/cinterop/bonsai.def#L1-L7)
 
 **Section sources**
-- [build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
+- [build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 - [CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
 - [build.gradle.kts (shared):1-93](file://shared/build.gradle.kts#L1-L93)
 
@@ -251,6 +278,7 @@ Def --> BridgeHdr["bonsai_bridge.h"]
 - Metal backend is enabled for GPU acceleration on Apple platforms.
 - Examples, tests, server, curl, and OpenMP are disabled to reduce binary size and build time.
 - Using static archives avoids dynamic linking overhead and simplifies distribution.
+- Strict validation prevents partial bundles that could cause runtime failures.
 
 [No sources needed since this section provides general guidance]
 
@@ -261,13 +289,17 @@ Common issues and resolutions:
 - Missing submodule: If CMake reports missing llama.cpp, initialize and update the submodule before building.
 - Linker errors in Kotlin/Native: Confirm that the static library exists at the expected path and that force_load is configured in the Shared framework settings.
 - Signing problems: Ensure the xcFramework is signed consistently with the app bundle. For App Store submissions, verify that all embedded frameworks are properly signed and entitlements are correct.
+- Missing required archives: The build now validates `libbonsai-bridge.a`, `libllama.a`, `libggml.a`, `libggml-base.a`, `libggml-cpu.a`, and `libggml-metal.a`. If any are missing, fix the CMake configuration or rebuild the affected target.
+- Empty slices: If a platform slice has no archives, the script skips it. Ensure BONSAI_IOS_ARCHS includes architectures that produce valid slices.
+- No iPhoneOS slice: The build fails if the iPhoneOS slice is not built. Include arm64 in BONSAI_IOS_ARCHS to guarantee a device slice.
+- Artifact size verification: Use the printed size output to confirm the expected binary size after building.
 
 **Section sources**
-- [build-llama-xcframework.sh:19-80](file://native/ios/build-llama-xcframework.sh#L19-L80)
+- [build-llama-xcframework.sh:19-113](file://native/ios/build-llama-xcframework.sh#L19-L113)
 - [CMakeLists.txt:13-17](file://native/CMakeLists.txt#L13-L17)
 - [build.gradle.kts (shared):22-35](file://shared/build.gradle.kts#L22-L35)
 
 ## Conclusion
-The iOS xcFramework build process is driven by a concise shell script that configures and builds per-architecture slices, combines them into fat archives, and packages everything into an xcFramework. CMake centralizes the native build graph, while the bridge header defines a stable ABI for Kotlin/Native interop. By customizing environment variables and verifying signatures, teams can integrate the framework into their iOS apps and submit to the App Store with confidence.
+The iOS xcFramework build process is driven by a concise shell script that configures and builds per-architecture slices, validates required archives, combines them into fat archives, and packages everything into an xcFramework. CMake centralizes the native build graph, while the bridge header defines a stable ABI for Kotlin/Native interop. With stricter validation, disabled code signing during build, and clear artifact size reporting, teams can integrate the framework into their iOS apps and submit to the App Store with confidence.
 
 [No sources needed since this section summarizes without analyzing specific files]

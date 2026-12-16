@@ -1,1 +1,0 @@
-`git submodule update --init --recursive` is required before building — the CMake script fails fast if `native/llama.cpp/CMakeLists.txt` is missing. Upgrading to the PrismML fork means pointing the submodule at `github.com/PrismML-Eng/llama.cpp` branch `prism` and rebuilding; no changes to this module are needed.
