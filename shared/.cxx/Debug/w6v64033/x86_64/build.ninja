@@ -56,8 +56,6 @@ build CMakeFiles/bonsai-bridge.dir/bridge/bonsai_bridge.cpp.o: CXX_COMPILER__bon
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/bridge -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = CMakeFiles/bonsai-bridge.dir
   OBJECT_FILE_DIR = CMakeFiles/bonsai-bridge.dir/bridge
-  TARGET_COMPILE_PDB = CMakeFiles/bonsai-bridge.dir/bonsai-bridge.pdb
-  TARGET_PDB = libbonsai-bridge.pdb
 
 
 # =============================================================================
@@ -72,9 +70,8 @@ build libbonsai-bridge.a: CXX_STATIC_LIBRARY_LINKER__bonsai-bridge_Debug CMakeFi
   OBJECT_DIR = CMakeFiles/bonsai-bridge.dir
   POST_BUILD = :
   PRE_LINK = :
-  TARGET_COMPILE_PDB = CMakeFiles/bonsai-bridge.dir/bonsai-bridge.pdb
   TARGET_FILE = libbonsai-bridge.a
-  TARGET_PDB = libbonsai-bridge.pdb
+  TARGET_PDB = bonsai-bridge.a.dbg
 
 # =============================================================================
 # Object build statements for SHARED_LIBRARY target bonsai
@@ -92,8 +89,6 @@ build CMakeFiles/bonsai.dir/jni/llama_jni.cpp.o: CXX_COMPILER__bonsai_Debug /Use
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/bridge -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = CMakeFiles/bonsai.dir
   OBJECT_FILE_DIR = CMakeFiles/bonsai.dir/jni
-  TARGET_COMPILE_PDB = CMakeFiles/bonsai.dir/
-  TARGET_PDB = /Users/abdelrhmanabdelsalam/ai-app/shared/build/intermediates/cxx/Debug/w6v64033/obj/x86_64/libbonsai.pdb
 
 
 # =============================================================================
@@ -112,9 +107,45 @@ build /Users/abdelrhmanabdelsalam/ai-app/shared/build/intermediates/cxx/Debug/w6
   PRE_LINK = :
   SONAME = libbonsai.so
   SONAME_FLAG = -Wl,-soname,
-  TARGET_COMPILE_PDB = CMakeFiles/bonsai.dir/
   TARGET_FILE = /Users/abdelrhmanabdelsalam/ai-app/shared/build/intermediates/cxx/Debug/w6v64033/obj/x86_64/libbonsai.so
-  TARGET_PDB = /Users/abdelrhmanabdelsalam/ai-app/shared/build/intermediates/cxx/Debug/w6v64033/obj/x86_64/libbonsai.pdb
+  TARGET_PDB = bonsai.so.dbg
+
+# =============================================================================
+# Object build statements for SHARED_LIBRARY target bonsai-phonon
+
+
+#############################################
+# Order-only phony target for bonsai-phonon
+
+build cmake_object_order_depends_target_bonsai-phonon: phony || CMakeFiles/bonsai-phonon.dir
+
+build CMakeFiles/bonsai-phonon.dir/jni/phonon_jni.cpp.o: CXX_COMPILER__bonsai-phonon_Debug /Users/abdelrhmanabdelsalam/ai-app/native/jni/phonon_jni.cpp || cmake_object_order_depends_target_bonsai-phonon
+  DEFINES = -Dbonsai_phonon_EXPORTS
+  DEP_FILE = CMakeFiles/bonsai-phonon.dir/jni/phonon_jni.cpp.o.d
+  FLAGS = -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -fvisibility=hidden
+  INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/phonon
+  OBJECT_DIR = CMakeFiles/bonsai-phonon.dir
+  OBJECT_FILE_DIR = CMakeFiles/bonsai-phonon.dir/jni
+
+
+# =============================================================================
+# Link build statements for SHARED_LIBRARY target bonsai-phonon
+
+
+#############################################
+# Link the shared library /Users/abdelrhmanabdelsalam/ai-app/shared/build/intermediates/cxx/Debug/w6v64033/obj/x86_64/libbonsai-phonon.so
+
+build /Users/abdelrhmanabdelsalam/ai-app/shared/build/intermediates/cxx/Debug/w6v64033/obj/x86_64/libbonsai-phonon.so: CXX_SHARED_LIBRARY_LINKER__bonsai-phonon_Debug CMakeFiles/bonsai-phonon.dir/jni/phonon_jni.cpp.o
+  LANGUAGE_COMPILE_FLAGS = -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info
+  LINK_FLAGS = -static-libstdc++ -Wl,--build-id=sha1 -Wl,--no-rosegment -Wl,--no-undefined-version -Wl,--fatal-warnings -Wl,--no-undefined -Qunused-arguments
+  LINK_LIBRARIES = -llog  -ldl  -latomic -lm
+  OBJECT_DIR = CMakeFiles/bonsai-phonon.dir
+  POST_BUILD = :
+  PRE_LINK = :
+  SONAME = libbonsai-phonon.so
+  SONAME_FLAG = -Wl,-soname,
+  TARGET_FILE = /Users/abdelrhmanabdelsalam/ai-app/shared/build/intermediates/cxx/Debug/w6v64033/obj/x86_64/libbonsai-phonon.so
+  TARGET_PDB = bonsai-phonon.so.dbg
 
 
 #############################################
@@ -345,8 +376,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-base.dir/ggml.c.o: C_COMPILER__ggml-b
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/ggml/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-base.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-base.dir
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-base.dir/
-  TARGET_PDB = bin/libggml-base.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-base.dir/ggml.cpp.o: CXX_COMPILER__ggml-base_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml.cpp || cmake_object_order_depends_target_ggml-base
   DEFINES = -DGGML_BUILD -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_base_EXPORTS
@@ -355,8 +384,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-base.dir/ggml.cpp.o: CXX_COMPILER__gg
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/ggml/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-base.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-base.dir
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-base.dir/
-  TARGET_PDB = bin/libggml-base.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-base.dir/ggml-alloc.c.o: C_COMPILER__ggml-base_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-alloc.c || cmake_object_order_depends_target_ggml-base
   DEFINES = -DGGML_BUILD -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_base_EXPORTS
@@ -365,8 +392,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-base.dir/ggml-alloc.c.o: C_COMPILER__
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/ggml/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-base.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-base.dir
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-base.dir/
-  TARGET_PDB = bin/libggml-base.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-base.dir/ggml-backend.cpp.o: CXX_COMPILER__ggml-base_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-backend.cpp || cmake_object_order_depends_target_ggml-base
   DEFINES = -DGGML_BUILD -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_base_EXPORTS
@@ -375,8 +400,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-base.dir/ggml-backend.cpp.o: CXX_COMP
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/ggml/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-base.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-base.dir
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-base.dir/
-  TARGET_PDB = bin/libggml-base.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-base.dir/ggml-backend-meta.cpp.o: CXX_COMPILER__ggml-base_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-backend-meta.cpp || cmake_object_order_depends_target_ggml-base
   DEFINES = -DGGML_BUILD -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_base_EXPORTS
@@ -385,8 +408,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-base.dir/ggml-backend-meta.cpp.o: CXX
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/ggml/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-base.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-base.dir
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-base.dir/
-  TARGET_PDB = bin/libggml-base.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-base.dir/ggml-opt.cpp.o: CXX_COMPILER__ggml-base_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-opt.cpp || cmake_object_order_depends_target_ggml-base
   DEFINES = -DGGML_BUILD -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_base_EXPORTS
@@ -395,8 +416,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-base.dir/ggml-opt.cpp.o: CXX_COMPILER
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/ggml/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-base.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-base.dir
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-base.dir/
-  TARGET_PDB = bin/libggml-base.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-base.dir/ggml-threading.cpp.o: CXX_COMPILER__ggml-base_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-threading.cpp || cmake_object_order_depends_target_ggml-base
   DEFINES = -DGGML_BUILD -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_base_EXPORTS
@@ -405,8 +424,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-base.dir/ggml-threading.cpp.o: CXX_CO
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/ggml/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-base.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-base.dir
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-base.dir/
-  TARGET_PDB = bin/libggml-base.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-base.dir/ggml-quants.c.o: C_COMPILER__ggml-base_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-quants.c || cmake_object_order_depends_target_ggml-base
   DEFINES = -DGGML_BUILD -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_base_EXPORTS
@@ -415,8 +432,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-base.dir/ggml-quants.c.o: C_COMPILER_
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/ggml/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-base.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-base.dir
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-base.dir/
-  TARGET_PDB = bin/libggml-base.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-base.dir/gguf.cpp.o: CXX_COMPILER__ggml-base_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/gguf.cpp || cmake_object_order_depends_target_ggml-base
   DEFINES = -DGGML_BUILD -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_base_EXPORTS
@@ -425,8 +440,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-base.dir/gguf.cpp.o: CXX_COMPILER__gg
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/ggml/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-base.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-base.dir
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-base.dir/
-  TARGET_PDB = bin/libggml-base.pdb
 
 
 # =============================================================================
@@ -445,9 +458,8 @@ build bin/libggml-base.so: CXX_SHARED_LIBRARY_LINKER__ggml-base_Debug llama-buil
   PRE_LINK = :
   SONAME = libggml-base.so
   SONAME_FLAG = -Wl,-soname,
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-base.dir/
   TARGET_FILE = bin/libggml-base.so
-  TARGET_PDB = bin/libggml-base.pdb
+  TARGET_PDB = ggml-base.so.dbg
 
 # =============================================================================
 # Object build statements for SHARED_LIBRARY target ggml
@@ -465,8 +477,6 @@ build llama-build/ggml/src/CMakeFiles/ggml.dir/ggml-backend-dl.cpp.o: CXX_COMPIL
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml.dir
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml.dir/
-  TARGET_PDB = bin/libggml.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml.dir/ggml-backend-reg.cpp.o: CXX_COMPILER__ggml_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-backend-reg.cpp || cmake_object_order_depends_target_ggml
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_BUILD -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -DGGML_USE_CPU -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_EXPORTS
@@ -475,8 +485,6 @@ build llama-build/ggml/src/CMakeFiles/ggml.dir/ggml-backend-reg.cpp.o: CXX_COMPI
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml.dir
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml.dir/
-  TARGET_PDB = bin/libggml.pdb
 
 
 # =============================================================================
@@ -495,9 +503,8 @@ build bin/libggml.so: CXX_SHARED_LIBRARY_LINKER__ggml_Debug llama-build/ggml/src
   PRE_LINK = :
   SONAME = libggml.so
   SONAME_FLAG = -Wl,-soname,
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml.dir/
   TARGET_FILE = bin/libggml.so
-  TARGET_PDB = bin/libggml.pdb
+  TARGET_PDB = ggml.so.dbg
 
 # =============================================================================
 # Object build statements for SHARED_LIBRARY target ggml-cpu
@@ -515,8 +522,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/ggml-cpu.c.o: C_COMP
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/.. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/
-  TARGET_PDB = bin/libggml-cpu.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/ggml-cpu.cpp.o: CXX_COMPILER__ggml-cpu_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.cpp || cmake_object_order_depends_target_ggml-cpu
   DEFINES = -DGGML_BACKEND_BUILD -DGGML_BACKEND_SHARED -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_cpu_EXPORTS
@@ -525,8 +530,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/ggml-cpu.cpp.o: CXX_
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/.. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/
-  TARGET_PDB = bin/libggml-cpu.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/repack.cpp.o: CXX_COMPILER__ggml-cpu_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/repack.cpp || cmake_object_order_depends_target_ggml-cpu
   DEFINES = -DGGML_BACKEND_BUILD -DGGML_BACKEND_SHARED -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_cpu_EXPORTS
@@ -535,8 +538,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/repack.cpp.o: CXX_CO
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/.. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/
-  TARGET_PDB = bin/libggml-cpu.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/hbm.cpp.o: CXX_COMPILER__ggml-cpu_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/hbm.cpp || cmake_object_order_depends_target_ggml-cpu
   DEFINES = -DGGML_BACKEND_BUILD -DGGML_BACKEND_SHARED -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_cpu_EXPORTS
@@ -545,8 +546,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/hbm.cpp.o: CXX_COMPI
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/.. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/
-  TARGET_PDB = bin/libggml-cpu.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/quants.c.o: C_COMPILER__ggml-cpu_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/quants.c || cmake_object_order_depends_target_ggml-cpu
   DEFINES = -DGGML_BACKEND_BUILD -DGGML_BACKEND_SHARED -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_cpu_EXPORTS
@@ -555,8 +554,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/quants.c.o: C_COMPIL
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/.. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/
-  TARGET_PDB = bin/libggml-cpu.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/traits.cpp.o: CXX_COMPILER__ggml-cpu_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/traits.cpp || cmake_object_order_depends_target_ggml-cpu
   DEFINES = -DGGML_BACKEND_BUILD -DGGML_BACKEND_SHARED -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_cpu_EXPORTS
@@ -565,8 +562,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/traits.cpp.o: CXX_CO
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/.. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/
-  TARGET_PDB = bin/libggml-cpu.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/amx/amx.cpp.o: CXX_COMPILER__ggml-cpu_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/amx/amx.cpp || cmake_object_order_depends_target_ggml-cpu
   DEFINES = -DGGML_BACKEND_BUILD -DGGML_BACKEND_SHARED -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_cpu_EXPORTS
@@ -575,8 +570,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/amx/amx.cpp.o: CXX_C
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/.. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/amx
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/
-  TARGET_PDB = bin/libggml-cpu.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/amx/mmq.cpp.o: CXX_COMPILER__ggml-cpu_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/amx/mmq.cpp || cmake_object_order_depends_target_ggml-cpu
   DEFINES = -DGGML_BACKEND_BUILD -DGGML_BACKEND_SHARED -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_cpu_EXPORTS
@@ -585,8 +578,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/amx/mmq.cpp.o: CXX_C
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/.. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/amx
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/
-  TARGET_PDB = bin/libggml-cpu.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/tiled/tiled.cpp.o: CXX_COMPILER__ggml-cpu_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/tiled/tiled.cpp || cmake_object_order_depends_target_ggml-cpu
   DEFINES = -DGGML_BACKEND_BUILD -DGGML_BACKEND_SHARED -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_cpu_EXPORTS
@@ -595,8 +586,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/tiled/tiled.cpp.o: C
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/.. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/tiled
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/
-  TARGET_PDB = bin/libggml-cpu.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/tiled/tiled-kernel.cpp.o: CXX_COMPILER__ggml-cpu_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/tiled/tiled-kernel.cpp || cmake_object_order_depends_target_ggml-cpu
   DEFINES = -DGGML_BACKEND_BUILD -DGGML_BACKEND_SHARED -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_cpu_EXPORTS
@@ -605,8 +594,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/tiled/tiled-kernel.c
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/.. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/tiled
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/
-  TARGET_PDB = bin/libggml-cpu.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/binary-ops.cpp.o: CXX_COMPILER__ggml-cpu_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/binary-ops.cpp || cmake_object_order_depends_target_ggml-cpu
   DEFINES = -DGGML_BACKEND_BUILD -DGGML_BACKEND_SHARED -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_cpu_EXPORTS
@@ -615,8 +602,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/binary-ops.cpp.o: CX
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/.. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/
-  TARGET_PDB = bin/libggml-cpu.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/unary-ops.cpp.o: CXX_COMPILER__ggml-cpu_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/unary-ops.cpp || cmake_object_order_depends_target_ggml-cpu
   DEFINES = -DGGML_BACKEND_BUILD -DGGML_BACKEND_SHARED -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_cpu_EXPORTS
@@ -625,8 +610,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/unary-ops.cpp.o: CXX
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/.. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/
-  TARGET_PDB = bin/libggml-cpu.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/vec.cpp.o: CXX_COMPILER__ggml-cpu_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/vec.cpp || cmake_object_order_depends_target_ggml-cpu
   DEFINES = -DGGML_BACKEND_BUILD -DGGML_BACKEND_SHARED -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_cpu_EXPORTS
@@ -635,8 +618,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/vec.cpp.o: CXX_COMPI
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/.. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/
-  TARGET_PDB = bin/libggml-cpu.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/ops.cpp.o: CXX_COMPILER__ggml-cpu_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/ops.cpp || cmake_object_order_depends_target_ggml-cpu
   DEFINES = -DGGML_BACKEND_BUILD -DGGML_BACKEND_SHARED -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_cpu_EXPORTS
@@ -645,8 +626,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/ops.cpp.o: CXX_COMPI
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/.. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/
-  TARGET_PDB = bin/libggml-cpu.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/llamafile/sgemm.cpp.o: CXX_COMPILER__ggml-cpu_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/llamafile/sgemm.cpp || cmake_object_order_depends_target_ggml-cpu
   DEFINES = -DGGML_BACKEND_BUILD -DGGML_BACKEND_SHARED -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_cpu_EXPORTS
@@ -655,8 +634,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/llamafile/sgemm.cpp.
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/.. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/llamafile
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/
-  TARGET_PDB = bin/libggml-cpu.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/arch/x86/quants.c.o: C_COMPILER__ggml-cpu_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/arch/x86/quants.c || cmake_object_order_depends_target_ggml-cpu
   DEFINES = -DGGML_BACKEND_BUILD -DGGML_BACKEND_SHARED -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_cpu_EXPORTS
@@ -665,8 +642,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/arch/x86/quants.c.o:
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/.. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/arch/x86
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/
-  TARGET_PDB = bin/libggml-cpu.pdb
 
 build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/arch/x86/repack.cpp.o: CXX_COMPILER__ggml-cpu_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/arch/x86/repack.cpp || cmake_object_order_depends_target_ggml-cpu
   DEFINES = -DGGML_BACKEND_BUILD -DGGML_BACKEND_SHARED -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_cpu_EXPORTS
@@ -675,8 +650,6 @@ build llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/arch/x86/repack.cpp.
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/.. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir
   OBJECT_FILE_DIR = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/arch/x86
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/
-  TARGET_PDB = bin/libggml-cpu.pdb
 
 
 # =============================================================================
@@ -695,9 +668,8 @@ build bin/libggml-cpu.so: CXX_SHARED_LIBRARY_LINKER__ggml-cpu_Debug llama-build/
   PRE_LINK = :
   SONAME = libggml-cpu.so
   SONAME_FLAG = -Wl,-soname,
-  TARGET_COMPILE_PDB = llama-build/ggml/src/CMakeFiles/ggml-cpu.dir/
   TARGET_FILE = bin/libggml-cpu.so
-  TARGET_PDB = bin/libggml-cpu.pdb
+  TARGET_PDB = ggml-cpu.so.dbg
 
 
 #############################################
@@ -857,8 +829,6 @@ build llama-build/src/CMakeFiles/llama.dir/Unity/unity_12_cxx.cxx.o: CXX_COMPILE
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir/Unity
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/Unity/unity_11_cxx.cxx.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src/CMakeFiles/llama.dir/Unity/unity_11_cxx.cxx || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -867,8 +837,6 @@ build llama-build/src/CMakeFiles/llama.dir/Unity/unity_11_cxx.cxx.o: CXX_COMPILE
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir/Unity
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/Unity/unity_10_cxx.cxx.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src/CMakeFiles/llama.dir/Unity/unity_10_cxx.cxx || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -877,8 +845,6 @@ build llama-build/src/CMakeFiles/llama.dir/Unity/unity_10_cxx.cxx.o: CXX_COMPILE
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir/Unity
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/Unity/unity_9_cxx.cxx.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src/CMakeFiles/llama.dir/Unity/unity_9_cxx.cxx || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -887,8 +853,6 @@ build llama-build/src/CMakeFiles/llama.dir/Unity/unity_9_cxx.cxx.o: CXX_COMPILER
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir/Unity
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/Unity/unity_8_cxx.cxx.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src/CMakeFiles/llama.dir/Unity/unity_8_cxx.cxx || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -897,8 +861,6 @@ build llama-build/src/CMakeFiles/llama.dir/Unity/unity_8_cxx.cxx.o: CXX_COMPILER
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir/Unity
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/Unity/unity_7_cxx.cxx.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src/CMakeFiles/llama.dir/Unity/unity_7_cxx.cxx || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -907,8 +869,6 @@ build llama-build/src/CMakeFiles/llama.dir/Unity/unity_7_cxx.cxx.o: CXX_COMPILER
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir/Unity
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/Unity/unity_6_cxx.cxx.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src/CMakeFiles/llama.dir/Unity/unity_6_cxx.cxx || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -917,8 +877,6 @@ build llama-build/src/CMakeFiles/llama.dir/Unity/unity_6_cxx.cxx.o: CXX_COMPILER
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir/Unity
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/Unity/unity_5_cxx.cxx.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src/CMakeFiles/llama.dir/Unity/unity_5_cxx.cxx || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -927,8 +885,6 @@ build llama-build/src/CMakeFiles/llama.dir/Unity/unity_5_cxx.cxx.o: CXX_COMPILER
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir/Unity
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/Unity/unity_4_cxx.cxx.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src/CMakeFiles/llama.dir/Unity/unity_4_cxx.cxx || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -937,8 +893,6 @@ build llama-build/src/CMakeFiles/llama.dir/Unity/unity_4_cxx.cxx.o: CXX_COMPILER
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir/Unity
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/Unity/unity_3_cxx.cxx.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src/CMakeFiles/llama.dir/Unity/unity_3_cxx.cxx || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -947,8 +901,6 @@ build llama-build/src/CMakeFiles/llama.dir/Unity/unity_3_cxx.cxx.o: CXX_COMPILER
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir/Unity
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/Unity/unity_2_cxx.cxx.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src/CMakeFiles/llama.dir/Unity/unity_2_cxx.cxx || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -957,8 +909,6 @@ build llama-build/src/CMakeFiles/llama.dir/Unity/unity_2_cxx.cxx.o: CXX_COMPILER
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir/Unity
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/Unity/unity_1_cxx.cxx.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src/CMakeFiles/llama.dir/Unity/unity_1_cxx.cxx || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -967,8 +917,6 @@ build llama-build/src/CMakeFiles/llama.dir/Unity/unity_1_cxx.cxx.o: CXX_COMPILER
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir/Unity
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/Unity/unity_0_cxx.cxx.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src/CMakeFiles/llama.dir/Unity/unity_0_cxx.cxx || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -977,8 +925,6 @@ build llama-build/src/CMakeFiles/llama.dir/Unity/unity_0_cxx.cxx.o: CXX_COMPILER
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir/Unity
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -987,8 +933,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama.cpp.o: CXX_COMPILER__llama_Debu
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-adapter.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-adapter.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -997,8 +941,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-adapter.cpp.o: CXX_COMPILER__ll
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-arch.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-arch.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1007,8 +949,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-arch.cpp.o: CXX_COMPILER__llama
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-batch.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-batch.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1017,8 +957,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-batch.cpp.o: CXX_COMPILER__llam
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-chat.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-chat.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1027,8 +965,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-chat.cpp.o: CXX_COMPILER__llama
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-context.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-context.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1037,8 +973,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-context.cpp.o: CXX_COMPILER__ll
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-cparams.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-cparams.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1047,8 +981,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-cparams.cpp.o: CXX_COMPILER__ll
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-grammar.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-grammar.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1057,8 +989,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-grammar.cpp.o: CXX_COMPILER__ll
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-graph.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-graph.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1067,8 +997,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-graph.cpp.o: CXX_COMPILER__llam
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-hparams.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-hparams.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1077,8 +1005,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-hparams.cpp.o: CXX_COMPILER__ll
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-impl.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-impl.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1087,8 +1013,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-impl.cpp.o: CXX_COMPILER__llama
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-io.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-io.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1097,8 +1021,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-io.cpp.o: CXX_COMPILER__llama_D
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-kv-cache.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-kv-cache.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1107,8 +1029,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-kv-cache.cpp.o: CXX_COMPILER__l
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-kv-cache-iswa.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-kv-cache-iswa.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1117,8 +1037,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-kv-cache-iswa.cpp.o: CXX_COMPIL
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-kv-cache-dsa.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-kv-cache-dsa.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1127,8 +1045,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-kv-cache-dsa.cpp.o: CXX_COMPILE
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-kv-cache-dsa-iswa.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-kv-cache-dsa-iswa.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1137,8 +1053,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-kv-cache-dsa-iswa.cpp.o: CXX_CO
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-kv-cache-msa.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-kv-cache-msa.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1147,8 +1061,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-kv-cache-msa.cpp.o: CXX_COMPILE
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-kv-cache-dsv4.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-kv-cache-dsv4.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1157,8 +1069,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-kv-cache-dsv4.cpp.o: CXX_COMPIL
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-memory.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-memory.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1167,8 +1077,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-memory.cpp.o: CXX_COMPILER__lla
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-moe-cache.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-moe-cache.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1177,8 +1085,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-moe-cache.cpp.o: CXX_COMPILER__
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-memory-hybrid.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-memory-hybrid.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1187,8 +1093,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-memory-hybrid.cpp.o: CXX_COMPIL
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-memory-hybrid-iswa.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-memory-hybrid-iswa.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1197,8 +1101,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-memory-hybrid-iswa.cpp.o: CXX_C
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-memory-hybrid-idx.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-memory-hybrid-idx.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1207,8 +1109,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-memory-hybrid-idx.cpp.o: CXX_CO
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-memory-recurrent.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-memory-recurrent.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1217,8 +1117,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-memory-recurrent.cpp.o: CXX_COM
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-mmap.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-mmap.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1227,8 +1125,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-mmap.cpp.o: CXX_COMPILER__llama
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-model-loader.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-model-loader.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1237,8 +1133,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-model-loader.cpp.o: CXX_COMPILE
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-model-saver.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-model-saver.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1247,8 +1141,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-model-saver.cpp.o: CXX_COMPILER
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-model.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-model.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1257,8 +1149,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-model.cpp.o: CXX_COMPILER__llam
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-quant.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-quant.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1267,8 +1157,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-quant.cpp.o: CXX_COMPILER__llam
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-sampler.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-sampler.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1277,8 +1165,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-sampler.cpp.o: CXX_COMPILER__ll
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/llama-vocab.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-vocab.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1287,8 +1173,6 @@ build llama-build/src/CMakeFiles/llama.dir/llama-vocab.cpp.o: CXX_COMPILER__llam
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/unicode-data.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/unicode-data.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1297,8 +1181,6 @@ build llama-build/src/CMakeFiles/llama.dir/unicode-data.cpp.o: CXX_COMPILER__lla
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 build llama-build/src/CMakeFiles/llama.dir/unicode.cpp.o: CXX_COMPILER__llama_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/unicode.cpp || cmake_object_order_depends_target_llama
   DEFINES = -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DLLAMA_BUILD -DLLAMA_SHARED -Dllama_EXPORTS
@@ -1307,8 +1189,6 @@ build llama-build/src/CMakeFiles/llama.dir/unicode.cpp.o: CXX_COMPILER__llama_De
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/../include -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include
   OBJECT_DIR = llama-build/src/CMakeFiles/llama.dir
   OBJECT_FILE_DIR = llama-build/src/CMakeFiles/llama.dir
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
-  TARGET_PDB = bin/libllama.pdb
 
 
 # =============================================================================
@@ -1327,9 +1207,8 @@ build bin/libllama.so: CXX_SHARED_LIBRARY_LINKER__llama_Debug llama-build/src/CM
   PRE_LINK = :
   SONAME = libllama.so
   SONAME_FLAG = -Wl,-soname,
-  TARGET_COMPILE_PDB = llama-build/src/CMakeFiles/llama.dir/
   TARGET_FILE = bin/libllama.so
-  TARGET_PDB = bin/libllama.pdb
+  TARGET_PDB = llama.so.dbg
 
 
 #############################################
@@ -1488,8 +1367,6 @@ build llama-build/vendor/hash/CMakeFiles/vendor-hash.dir/hash.cpp.o: CXX_COMPILE
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/hash/.. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/hash/.
   OBJECT_DIR = llama-build/vendor/hash/CMakeFiles/vendor-hash.dir
   OBJECT_FILE_DIR = llama-build/vendor/hash/CMakeFiles/vendor-hash.dir
-  TARGET_COMPILE_PDB = llama-build/vendor/hash/CMakeFiles/vendor-hash.dir/vendor-hash.pdb
-  TARGET_PDB = llama-build/vendor/hash/libvendor-hash.pdb
 
 build llama-build/vendor/hash/CMakeFiles/vendor-hash.dir/xxhash/xxhash.c.o: C_COMPILER__vendor-hash_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/hash/xxhash/xxhash.c || cmake_object_order_depends_target_vendor-hash
   DEP_FILE = llama-build/vendor/hash/CMakeFiles/vendor-hash.dir/xxhash/xxhash.c.o.d
@@ -1497,8 +1374,6 @@ build llama-build/vendor/hash/CMakeFiles/vendor-hash.dir/xxhash/xxhash.c.o: C_CO
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/hash/.. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/hash/.
   OBJECT_DIR = llama-build/vendor/hash/CMakeFiles/vendor-hash.dir
   OBJECT_FILE_DIR = llama-build/vendor/hash/CMakeFiles/vendor-hash.dir/xxhash
-  TARGET_COMPILE_PDB = llama-build/vendor/hash/CMakeFiles/vendor-hash.dir/vendor-hash.pdb
-  TARGET_PDB = llama-build/vendor/hash/libvendor-hash.pdb
 
 build llama-build/vendor/hash/CMakeFiles/vendor-hash.dir/sha1/sha1.c.o: CXX_COMPILER__vendor-hash_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/hash/sha1/sha1.c || cmake_object_order_depends_target_vendor-hash
   DEP_FILE = llama-build/vendor/hash/CMakeFiles/vendor-hash.dir/sha1/sha1.c.o.d
@@ -1506,8 +1381,6 @@ build llama-build/vendor/hash/CMakeFiles/vendor-hash.dir/sha1/sha1.c.o: CXX_COMP
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/hash/.. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/hash/.
   OBJECT_DIR = llama-build/vendor/hash/CMakeFiles/vendor-hash.dir
   OBJECT_FILE_DIR = llama-build/vendor/hash/CMakeFiles/vendor-hash.dir/sha1
-  TARGET_COMPILE_PDB = llama-build/vendor/hash/CMakeFiles/vendor-hash.dir/vendor-hash.pdb
-  TARGET_PDB = llama-build/vendor/hash/libvendor-hash.pdb
 
 build llama-build/vendor/hash/CMakeFiles/vendor-hash.dir/sha256/sha256.c.o: C_COMPILER__vendor-hash_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/hash/sha256/sha256.c || cmake_object_order_depends_target_vendor-hash
   DEP_FILE = llama-build/vendor/hash/CMakeFiles/vendor-hash.dir/sha256/sha256.c.o.d
@@ -1515,8 +1388,6 @@ build llama-build/vendor/hash/CMakeFiles/vendor-hash.dir/sha256/sha256.c.o: C_CO
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/hash/.. -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/hash/.
   OBJECT_DIR = llama-build/vendor/hash/CMakeFiles/vendor-hash.dir
   OBJECT_FILE_DIR = llama-build/vendor/hash/CMakeFiles/vendor-hash.dir/sha256
-  TARGET_COMPILE_PDB = llama-build/vendor/hash/CMakeFiles/vendor-hash.dir/vendor-hash.pdb
-  TARGET_PDB = llama-build/vendor/hash/libvendor-hash.pdb
 
 
 # =============================================================================
@@ -1531,9 +1402,8 @@ build llama-build/vendor/hash/libvendor-hash.a: CXX_STATIC_LIBRARY_LINKER__vendo
   OBJECT_DIR = llama-build/vendor/hash/CMakeFiles/vendor-hash.dir
   POST_BUILD = :
   PRE_LINK = :
-  TARGET_COMPILE_PDB = llama-build/vendor/hash/CMakeFiles/vendor-hash.dir/vendor-hash.pdb
   TARGET_FILE = llama-build/vendor/hash/libvendor-hash.a
-  TARGET_PDB = llama-build/vendor/hash/libvendor-hash.pdb
+  TARGET_PDB = vendor-hash.a.dbg
 
 
 #############################################
@@ -1834,8 +1704,6 @@ build llama-build/vendor/wuffs/CMakeFiles/vendor-wuffs.dir/wuffs-image.c.o: C_CO
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/wuffs/..
   OBJECT_DIR = llama-build/vendor/wuffs/CMakeFiles/vendor-wuffs.dir
   OBJECT_FILE_DIR = llama-build/vendor/wuffs/CMakeFiles/vendor-wuffs.dir
-  TARGET_COMPILE_PDB = llama-build/vendor/wuffs/CMakeFiles/vendor-wuffs.dir/vendor-wuffs.pdb
-  TARGET_PDB = llama-build/vendor/wuffs/libvendor-wuffs.pdb
 
 build llama-build/vendor/wuffs/CMakeFiles/vendor-wuffs.dir/wuffs-v0.4-impl.c.o: C_COMPILER__vendor-wuffs_Debug /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/wuffs/wuffs-v0.4-impl.c || cmake_object_order_depends_target_vendor-wuffs
   DEP_FILE = llama-build/vendor/wuffs/CMakeFiles/vendor-wuffs.dir/wuffs-v0.4-impl.c.o.d
@@ -1843,8 +1711,6 @@ build llama-build/vendor/wuffs/CMakeFiles/vendor-wuffs.dir/wuffs-v0.4-impl.c.o: 
   INCLUDES = -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/wuffs/..
   OBJECT_DIR = llama-build/vendor/wuffs/CMakeFiles/vendor-wuffs.dir
   OBJECT_FILE_DIR = llama-build/vendor/wuffs/CMakeFiles/vendor-wuffs.dir
-  TARGET_COMPILE_PDB = llama-build/vendor/wuffs/CMakeFiles/vendor-wuffs.dir/vendor-wuffs.pdb
-  TARGET_PDB = llama-build/vendor/wuffs/libvendor-wuffs.pdb
 
 
 # =============================================================================
@@ -1859,9 +1725,8 @@ build llama-build/vendor/wuffs/libvendor-wuffs.a: C_STATIC_LIBRARY_LINKER__vendo
   OBJECT_DIR = llama-build/vendor/wuffs/CMakeFiles/vendor-wuffs.dir
   POST_BUILD = :
   PRE_LINK = :
-  TARGET_COMPILE_PDB = llama-build/vendor/wuffs/CMakeFiles/vendor-wuffs.dir/vendor-wuffs.pdb
   TARGET_FILE = llama-build/vendor/wuffs/libvendor-wuffs.a
-  TARGET_PDB = llama-build/vendor/wuffs/libvendor-wuffs.pdb
+  TARGET_PDB = vendor-wuffs.a.dbg
 
 
 #############################################
@@ -1936,11 +1801,15 @@ build bonsai: phony /Users/abdelrhmanabdelsalam/ai-app/shared/build/intermediate
 
 build bonsai-bridge: phony libbonsai-bridge.a
 
+build bonsai-phonon: phony /Users/abdelrhmanabdelsalam/ai-app/shared/build/intermediates/cxx/Debug/w6v64033/obj/x86_64/libbonsai-phonon.so
+
 build ggml: phony bin/libggml.so
 
 build ggml-base: phony bin/libggml-base.so
 
 build ggml-cpu: phony bin/libggml-cpu.so
+
+build libbonsai-phonon.so: phony /Users/abdelrhmanabdelsalam/ai-app/shared/build/intermediates/cxx/Debug/w6v64033/obj/x86_64/libbonsai-phonon.so
 
 build libbonsai.so: phony /Users/abdelrhmanabdelsalam/ai-app/shared/build/intermediates/cxx/Debug/w6v64033/obj/x86_64/libbonsai.so
 
@@ -1970,7 +1839,7 @@ build vendor-wuffs: phony llama-build/vendor/wuffs/libvendor-wuffs.a
 #############################################
 # Folder: /Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64
 
-build all: phony libbonsai-bridge.a /Users/abdelrhmanabdelsalam/ai-app/shared/build/intermediates/cxx/Debug/w6v64033/obj/x86_64/libbonsai.so llama-build/all
+build all: phony libbonsai-bridge.a /Users/abdelrhmanabdelsalam/ai-app/shared/build/intermediates/cxx/Debug/w6v64033/obj/x86_64/libbonsai.so /Users/abdelrhmanabdelsalam/ai-app/shared/build/intermediates/cxx/Debug/w6v64033/obj/x86_64/libbonsai-phonon.so llama-build/all
 
 # =============================================================================
 
@@ -2056,14 +1925,14 @@ build llama-build/vendor/wuffs/all: phony llama-build/vendor/wuffs/libvendor-wuf
 #############################################
 # Re-run CMake if any of its inputs changed.
 
-build build.ninja: RERUN_CMAKE | /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/BasicConfigVersion-SameMajorVersion.cmake.in /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeASMCompiler.cmake.in /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeASMInformation.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCCompiler.cmake.in /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCCompilerABI.c /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCInformation.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCXXCompiler.cmake.in /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCXXCompilerABI.cpp /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCXXInformation.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCheckCompilerFlagCommonPatterns.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCommonLanguageInclude.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCompilerIdDetection.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeDetermineASMCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeDetermineCCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeDetermineCXXCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeDetermineCompileFeatures.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeDetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeDetermineCompilerABI.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeDetermineCompilerId.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeDetermineSystem.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeFindBinUtils.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeGenericSystem.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeInitializeConfigs.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeLanguageInformation.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakePackageConfigHelpers.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeParseImplicitIncludeInfo.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeParseImplicitLinkInfo.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeParseLibraryArchitecture.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeSystem.cmake.in /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeSystemSpecificInformation.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeSystemSpecificInitialize.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeTestASMCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeTestCCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeTestCXXCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeTestCompilerCommon.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckCSourceCompiles.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckCXXCompilerFlag.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckCXXSourceCompiles.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckForPthreads.c /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckIncludeFile.c.in /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckIncludeFile.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckIncludeFileCXX.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckLibraryExists.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/ADSP-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/ARMCC-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/ARMClang-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/AppleClang-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Borland-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Bruce-C-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/CMakeCommonCompilerMacros.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Clang-ASM.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Clang-C.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Clang-CXX.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Clang-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Clang-DetermineCompilerInternal.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Clang-FindBinUtils.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Clang.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Comeau-CXX-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Compaq-C-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Compaq-CXX-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Cray-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Embarcadero-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Fujitsu-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/FujitsuClang-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/GHS-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/GNU-C-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/GNU-CXX-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/GNU.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/HP-C-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/HP-CXX-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/IAR-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/IBMCPP-C-DetermineVersionInternal.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/IBMCPP-CXX-DetermineVersionInternal.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Intel-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/IntelLLVM-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/MSVC-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/NVHPC-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/NVIDIA-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/OpenWatcom-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/PGI-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/PathScale-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/SCO-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/SDCC-C-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/SunPro-C-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/SunPro-CXX-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/TI-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/TinyCC-C-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/VisualAge-C-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/VisualAge-CXX-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Watcom-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/XL-C-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/XL-CXX-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/XLClang-C-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/XLClang-CXX-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/zOS-C-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/zOS-CXX-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/FindGit.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/FindPackageHandleStandardArgs.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/FindPackageMessage.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/FindThreads.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/GNUInstallDirs.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Internal/CheckCompilerFlag.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Internal/CheckSourceCompiles.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Internal/FeatureTesting.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Clang-ASM.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Clang-C.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Clang-CXX.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Clang.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Determine-C.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Determine-CXX.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Determine.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Initialize.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android/Determine-Compiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Linux.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/UnixPaths.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/WriteBasicConfigVersionFile.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/abis.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/android-legacy.toolchain.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/android.toolchain.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/flags.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/hooks/pre/Android-Clang.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/hooks/pre/Android-Determine.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/hooks/pre/Android-Initialize.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/hooks/pre/Android.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/hooks/pre/Determine-Compiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/platforms.cmake /Users/abdelrhmanabdelsalam/ai-app/native/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/build-info.cmake /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/common.cmake /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/license.cmake /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/llama-config.cmake.in /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/llama.pc.in /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/win-app.cmake /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/cmake/common.cmake /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/cmake/ggml-config.cmake.in /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-version.h.in /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-version.h.in /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/hash/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/miniaudio/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/nlohmann/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/sheredom/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/wuffs/CMakeLists.txt CMakeCache.txt CMakeFiles/3.22.1-g37088a8/CMakeASMCompiler.cmake CMakeFiles/3.22.1-g37088a8/CMakeCCompiler.cmake CMakeFiles/3.22.1-g37088a8/CMakeCXXCompiler.cmake CMakeFiles/3.22.1-g37088a8/CMakeSystem.cmake
+build build.ninja: RERUN_CMAKE | /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/BasicConfigVersion-SameMajorVersion.cmake.in /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeASMInformation.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCInformation.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCXXInformation.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCheckCompilerFlagCommonPatterns.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCommonLanguageInclude.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeGenericSystem.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeInitializeConfigs.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeLanguageInformation.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakePackageConfigHelpers.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeSystemSpecificInformation.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeSystemSpecificInitialize.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckCSourceCompiles.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckCXXCompilerFlag.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckCXXSourceCompiles.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckIncludeFile.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckIncludeFileCXX.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckLibraryExists.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/CMakeCommonCompilerMacros.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Clang-ASM.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Clang-C.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Clang-CXX.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Clang.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/GNU.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/FindGit.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/FindPackageHandleStandardArgs.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/FindPackageMessage.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/FindThreads.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/GNUInstallDirs.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Internal/CheckCompilerFlag.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Internal/CheckSourceCompiles.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Clang-ASM.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Clang-C.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Clang-CXX.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Clang.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Initialize.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Linux.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/UnixPaths.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/WriteBasicConfigVersionFile.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/abis.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/android-legacy.toolchain.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/android.toolchain.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/flags.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/hooks/pre/Android-Clang.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/hooks/pre/Android-Initialize.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/hooks/pre/Android.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/platforms.cmake /Users/abdelrhmanabdelsalam/ai-app/native/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/build-info.cmake /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/common.cmake /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/license.cmake /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/llama-config.cmake.in /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/llama.pc.in /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/win-app.cmake /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/cmake/common.cmake /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/cmake/ggml-config.cmake.in /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-version.h.in /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-version.h.in /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/hash/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/miniaudio/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/nlohmann/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/sheredom/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/wuffs/CMakeLists.txt CMakeCache.txt CMakeFiles/3.22.1-g37088a8/CMakeASMCompiler.cmake CMakeFiles/3.22.1-g37088a8/CMakeCCompiler.cmake CMakeFiles/3.22.1-g37088a8/CMakeCXXCompiler.cmake CMakeFiles/3.22.1-g37088a8/CMakeSystem.cmake
   pool = console
 
 
 #############################################
 # A missing CMake input file is not an error.
 
-build /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/BasicConfigVersion-SameMajorVersion.cmake.in /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeASMCompiler.cmake.in /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeASMInformation.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCCompiler.cmake.in /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCCompilerABI.c /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCInformation.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCXXCompiler.cmake.in /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCXXCompilerABI.cpp /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCXXInformation.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCheckCompilerFlagCommonPatterns.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCommonLanguageInclude.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCompilerIdDetection.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeDetermineASMCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeDetermineCCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeDetermineCXXCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeDetermineCompileFeatures.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeDetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeDetermineCompilerABI.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeDetermineCompilerId.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeDetermineSystem.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeFindBinUtils.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeGenericSystem.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeInitializeConfigs.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeLanguageInformation.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakePackageConfigHelpers.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeParseImplicitIncludeInfo.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeParseImplicitLinkInfo.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeParseLibraryArchitecture.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeSystem.cmake.in /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeSystemSpecificInformation.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeSystemSpecificInitialize.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeTestASMCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeTestCCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeTestCXXCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeTestCompilerCommon.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckCSourceCompiles.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckCXXCompilerFlag.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckCXXSourceCompiles.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckForPthreads.c /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckIncludeFile.c.in /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckIncludeFile.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckIncludeFileCXX.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckLibraryExists.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/ADSP-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/ARMCC-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/ARMClang-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/AppleClang-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Borland-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Bruce-C-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/CMakeCommonCompilerMacros.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Clang-ASM.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Clang-C.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Clang-CXX.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Clang-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Clang-DetermineCompilerInternal.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Clang-FindBinUtils.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Clang.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Comeau-CXX-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Compaq-C-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Compaq-CXX-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Cray-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Embarcadero-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Fujitsu-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/FujitsuClang-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/GHS-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/GNU-C-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/GNU-CXX-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/GNU.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/HP-C-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/HP-CXX-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/IAR-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/IBMCPP-C-DetermineVersionInternal.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/IBMCPP-CXX-DetermineVersionInternal.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Intel-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/IntelLLVM-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/MSVC-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/NVHPC-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/NVIDIA-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/OpenWatcom-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/PGI-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/PathScale-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/SCO-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/SDCC-C-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/SunPro-C-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/SunPro-CXX-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/TI-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/TinyCC-C-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/VisualAge-C-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/VisualAge-CXX-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Watcom-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/XL-C-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/XL-CXX-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/XLClang-C-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/XLClang-CXX-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/zOS-C-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/zOS-CXX-DetermineCompiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/FindGit.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/FindPackageHandleStandardArgs.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/FindPackageMessage.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/FindThreads.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/GNUInstallDirs.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Internal/CheckCompilerFlag.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Internal/CheckSourceCompiles.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Internal/FeatureTesting.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Clang-ASM.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Clang-C.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Clang-CXX.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Clang.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Determine-C.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Determine-CXX.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Determine.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Initialize.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android/Determine-Compiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Linux.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/UnixPaths.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/WriteBasicConfigVersionFile.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/abis.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/android-legacy.toolchain.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/android.toolchain.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/flags.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/hooks/pre/Android-Clang.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/hooks/pre/Android-Determine.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/hooks/pre/Android-Initialize.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/hooks/pre/Android.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/hooks/pre/Determine-Compiler.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/platforms.cmake /Users/abdelrhmanabdelsalam/ai-app/native/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/build-info.cmake /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/common.cmake /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/license.cmake /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/llama-config.cmake.in /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/llama.pc.in /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/win-app.cmake /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/cmake/common.cmake /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/cmake/ggml-config.cmake.in /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-version.h.in /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-version.h.in /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/hash/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/miniaudio/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/nlohmann/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/sheredom/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/wuffs/CMakeLists.txt CMakeCache.txt CMakeFiles/3.22.1-g37088a8/CMakeASMCompiler.cmake CMakeFiles/3.22.1-g37088a8/CMakeCCompiler.cmake CMakeFiles/3.22.1-g37088a8/CMakeCXXCompiler.cmake CMakeFiles/3.22.1-g37088a8/CMakeSystem.cmake: phony
+build /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/BasicConfigVersion-SameMajorVersion.cmake.in /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeASMInformation.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCInformation.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCXXInformation.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCheckCompilerFlagCommonPatterns.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeCommonLanguageInclude.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeGenericSystem.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeInitializeConfigs.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeLanguageInformation.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakePackageConfigHelpers.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeSystemSpecificInformation.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CMakeSystemSpecificInitialize.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckCSourceCompiles.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckCXXCompilerFlag.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckCXXSourceCompiles.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckIncludeFile.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckIncludeFileCXX.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/CheckLibraryExists.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/CMakeCommonCompilerMacros.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Clang-ASM.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Clang-C.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Clang-CXX.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/Clang.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Compiler/GNU.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/FindGit.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/FindPackageHandleStandardArgs.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/FindPackageMessage.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/FindThreads.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/GNUInstallDirs.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Internal/CheckCompilerFlag.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Internal/CheckSourceCompiles.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Clang-ASM.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Clang-C.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Clang-CXX.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Clang.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android-Initialize.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Android.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/Linux.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/Platform/UnixPaths.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/share/cmake-3.22/Modules/WriteBasicConfigVersionFile.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/abis.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/android-legacy.toolchain.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/android.toolchain.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/flags.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/hooks/pre/Android-Clang.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/hooks/pre/Android-Initialize.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/hooks/pre/Android.cmake /Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/platforms.cmake /Users/abdelrhmanabdelsalam/ai-app/native/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/build-info.cmake /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/common.cmake /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/license.cmake /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/llama-config.cmake.in /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/llama.pc.in /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/win-app.cmake /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/cmake/common.cmake /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/cmake/ggml-config.cmake.in /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-version.h.in /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/llama-version.h.in /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/hash/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/miniaudio/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/nlohmann/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/sheredom/CMakeLists.txt /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/wuffs/CMakeLists.txt CMakeCache.txt CMakeFiles/3.22.1-g37088a8/CMakeASMCompiler.cmake CMakeFiles/3.22.1-g37088a8/CMakeCCompiler.cmake CMakeFiles/3.22.1-g37088a8/CMakeCXXCompiler.cmake CMakeFiles/3.22.1-g37088a8/CMakeSystem.cmake: phony
 
 
 #############################################

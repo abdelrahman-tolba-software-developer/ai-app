@@ -98,9 +98,17 @@ class ModelDownloader(
     // Job. `flow { }` forbids emission from another coroutine — that is what
     // failed the iPhone download with "Flow invariant is violated" — while
     // channelFlow's ProducerScope takes sends from anywhere and keeps them ordered.
-    fun download(model: BonsaiModel, file: ModelFile): Flow<DownloadEvent> = channelFlow {
-        val url = hfResolveUrl(model, file)
-        val dir = dirFor(model).also { fs.createDirectories(it) }
+    fun download(model: BonsaiModel, file: ModelFile): Flow<DownloadEvent> =
+        downloadTo(hfResolveUrl(model, file), dirFor(model), file)
+
+    /**
+     * Same resumable, verified transfer for any file: [url] into [dir]. Used for
+     * assets outside the model catalog (the natural-voice checkpoint). Several
+     * files may share a [dir]: they must be fetched one at a time, because the
+     * resume state file is per directory and keyed by URL.
+     */
+    fun downloadTo(url: String, dir: Path, file: ModelFile): Flow<DownloadEvent> = channelFlow {
+        fs.createDirectories(dir)
         val part = partPath(dir, file)
         val final = finalPath(dir, file)
 
@@ -117,7 +125,7 @@ class ModelDownloader(
             return@channelFlow
         }
         if (headResp.status == HttpStatusCode.NotFound) {
-            send(DownloadEvent.Failed("file not found on ${model.hfRepo} — check catalog", retryable = false))
+            send(DownloadEvent.Failed("file not found at $url — check catalog", retryable = false))
             return@channelFlow
         }
         // Checked before Started is emitted: a gated repo otherwise leaves the UI

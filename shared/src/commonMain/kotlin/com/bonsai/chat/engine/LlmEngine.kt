@@ -57,4 +57,7 @@ data class TurnParams(
     /** Delimiters that end generation; the engine also trims them in the
      * accumulated text (partial emissions may have crossed the boundary). */
     val stopTags: List<String>,
+    /** Appended after the rendered template's generation prompt (e.g. the
+     * think-block opener the model's own template would emit). */
+    val assistantPrefix: String = "",
 )

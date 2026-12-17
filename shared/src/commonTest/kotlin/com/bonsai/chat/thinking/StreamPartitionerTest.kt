@@ -85,6 +85,21 @@ class StreamPartitionerTest {
     }
 
     @Test
+    fun qwenStyleStreamSplitsAtThinkClose() {
+        // open marker is prefilled in the prompt, so the stream starts inside
+        // the trace; a repeated open marker must still be stripped
+        val p = StreamPartitioner(thinkingEnabled = true)
+        listOf("\n$open\nThe user", " wants 2+2.\n", "</th", "ink>\n\n", "It's ", "4.").forEach {
+            p.push(it)
+        }
+        assertEquals("It's 4.", p.currentAnswer().trim())
+        val (thinking, answer) = p.finish()
+        assertEquals("The user wants 2+2.", thinking)
+        assertEquals("It's 4.", answer)
+        assertTrue(close !in thinking && open !in thinking)
+    }
+
+    @Test
     fun deltasReassembleFullText() {
         val p = StreamPartitioner(thinkingEnabled = true)
         val raw = "a b c$close x y z"

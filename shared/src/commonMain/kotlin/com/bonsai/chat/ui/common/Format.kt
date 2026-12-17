@@ -171,3 +171,27 @@ fun clockLabel(timestampMs: Long): String {
     }
     return "$display:$minute $suffix"
 }
+
+private val WEEKDAYS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+/** "Thu, Dec 17" for the Today card header; empty if the clock is unusable. */
+fun dayLabel(timestampMs: Long): String {
+    val local = runCatching {
+        Instant.fromEpochMilliseconds(timestampMs).toLocalDateTime(TimeZone.currentSystemDefault())
+    }.getOrNull() ?: return ""
+    return "${WEEKDAYS[local.dayOfWeek.ordinal]}, ${MONTHS[local.month.ordinal]} ${local.day}"
+}
+
+/** Local hour 0..23, or -1 if the clock is unusable. */
+fun localHour(timestampMs: Long): Int = runCatching {
+    Instant.fromEpochMilliseconds(timestampMs).toLocalDateTime(TimeZone.currentSystemDefault()).hour
+}.getOrDefault(-1)
+
+/** Time-of-day greeting for the briefing headline; "Hello" when the clock is unusable. */
+fun greeting(timestampMs: Long): String = when (localHour(timestampMs)) {
+    in 5..11 -> "Good morning"
+    in 12..17 -> "Good afternoon"
+    -1 -> "Hello"
+    else -> "Good evening"
+}

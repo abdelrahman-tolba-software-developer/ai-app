@@ -11,6 +11,11 @@
 },
 {
   "directory": "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64",
+  "command": "/Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/clang++ --target=x86_64-none-linux-android26 --sysroot=/Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/sysroot -Dbonsai_phonon_EXPORTS -I/Users/abdelrhmanabdelsalam/ai-app/native/phonon -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -fvisibility=hidden -o CMakeFiles/bonsai-phonon.dir/jni/phonon_jni.cpp.o -c /Users/abdelrhmanabdelsalam/ai-app/native/jni/phonon_jni.cpp",
+  "file": "/Users/abdelrhmanabdelsalam/ai-app/native/jni/phonon_jni.cpp"
+},
+{
+  "directory": "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64",
   "command": "/Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/clang --target=x86_64-none-linux-android26 --sysroot=/Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/sysroot -DGGML_BUILD -DGGML_SCHED_MAX_COPIES=4 -DGGML_SHARED -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -Dggml_base_EXPORTS -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/. -I/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/llama-build/ggml/src -I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/../include -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -fno-limit-debug-info  -fPIC -fvisibility=hidden -Xclang -fno-pch-timestamp -Wshadow -Wstrict-prototypes -Wpointer-arith -Wmissing-prototypes -Werror=implicit-int -Werror=implicit-function-declaration -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wunreachable-code-break -Wunreachable-code-return -Wdouble-promotion -pthread -std=gnu11 -o llama-build/ggml/src/CMakeFiles/ggml-base.dir/ggml.c.o -c /Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml.c",
   "file": "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml.c"
 },

@@ -8,6 +8,28 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 }
 
+// Lumi's design system names three faces (Red Hat Display, Commissioner,
+// Spline Sans Mono) and ships companion artwork, so the shared module owns
+// Compose resources. Naming the package explicitly keeps the generated `Res`
+// out of the default `resources` package the UI code would otherwise import.
+//
+// iOS path, verified against a built .app rather than assumed: the `iosApp`
+// target's "Kotlin Backend Check" phase calls `embedAndSignAppleFrameworkForXcode`,
+// which pulls in `syncComposeResourcesForIos` and `assembleIosArm64MainResources`,
+// and the resources land in `bonsaiApp.app/compose-resources/composeResources/
+// com.bonsai.chat.res/{font,drawable}`. CMP 1.13 does *not* emit a
+// `SharedResources.bundle`, so looking for one finds nothing and means no problem.
+// No extra copy-sources build phase is needed.
+//
+// `syncComposeResourcesForIos` cannot be run on its own: it derives its output
+// directory and target archs from Xcode's environment, so drive it through
+// `xcodebuild` when checking the artefact. (There is no `provideOnly` property on
+// this extension in CMP 1.13 — the resources are provided to both targets as-is.)
+compose.resources {
+    packageOfResClass = "com.bonsai.chat.res"
+    publicResClass = false
+}
+
 kotlin {
     androidTarget {
         compilerOptions {

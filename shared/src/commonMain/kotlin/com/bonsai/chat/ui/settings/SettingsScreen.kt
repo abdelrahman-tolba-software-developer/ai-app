@@ -1,5 +1,6 @@
 package com.bonsai.chat.ui.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,9 +18,12 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SecureTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
@@ -43,6 +47,9 @@ import com.bonsai.chat.download.ModelStatus
 import com.bonsai.chat.models.BonsaiModel
 import com.bonsai.chat.models.ModelCatalog
 import com.bonsai.chat.settings.AppSettings
+import com.bonsai.chat.speech.PhononVoicePack
+import com.bonsai.chat.speech.VoiceMode
+import com.bonsai.chat.speech.VoicePackState
 import com.bonsai.chat.thinking.ReasoningLevel
 import com.bonsai.chat.ui.common.IconTap
 import com.bonsai.chat.ui.common.ScreenPadding
@@ -56,6 +63,8 @@ import com.bonsai.chat.ui.common.rememberPressSource
 import com.bonsai.chat.ui.theme.ChevronIcon
 import com.bonsai.chat.ui.theme.Shapes
 import com.bonsai.chat.ui.theme.Spacing
+import com.bonsai.chat.ui.theme.statusColors
+import com.bonsai.chat.ui.theme.tabular
 
 /**
  * Settings (plan §Compose UI): reasoning default, global web search, a
@@ -205,9 +214,14 @@ fun SettingsScreen(onBack: () -> Unit) {
 
         SectionCard(
             title = "Voice",
-            subtitle = "English dictation and read-aloud through the operating system's own " +
-                "speech stack. Local only: audio is never written to a file or uploaded.",
+            subtitle = "English dictation and read-aloud. Local only: audio is never written to " +
+                "a file or uploaded.",
         ) {
+            VoiceModePicker(
+                mode = settings.voice,
+                onMode = { update(settings.copy(voiceMode = it.name)) },
+            )
+            HorizontalDivider(color = scheme.outlineVariant)
             ToggleRow(
                 title = "Read replies aloud",
                 description = "Speaks each finished answer. Starting a new message, pressing " +
@@ -216,7 +230,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 onChecked = { update(settings.copy(autoSpeakReplies = it)) },
             )
             HorizontalDivider(color = scheme.outlineVariant)
-            VoiceTestRow()
+            VoiceTestRow(settings.voice)
         }
 
         SectionCard(title = "Model catalogue") {
@@ -265,6 +279,138 @@ fun SettingsScreen(onBack: () -> Unit) {
     }
 }
 
+/**
+ * OS voice (default) vs. the downloaded Phonon natural voice, as two
+ * selectable rows. Choosing Natural before the pack is on disk is allowed —
+ * the row offers the download, and replies use the OS voice until it lands.
+ */
+@Composable
+private fun VoiceModePicker(mode: VoiceMode, onMode: (VoiceMode) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val pack by AppGraph.voicePack.state.collectAsState()
+    val unsupported = pack as? VoicePackState.Unsupported
+
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        Text("Reading voice", style = MaterialTheme.typography.titleSmall)
+        ModeRow(
+            title = "OS voice (default)",
+            detail = "The voice already on your phone. No download, no extra memory. " +
+                "For a less robotic sound, install an Enhanced or Premium voice in system settings.",
+            selected = mode == VoiceMode.OS,
+            onClick = { onMode(VoiceMode.OS) },
+        )
+        ModeRow(
+            title = "Natural voice (Phonon)",
+            detail = unsupported?.reason
+                ?: "~${PhononVoicePack.totalBytes / 1_000_000} MB download, Apache-2.0. Loaded only while " +
+                    "speaking and released after 30 s, so it does not compete with the model for memory.",
+            selected = mode == VoiceMode.NATURAL,
+            enabled = unsupported == null,
+            onClick = { onMode(VoiceMode.NATURAL) },
+        ) {
+            if (unsupported == null) VoicePackControls(pack, mode)
+        }
+        if (mode == VoiceMode.NATURAL && pack != VoicePackState.Ready) {
+            Text(
+                "Using the OS voice until the natural voice is downloaded.",
+                style = MaterialTheme.typography.bodySmall,
+                color = statusColors.warning,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ModeRow(
+    title: String,
+    detail: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    trailing: @Composable () -> Unit = {},
+) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = Shapes.chip,
+        color = if (selected) scheme.secondaryContainer.copy(alpha = 0.45f) else scheme.surfaceContainerLowest,
+        border = BorderStroke(1.dp, if (selected) scheme.secondary else scheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            Modifier.padding(Spacing.md),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            verticalAlignment = Alignment.Top,
+        ) {
+            RadioButton(selected = selected, onClick = null, enabled = enabled)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (enabled) scheme.onSurface else scheme.outline,
+                )
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                trailing()
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoicePackControls(pack: VoicePackState, mode: VoiceMode) {
+    val scheme = MaterialTheme.colorScheme
+    val store = AppGraph.voicePack
+    when (pack) {
+        VoicePackState.Ready -> Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            Tag("Downloaded", statusColors.successContainer, statusColors.onSuccessContainer)
+            TextButton(
+                onClick = { store.delete() },
+                colors = ButtonDefaults.textButtonColors(contentColor = scheme.error),
+            ) { Text("Delete voice") }
+        }
+
+        is VoicePackState.Downloading -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            LinearProgressIndicator(
+                progress = { if (pack.totalBytes > 0) pack.bytesDone.toFloat() / pack.totalBytes else 0f },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "${humanBytes(pack.bytesDone)} / ${humanBytes(pack.totalBytes)}",
+                    // tabular-nums: this line is rewritten on every progress event,
+                    // so the "Pause" button must not slide as the digit count shifts.
+                    style = MaterialTheme.typography.labelMedium.tabular(),
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { store.cancel() }) { Text("Pause") }
+            }
+        }
+
+        is VoicePackState.Failed -> Column {
+            Text(pack.reason, style = MaterialTheme.typography.bodySmall, color = scheme.error)
+            TextButton(onClick = { store.download() }) { Text("Retry download") }
+        }
+
+        VoicePackState.NotDownloaded -> Button(
+            onClick = { store.download() },
+            shape = Shapes.pill,
+            modifier = Modifier.height(40.dp),
+        ) {
+            Text(
+                if (mode == VoiceMode.NATURAL) "Download voice" else "Download voice (${humanBytes(PhononVoicePack.totalBytes)})",
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+
+        is VoicePackState.Unsupported -> Unit
+    }
+}
+
 /** Identifies a stored token without putting it on screen: "ends …4f2a". */
 private fun tokenHint(token: String): String {
     val trimmed = token.trim()
@@ -278,7 +424,7 @@ private fun tokenHint(token: String): String {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun VoiceTestRow() {
+private fun VoiceTestRow(mode: VoiceMode) {
     val scheme = MaterialTheme.colorScheme
     val speech = AppGraph.speech
     val speaking by speech.isSpeaking.collectAsState()
@@ -308,7 +454,13 @@ private fun VoiceTestRow() {
                         speech.stopSpeaking()
                     } else {
                         heard = ""
-                        speech.speakNow("Bonsai reads answers with the English voice already on your phone.")
+                        speech.speakNow(
+                            if (mode == VoiceMode.NATURAL) {
+                                "This is the natural voice. It runs on your phone and lets go of its memory when it stops talking."
+                            } else {
+                                "Bonsai reads answers with the English voice already on your phone."
+                            },
+                        )
                     }
                 },
                 shape = Shapes.field,
@@ -408,7 +560,9 @@ private fun StorageRow(
             Text(
                 "${quantOf(model.stockFile)} · ${humanBytes(model.stockFile.sizeBytes)} · " +
                     "needs ${model.minRamGb} GB",
-                style = MaterialTheme.typography.bodySmall,
+                // tabular-nums: a row of three measurements, so the digits hold
+                // width and the line reads as a spec sheet rather than prose.
+                style = MaterialTheme.typography.bodySmall.tabular(),
                 color = scheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )

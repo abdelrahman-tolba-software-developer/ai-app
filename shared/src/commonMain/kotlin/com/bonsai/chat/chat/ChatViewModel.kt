@@ -7,7 +7,6 @@ import com.bonsai.chat.models.BonsaiModel
 import com.bonsai.chat.search.RagAugmentor
 import com.bonsai.chat.settings.AppSettings
 import com.bonsai.chat.settings.SettingsStore
-import com.bonsai.chat.thinking.CotTags
 import com.bonsai.chat.thinking.ReasoningLevel
 import com.bonsai.chat.thinking.StreamPartitioner
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +37,12 @@ class ChatViewModel(
     private val onAudioInterrupt: () -> Unit = {},
     /** Fired with each finished answer so it can be read aloud. */
     private val onAnswerReady: (String) -> Unit = {},
+    /**
+     * Fired once at the end of every turn — success, failure, Stop or timeout —
+     * with the answer, blank when there was none. The voice loop needs the
+     * failures too, which [onAnswerReady] deliberately skips.
+     */
+    private val onTurnFinished: (String) -> Unit = {},
 ) {
     private var rag: RagAugmentor = rag
         private set
@@ -113,25 +118,46 @@ class ChatViewModel(
             streamingThinking = "",
             streamingAnswer = "",
             isThinkingCollapsed = false,
+            streamingSteps = emptyList(),
             searchNotice = null,
             error = null,
         )
 
         turnJob = scope.launch {
-            runTurn(current, text, level, searchOn)
+            var answer = ""
+            try {
+                answer = runTurn(current, text, level, searchOn)
+            } finally {
+                onTurnFinished(answer)
+            }
         }
     }
 
+    /** Insert or replace a step of the in-flight turn, keyed by [ToolStep.id]. */
+    private fun putStep(step: ToolStep) {
+        val steps = _state.value.streamingSteps
+        val next = if (steps.any { it.id == step.id }) {
+            steps.map { if (it.id == step.id) step else it }
+        } else {
+            steps + step
+        }
+        _state.value = _state.value.copy(streamingSteps = next)
+    }
+
+    /** Runs one turn; returns the final answer, blank when there was none. */
     private suspend fun runTurn(
         conv: Conversation,
         userText: String,
         level: ReasoningLevel,
         searchOn: Boolean,
-    ) {
+    ): String {
         // 0. lazy model load (memory-pressure eviction may have unloaded it)
         if (!engine.isLoaded) {
+            val started = currentTimeMillis()
+            putStep(ToolStep(STEP_LOAD, "Loading model", status = ToolStepStatus.RUNNING))
             runCatching { ensureModelLoaded() }
                 .onFailure {
+                    putStep(ToolStep(STEP_LOAD, "Model failed to load", it.message.orEmpty(), ToolStepStatus.FAILED))
                     _state.value = _state.value.copy(
                         error = "Could not load model: ${it.message}",
                         isGenerating = false,
@@ -139,13 +165,32 @@ class ChatViewModel(
                         streamingAnswer = "",
                     )
                 }
-            if (!engine.isLoaded) return
+            if (!engine.isLoaded) return ""
+            putStep(ToolStep(STEP_LOAD, "Loaded model", "Warm in ${elapsedLabel(started)}"))
         }
 
         // 1. optional search augmentation
         var augmentation: RagAugmentor.Augmentation? = null
         if (searchOn) {
+            putStep(ToolStep(STEP_SEARCH, "Searching the web", status = ToolStepStatus.RUNNING))
             augmentation = runCatching { rag.augment(userText) }.getOrNull()
+            val sources = augmentation?.sources.orEmpty()
+            putStep(
+                if (sources.isEmpty()) {
+                    ToolStep(
+                        STEP_SEARCH,
+                        "Search came up empty",
+                        augmentation?.notice ?: "Answering from model knowledge only",
+                        ToolStepStatus.FAILED,
+                    )
+                } else {
+                    ToolStep(
+                        STEP_SEARCH,
+                        "Read ${sources.size} page${if (sources.size == 1) "" else "s"}",
+                        sources.joinToString("\n") { it.title.ifBlank { it.url } },
+                    )
+                },
+            )
             _state.value = _state.value.copy(
                 searchNotice = augmentation?.notice,
             )
@@ -153,20 +198,9 @@ class ChatViewModel(
 
         // 2. build engine history
         val system = buildString {
-            append("You are Bonsai, a helpful on-device assistant. ")
-            append("Think step by step before answering when reasoning is requested.")
+            append("You are Bonsai, a helpful on-device assistant.")
             augmentation?.contextBlock?.let {
                 append("\n\n").append(it)
-            }
-            if (level.thinkingEnabled) {
-                // Prompt-shape fallback path: ask for an explicit thinking
-                // block; the partitioner detects the close marker natively
-                // either way (plan §Chat engine primary/fallback).
-                append(" Begin your reply with a short ")
-                    .append(CotTags.THINK_OPEN)
-                    .append(" section, then give the final answer after ")
-                    .append(CotTags.THINK_CLOSE)
-                    .append('.')
             }
         }
         val history = buildList {
@@ -186,6 +220,16 @@ class ChatViewModel(
         // 3. stream + partition with wall-clock cap (requirement #5)
         val partitioner = StreamPartitioner(thinkingEnabled = level.thinkingEnabled)
         try {
+            // The engine can have been released while the search ran; reload it
+            // here rather than streaming into a "no model loaded" failure.
+            if (!engine.isLoaded) {
+                putStep(ToolStep(STEP_LOAD, "Loading model", status = ToolStepStatus.RUNNING))
+                runCatching { ensureModelLoaded() }
+                if (!engine.isLoaded) {
+                    throw IllegalStateException("the model was released to free memory — send it again")
+                }
+                putStep(ToolStep(STEP_LOAD, "Loaded model", "Reloaded before answering"))
+            }
             withTimeout(level.wallClockSeconds * 1_000L) {
                 engine.streamTurn(history, level.toTurnParams()).collect { event ->
                     when (event) {
@@ -226,6 +270,10 @@ class ChatViewModel(
             reasoningLevel = level.name,
             timestampMs = currentTimeMillis(),
             error = _state.value.error,
+            // a step still RUNNING here was cut off by Stop or a timeout
+            steps = _state.value.streamingSteps.map {
+                if (it.status == ToolStepStatus.RUNNING) it.copy(status = ToolStepStatus.FAILED) else it
+            },
         )
         val updated = (conversation ?: conv).copy(messages = (conversation ?: conv).messages + assistant)
         conversation = updated
@@ -235,10 +283,15 @@ class ChatViewModel(
             isGenerating = false,
             streamingThinking = "",
             streamingAnswer = "",
+            streamingSteps = emptyList(),
             isThinkingCollapsed = true,
+            // the failure now lives on the saved bubble; leaving it here too
+            // showed the same message twice under the answer
+            error = null,
         )
         // Only a real answer: a turn that died mid-thinking has nothing to say.
         if (answer.isNotBlank()) onAnswerReady(answer)
+        return answer
     }
 
     fun stopGeneration() {
@@ -256,4 +309,14 @@ class ChatViewModel(
     }
 
     fun listConversations(): List<Conversation> = chatRepo.list()
+
+    private companion object {
+        const val STEP_LOAD = "load"
+        const val STEP_SEARCH = "search"
+
+        fun elapsedLabel(startedMs: Long): String {
+            val ms = (currentTimeMillis() - startedMs).coerceAtLeast(0)
+            return if (ms < 1_000) "$ms ms" else "${ms / 1_000}.${(ms % 1_000) / 100} s"
+        }
+    }
 }

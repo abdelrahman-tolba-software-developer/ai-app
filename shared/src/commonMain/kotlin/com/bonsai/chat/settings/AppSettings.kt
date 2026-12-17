@@ -1,6 +1,7 @@
 package com.bonsai.chat.settings
 
 import com.bonsai.chat.models.BonsaiModelId
+import com.bonsai.chat.speech.VoiceMode
 import com.bonsai.chat.thinking.ReasoningLevel
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -34,9 +35,15 @@ data class AppSettings(
      * with on the first turn.
      */
     val autoSpeakReplies: Boolean = false,
+    /**
+     * [VoiceMode] name: OS voice (default) or the downloaded Phonon natural
+     * voice. Falls back to the OS voice whenever the natural one cannot speak.
+     */
+    val voiceMode: String = VoiceMode.OS.name,
 ) {
     val activeModel: BonsaiModelId get() = BonsaiModelId.of(activeModelId) ?: BonsaiModelId.BONSAI_4B
     val reasoning: ReasoningLevel get() = ReasoningLevel.of(reasoningLevel)
+    val voice: VoiceMode get() = VoiceMode.of(voiceMode)
 
     fun allowsOversized(id: BonsaiModelId): Boolean = forceAllowedModelIds.contains(id.name)
 

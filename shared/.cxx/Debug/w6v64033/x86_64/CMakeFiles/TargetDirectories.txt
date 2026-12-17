@@ -1,5 +1,6 @@
 /Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/CMakeFiles/bonsai-bridge.dir
 /Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/CMakeFiles/bonsai.dir
+/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/CMakeFiles/bonsai-phonon.dir
 /Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/CMakeFiles/edit_cache.dir
 /Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/CMakeFiles/rebuild_cache.dir
 /Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/CMakeFiles/list_install_components.dir

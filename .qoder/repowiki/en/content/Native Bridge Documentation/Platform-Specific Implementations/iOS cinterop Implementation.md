@@ -81,7 +81,7 @@ Impl --> Header
 - [LlamaNative.ios.kt:1-126](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L126)
 - [bonsai.def:1-7](file://shared/src/nativeInterop/cinterop/bonsai.def#L1-L7)
 - [build.gradle.kts:1-101](file://shared/build.gradle.kts#L1-L101)
-- [Info.plist:1-48](file://iosApp/iosApp/Info.plist#L1-L48)
+- [Info.plist:1-56](file://iosApp/iosApp/Info.plist#L1-L56)
 
 **Section sources**
 - [build.gradle.kts:18-44](file://shared/build.gradle.kts#L18-L44)
@@ -311,7 +311,7 @@ ErrorCtx --> End
 - Static library production: the shell script compiles llama.cpp and the bridge per architecture, combines slices, and creates an xcframework plus a single-device fat archive.
 - Deployment target: configurable via environment variable; defaults to a modern iOS version.
 - Gradle wiring: cinterop created per iOS target, include directories set, and `-force_load` used to link the static archive into the **dynamic** framework.
-- **Updated**: Framework is now built as dynamic (`isStatic = false`) to ensure linker options take effect and resolve undefined symbols.
+- Framework is built as dynamic (`isStatic = false`) to ensure linker options take effect and resolve undefined symbols.
 - Signing and entitlements: handled by Xcode; the app bundle declares required capabilities and minimum OS.
 
 ```mermaid
@@ -335,7 +335,7 @@ Gradle --> Framework["Build dynamic framework Shared"]
 **Section sources**
 - [build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
 - [build.gradle.kts:18-44](file://shared/build.gradle.kts#L18-L44)
-- [Info.plist:1-48](file://iosApp/iosApp/Info.plist#L1-L48)
+- [Info.plist:1-56](file://iosApp/iosApp/Info.plist#L1-L56)
 
 ### Memory Management Approach
 - Native ownership:
@@ -352,6 +352,9 @@ Gradle --> Framework["Build dynamic framework Shared"]
   - ARC applies to Objective-C/Swift objects.
   - Native C/C++ memory is not ARC-managed; it follows explicit ownership rules defined above.
   - The Kotlin layer owns the lifetime of the callback map entries and the C string returned by the bridge.
+- Background and memory-pressure handling:
+  - The app observes `didEnterBackgroundNotification` to release voice resources before the app moves to the background.
+  - The app observes `.didReceiveMemoryWarningNotification` to notify the shared bridge when memory pressure occurs.
 
 ```mermaid
 stateDiagram-v2
@@ -362,11 +365,41 @@ Allocated --> Invalid : "premature free"
 Invalid --> Crash : "use-after-free"
 ```
 
-[No sources needed since this diagram shows conceptual lifecycle, not actual code structure]
-
 **Section sources**
 - [LlamaNative.ios.kt:34-114](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L34-L114)
 - [bonsai_bridge.cpp:178-208](file://native/bridge/bonsai_bridge.cpp#L178-L208)
+- [iOSApp.swift:6-23](file://iosApp/iosApp/iOSApp.swift#L6-L23)
+
+### iOS Application Integration
+The Swift entry point registers lifecycle observers and embeds the Kotlin view controller through SwiftUI:
+- `iOSApp` subscribes to memory warnings and background transitions.
+- Memory warnings call `SharedSwiftBridge.shared.onMemoryWarning()`.
+- Background transitions call `SharedSwiftBridge.shared.onBackground()` to release microphone and speech resources.
+- `ContentView` wraps the Kotlin `MainViewController` using `UIViewControllerRepresentable`.
+
+```mermaid
+flowchart TD
+App["iOSApp.init"] --> MemoryObserver["Observe didReceiveMemoryWarning"]
+App --> BackgroundObserver["Observe didEnterBackground"]
+MemoryObserver --> BridgeMemoryWarning["SharedSwiftBridge.shared.onMemoryWarning()"]
+BackgroundObserver --> BridgeOnBackground["SharedSwiftBridge.shared.onBackground()"]
+ContentView["ContentView UIViewControllerRepresentable"] --> MainVC["MainViewControllerKt.MainViewController()"]
+```
+
+**Diagram sources**
+- [iOSApp.swift:4-39](file://iosApp/iosApp/iOSApp.swift#L4-L39)
+
+**Section sources**
+- [iOSApp.swift:4-39](file://iosApp/iosApp/iOSApp.swift#L4-L39)
+
+### Privacy Descriptions for Voice Features
+The application declares privacy usage descriptions for microphone and speech recognition:
+- `NSMicrophoneUsageDescription` explains that voice input is transcribed on-device and nothing is recorded or uploaded.
+- `NSSpeechRecognitionUsageDescription` clarifies that dictation runs locally and replaces typing.
+- These keys are required for iOS permission prompts and should remain accurate when voice features change.
+
+**Section sources**
+- [Info.plist:46-51](file://iosApp/iosApp/Info.plist#L46-L51)
 
 ## Dependency Analysis
 The iOS build depends on:
@@ -405,9 +438,8 @@ Gradle --> Script
 - Batching and time-based flushing emit UTF-8-safe chunks efficiently.
 - Sampler chain supports deterministic greedy mode when temperature is zero.
 - Metal backend enabled for iOS acceleration.
-- **Updated**: Dynamic framework linking improves symbol resolution and eliminates force-load overhead.
-
-[No sources needed since this section provides general guidance derived from analyzed components]
+- Dynamic framework linking improves symbol resolution and eliminates force-load overhead.
+- Background and memory-pressure notifications help release expensive resources promptly.
 
 ## Troubleshooting Guide
 
@@ -420,13 +452,13 @@ Checks:
 - Ensure the xcframework contains both device and simulator slices.
 - Verify `-force_load` points to the correct static archive path.
 - Confirm include directories for cinterop point at `native/bridge`.
-- **Updated**: Verify framework is built as dynamic (`isStatic = false`) to ensure linker options take effect.
+- Verify framework is built as dynamic (`isStatic = false`) to ensure linker options take effect.
 
 Actions:
 - Re-run the xcframework script to regenerate combined archives.
 - Clean and rebuild the Gradle task for iOS targets.
 - Validate that the CMake configuration enables the Metal backend for iOS.
-- **Updated**: Check that `isStatic = false` is set in build.gradle.kts to enable proper symbol resolution.
+- Check that `isStatic = false` is set in build.gradle.kts to enable proper symbol resolution.
 
 **Section sources**
 - [build-llama-xcframework.sh:1-113](file://native/ios/build-llama-xcframework.sh#L1-L113)
@@ -462,17 +494,19 @@ Checks:
 - Ensure every `bonsai_apply_template` return value is freed via `bonsai_free_string`.
 - Confirm callback entries are removed from the global `batchCallbacks` map in `finally` blocks.
 - Validate that `memScoped` blocks enclose all temporary allocations.
-- **Updated**: Verify use of `IntVar` boxes instead of custom heap-allocated holders.
+- Verify use of `IntVar` boxes instead of custom heap-allocated holders.
 
 Actions:
 - Add logging around `bonsai_last_error` to catch early failures.
 - Use Address Sanitizer and Leak Detector in Xcode for iOS builds.
 - Keep callback map entries alive only for the duration of the synchronous call.
-- **Updated**: Use modern kotlinx.cinterop types for safer memory management.
+- Use modern kotlinx.cinterop types for safer memory management.
+- Ensure background and memory-pressure observers call the shared bridge cleanup methods.
 
 **Section sources**
 - [LlamaNative.ios.kt:34-114](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L34-L114)
 - [bonsai_bridge.cpp:178-208](file://native/bridge/bonsai_bridge.cpp#L178-L208)
+- [iOSApp.swift:6-23](file://iosApp/iosApp/iOSApp.swift#L6-L23)
 
 ### Simulator vs Device Differences
 Symptoms:
@@ -510,5 +544,22 @@ Actions:
 - [CMakeLists.txt:8-17](file://native/CMakeLists.txt#L8-L17)
 - [build-llama-xcframework.sh:9-11](file://native/ios/build-llama-xcframework.sh#L9-L11)
 
+### Privacy Permission Prompts
+Symptoms:
+- Microphone or speech recognition prompts do not appear.
+- App rejects audio input due to missing usage descriptions.
+
+Checks:
+- Confirm `NSMicrophoneUsageDescription` and `NSSpeechRecognitionUsageDescription` exist in `Info.plist`.
+- Ensure the description strings accurately reflect on-device processing.
+
+Actions:
+- Add or update the two keys in `Info.plist`.
+- Resign and reinstall the app to refresh permissions.
+- Test microphone capture and dictation on both simulator and device.
+
+**Section sources**
+- [Info.plist:46-51](file://iosApp/iosApp/Info.plist#L46-L51)
+
 ## Conclusion
-The iOS cinterop implementation centers on a stable narrow C ABI that isolates Kotlin from llama.cpp internals. The Kotlin/Native cinterop binding maps headers and types cleanly, while the iOS actual handles memory lifetimes explicitly using modern kotlinx.cinterop patterns. The build pipeline produces static archives and an xcframework for both device and simulator, with Gradle wiring everything together using dynamic framework linking. For reliable operation, ensure proper symbol linking, correct deployment targets, and strict adherence to ownership rules for native memory. When issues arise, focus on architecture slices, framework embedding, and explicit freeing of native resources. The recent switch to dynamic linking resolves symbol resolution issues and improves overall build reliability.
+The iOS cinterop implementation centers on a stable narrow C ABI that isolates Kotlin from llama.cpp internals. The Kotlin/Native cinterop binding maps headers and types cleanly, while the iOS actual handles memory lifetimes explicitly using modern kotlinx.cinterop patterns. The build pipeline produces static archives and an xcframework for both device and simulator, with Gradle wiring everything together using dynamic framework linking. For reliable operation, ensure proper symbol linking, correct deployment targets, and strict adherence to ownership rules for native memory. When issues arise, focus on architecture slices, framework embedding, and explicit freeing of native resources. The switch to dynamic linking resolves symbol resolution issues and improves overall build reliability. Lifecycle observers and privacy descriptions complete the integration by releasing voice resources on background transitions and declaring required microphone and speech recognition usage.

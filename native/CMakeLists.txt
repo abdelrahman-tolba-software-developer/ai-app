@@ -41,4 +41,15 @@ if(ANDROID)
         ${CMAKE_CURRENT_LIST_DIR}/jni/llama_jni.cpp)
     target_link_libraries(bonsai PRIVATE bonsai-bridge log)
     target_compile_options(bonsai PRIVATE -fvisibility=hidden)
+
+    # Natural voice (Phonon). Separate .so so its JNI_OnLoad stays independent
+    # of llama's; libptts_ffi.so itself is dlopen()ed at runtime, never linked,
+    # so this builds and ships even when native/phonon/build-android.sh has not
+    # produced it.
+    add_library(bonsai-phonon SHARED
+        ${CMAKE_CURRENT_LIST_DIR}/jni/phonon_jni.cpp)
+    target_include_directories(bonsai-phonon PRIVATE ${CMAKE_CURRENT_LIST_DIR}/phonon)
+    target_compile_features(bonsai-phonon PRIVATE cxx_std_17)
+    target_link_libraries(bonsai-phonon PRIVATE log dl)
+    target_compile_options(bonsai-phonon PRIVATE -fvisibility=hidden)
 endif()

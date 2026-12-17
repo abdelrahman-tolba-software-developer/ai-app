@@ -1,5 +1,6 @@
 package com.bonsai.chat.speech
 
+import com.bonsai.chat.platform.currentTimeMillis
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
@@ -9,13 +10,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.coroutineContext
 import kotlin.coroutines.resume
 import platform.AVFAudio.AVAudioEngine
 import platform.AVFAudio.AVAudioSession
-import platform.AVFAudio.AVAudioSessionCategoryPlayback
-import platform.AVFAudio.AVAudioSessionCategoryRecord
+import platform.AVFAudio.AVAudioSessionCategoryOptionDefaultToSpeaker
+import platform.AVFAudio.AVAudioSessionCategoryPlayAndRecord
 import platform.AVFAudio.AVSpeechBoundary
 import platform.AVFAudio.AVSpeechSynthesisVoice
 import platform.AVFAudio.AVSpeechSynthesizer
@@ -51,6 +53,15 @@ actual fun platformStt(): SttEngine = IosSttEngine()
 /** How long to wait for `isSpeaking` to flip true after queueing an utterance. */
 private const val START_GRACE_MS = 1_200L
 
+/** How often the dictation watcher checks whether speech has trailed off. */
+private const val SILENCE_POLL_MS = 150L
+
+/** Quiet spell that counts as "the user has finished the sentence". */
+private const val TRAILING_SILENCE_MS = 900L
+
+/** How long to wait for the recognizer's own final transcript after endAudio. */
+private const val FINAL_GRACE_MS = 800L
+
 @OptIn(ExperimentalForeignApi::class)
 private class IosTtsEngine : TtsEngine {
     private val _speaking = MutableStateFlow(false)
@@ -62,7 +73,7 @@ private class IosTtsEngine : TtsEngine {
     override suspend fun speak(text: String) {
         // The default session category obeys the ringer switch, which would make
         // replies silent on a phone set to vibrate.
-        useSession(AVAudioSessionCategoryPlayback)
+        useVoiceSession()
         val utterance = AVSpeechUtterance.speechUtteranceWithString(text)
         voice?.let { utterance.voice = it }
         // 0.5 is the OS default; slightly slower is noticeably clearer for prose.
@@ -133,7 +144,7 @@ private class IosSttEngine : SttEngine {
             return@callbackFlow
         }
 
-        useSession(AVAudioSessionCategoryRecord)
+        useVoiceSession()
         val engine = AVAudioEngine()
         val input = engine.inputNode
         val request = SFSpeechAudioBufferRecognitionRequest()
@@ -153,14 +164,48 @@ private class IosSttEngine : SttEngine {
         }
         _listening.value = true
 
+        // On-device recognition regularly never marks a result final, which left
+        // the mic open until the controller's 25 s cap while the user waited for
+        // a reply. Watch the partials instead: once speech has trailed off, end
+        // the audio and, failing a real final, promote the best partial.
+        var lastSpeechAt = 0L
+        var bestPartial = ""
+        var settled = false
+
         val task = rec.recognitionTaskWithRequest(request) { result, error ->
             when {
                 result != null -> {
                     val text = result.bestTranscription.formattedString
-                    if (result.final) trySend(SttEvent.Final(text)) else trySend(SttEvent.Partial(text))
+                    if (result.final) {
+                        settled = true
+                        trySend(SttEvent.Final(text))
+                    } else {
+                        bestPartial = text
+                        lastSpeechAt = currentTimeMillis()
+                        trySend(SttEvent.Partial(text))
+                    }
                 }
 
                 error != null -> trySend(SttEvent.Failed(recognitionMessage(error.code.toInt())))
+            }
+        }
+
+        launch {
+            while (isActive) {
+                delay(SILENCE_POLL_MS)
+                if (settled || lastSpeechAt == 0L) continue
+                if (currentTimeMillis() - lastSpeechAt < TRAILING_SILENCE_MS) continue
+                runCatching { request.endAudio() }
+                var waited = 0L
+                while (isActive && !settled && waited < FINAL_GRACE_MS) {
+                    delay(60)
+                    waited += 60
+                }
+                if (!settled && bestPartial.isNotBlank()) {
+                    settled = true
+                    trySend(SttEvent.Final(bestPartial))
+                }
+                break
             }
         }
 
@@ -189,7 +234,12 @@ private class IosSttEngine : SttEngine {
 }
 
 /**
- * Switch the shared audio session category.
+ * Put the shared audio session in the one category the voice loop needs.
+ *
+ * Speaking and listening used to switch between `Playback` and `Record` on
+ * every hand-off, and each switch rerouted the audio — audible as a cut
+ * between the end of a reply and the mic reopening. `PlayAndRecord` serves
+ * both directions, and `DefaultToSpeaker` keeps replies off the earpiece.
  *
  * No `setActive` call: this platform binding does not expose it, and
  * `AVAudioEngine.start()` activates the session for the record category on its
@@ -197,9 +247,15 @@ private class IosSttEngine : SttEngine {
  * another audio client holds the session — the engine start is the real gate.
  */
 @OptIn(ExperimentalForeignApi::class)
-private fun useSession(category: String?) {
+private fun useVoiceSession() {
     val session = AVAudioSession.sharedInstance()
-    runCatching { category?.let { session.setCategory(it, error = null) } }
+    runCatching {
+        session.setCategory(
+            AVAudioSessionCategoryPlayAndRecord,
+            withOptions = AVAudioSessionCategoryOptionDefaultToSpeaker,
+            error = null,
+        )
+    }
 }
 
 /** `SFSpeechRecognizerError` raw values plus the assistant's 1110 (no speech). */

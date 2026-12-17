@@ -10,6 +10,8 @@
 - [HttpClientFactory.ios.kt](file://shared/src/iosMain/kotlin/com/bonsai/chat/net/HttpClientFactory.ios.kt)
 - [PIN.md](file://native/PIN.md)
 - [DownloadStateTest.kt](file://shared/src/commonTest/kotlin/com/bonsai/chat/download/DownloadStateTest.kt)
+- [ForceDownloadTest.kt](file://shared/src/commonTest/kotlin/com/bonsai/chat/download/ForceDownloadTest.kt)
+- [RestoredProgressTest.kt](file://shared/src/commonTest/kotlin/com/bonsai/chat/download/RestoredProgressTest.kt)
 </cite>
 
 ## Table of Contents
@@ -61,24 +63,16 @@ DM --> DMN
 ```
 
 **Diagram sources**
-- [ModelDownloader.kt:1-366](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L1-L366)
-- [DownloadRepository.kt:1-140](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L1-L140)
-- [DownloadModels.kt:1-59](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadModels.kt#L1-L59)
-- [ModelCatalog.kt:1-161](file://shared/src/commonMain/kotlin/com/bonsai/chat/models/ModelCatalog.kt#L1-L161)
-- [HttpClientFactory.android.kt:1-15](file://shared/src/androidMain/kotlin/com/bonsai/chat/net/HttpClientFactory.android.kt#L1-L15)
-- [HttpClientFactory.ios.kt:1-24](file://shared/src/iosMain/kotlin/com/bonsai/chat/net/HttpClientFactory.ios.kt#L1-L24)
-
-**Section sources**
-- [ModelDownloader.kt:1-366](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L1-L366)
-- [DownloadRepository.kt:1-140](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L1-L140)
-- [DownloadModels.kt:1-59](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadModels.kt#L1-L59)
-- [ModelCatalog.kt:1-161](file://shared/src/commonMain/kotlin/com/bonsai/chat/models/ModelCatalog.kt#L1-L161)
-- [HttpClientFactory.android.kt:1-15](file://shared/src/androidMain/kotlin/com/bonsai/chat/net/HttpClientFactory.android.kt#L1-L15)
-- [HttpClientFactory.ios.kt:1-24](file://shared/src/iosMain/kotlin/com/bonsai/chat/net/HttpClientFactory.ios.kt#L1-L24)
+- [ModelDownloader.kt:1-430](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L1-L430)
+- [DownloadRepository.kt:1-160](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L1-L160)
+- [DownloadModels.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadModels.kt)
+- [ModelCatalog.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/models/ModelCatalog.kt)
+- [HttpClientFactory.android.kt](file://shared/src/androidMain/kotlin/com/bonsai/chat/net/HttpClientFactory.android.kt)
+- [HttpClientFactory.ios.kt](file://shared/src/iosMain/kotlin/com/bonsai/chat/net/HttpClientFactory.ios.kt)
 
 ## Core Components
-- ModelDownloader: Implements resumable streaming downloads, SHA-256 verification, atomic promotion from .part to final file, persisted resume state, exponential backoff retry, and cooperative pause semantics.
-- DownloadRepository: Orchestrates per-model jobs, reconciles disk state at startup, enforces preflight checks (RAM and storage), exposes a stable StateFlow snapshot of ModelState for UI consumption.
+- ModelDownloader: Implements resumable streaming downloads, SHA-256 verification, atomic promotion from .part to final file, persisted resume state, exponential backoff retry, cooperative pause semantics, gated repository checks, and improved progress throttling.
+- DownloadRepository: Orchestrates per-model jobs, reconciles disk state at startup, enforces preflight checks (RAM and storage), exposes a stable StateFlow snapshot of ModelState for UI consumption, and replays restored progress for paused downloads.
 - DownloadModels: Defines events, persisted state, status enum, and helpers for required bytes and HuggingFace URL resolution.
 - ModelCatalog: Central registry of models, quantization variants, sizes, hashes, and visibility/recommendation rules.
 - Platform HTTP clients: Ktor engine selection (OkHttp on Android, Darwin on iOS) enabling streaming Range requests without full buffering.
@@ -89,14 +83,15 @@ Key responsibilities:
 - Atomic rename and state persistence for crash safety
 - Preflight checks for free storage and RAM constraints
 - Two-stage fork upgrade gating for PQ2_0/MTP files
+- Force-download allowlist integration so acknowledged oversized models reconcile to their real on-disk state instead of reverting to TOO_LARGE_FOR_DEVICE
 
 **Section sources**
-- [ModelDownloader.kt:25-346](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L25-L346)
-- [DownloadRepository.kt:15-139](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L15-L139)
-- [DownloadModels.kt:7-59](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadModels.kt#L7-L59)
-- [ModelCatalog.kt:5-161](file://shared/src/commonMain/kotlin/com/bonsai/chat/models/ModelCatalog.kt#L5-L161)
-- [HttpClientFactory.android.kt:7-14](file://shared/src/androidMain/kotlin/com/bonsai/chat/net/HttpClientFactory.android.kt#L7-L14)
-- [HttpClientFactory.ios.kt:7-23](file://shared/src/iosMain/kotlin/com/bonsai/chat/net/HttpClientFactory.ios.kt#L7-L23)
+- [ModelDownloader.kt:26-403](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L26-L403)
+- [DownloadRepository.kt:15-159](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L15-L159)
+- [DownloadModels.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadModels.kt)
+- [ModelCatalog.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/models/ModelCatalog.kt)
+- [HttpClientFactory.android.kt](file://shared/src/androidMain/kotlin/com/bonsai/chat/net/HttpClientFactory.android.kt)
+- [HttpClientFactory.ios.kt](file://shared/src/iosMain/kotlin/com/bonsai/chat/net/HttpClientFactory.ios.kt)
 
 ## Architecture Overview
 The system separates concerns into three layers:
@@ -135,10 +130,10 @@ Repo-->>UI : StateFlow updates
 ```
 
 **Diagram sources**
-- [ModelDownloader.kt:82-250](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L82-L250)
-- [DownloadRepository.kt:49-90](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L49-L90)
-- [HttpClientFactory.android.kt:11-14](file://shared/src/androidMain/kotlin/com/bonsai/chat/net/HttpClientFactory.android.kt#L11-L14)
-- [HttpClientFactory.ios.kt:13-23](file://shared/src/iosMain/kotlin/com/bonsai/chat/net/HttpClientFactory.ios.kt#L13-L23)
+- [ModelDownloader.kt:101-306](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L101-L306)
+- [DownloadRepository.kt:69-110](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L69-L110)
+- [HttpClientFactory.android.kt](file://shared/src/androidMain/kotlin/com/bonsai/chat/net/HttpClientFactory.android.kt)
+- [HttpClientFactory.ios.kt](file://shared/src/iosMain/kotlin/com/bonsai/chat/net/HttpClientFactory.ios.kt)
 
 ## Detailed Component Analysis
 
@@ -149,14 +144,16 @@ Implements a robust, resumable downloader with:
 - Exponential backoff with jitter for retryable failures
 - Cooperative pause by preserving .part and state.json
 - Atomic promotion from .part to final file and state persistence
+- Gated repository checks that fail fast when tokens are missing or revoked
+- Improved progress throttling and zero-rate feedback during retries
 
 ```mermaid
 flowchart TD
 Start(["download(model,file)"]) --> Probe["HEAD url<br/>get Content-Length + ETag"]
 Probe --> NotFound{"404?"}
 NotFound --> |Yes| FailNF["Emit Failed(not found)<br/>return"]
-NotFound --> |No| CheckResume["Check .part + state.json<br/>validate ETag"]
-CheckResume --> AlreadyComplete{"total > 0 && done >= total?"}
+NotFound --> |No| CheckGated["Check gated repo<br/>and token"]
+CheckGated --> AlreadyComplete{"total > 0 && done >= total?"}
 AlreadyComplete --> |Yes| VerifyFull["Re-hash .part<br/>verify + promote"]
 AlreadyComplete --> |No| EmitStarted["Emit Started(total)"]
 EmitStarted --> Loop["GET with Range/If-Range"]
@@ -179,17 +176,19 @@ FailHash --> End
 ```
 
 **Diagram sources**
-- [ModelDownloader.kt:82-250](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L82-L250)
-- [ModelDownloader.kt:252-310](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L252-L310)
+- [ModelDownloader.kt:101-306](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L101-L306)
+- [ModelDownloader.kt:308-349](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L308-L349)
 
 Key behaviors:
 - Resume policy: Only resumes when live ETag matches saved ETag; otherwise restarts.
 - Retry policy: Internal retries for transient errors with capped attempts and backoff; UI “Retry” restarts the flow from persisted state.
 - Verification: Streams SHA-256 while downloading; re-hashes from disk when resuming a complete partial.
 - Promotion: Uses atomic rename with fallback copy+delete for filesystem compatibility.
+- Gated repositories: Emits non-retryable failures when access requires a token that is missing or revoked.
+- Progress reporting: Throttled to a fixed interval, flushes state on each tick, and emits zero-rate progress during backoff so the UI does not show stale speed.
 
 **Section sources**
-- [ModelDownloader.kt:25-346](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L25-L346)
+- [ModelDownloader.kt:26-403](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L26-L403)
 
 ### DownloadRepository
 Orchestrates per-model jobs and exposes a stable StateFlow snapshot:
@@ -197,13 +196,15 @@ Orchestrates per-model jobs and exposes a stable StateFlow snapshot:
 - Preflight checks ensure sufficient free storage (with headroom) before starting
 - Manages job lifecycle: start, pause (cooperative cancel), discard, delete downloaded
 - Maps downloader events to ModelState updates
+- Supports force-allowed model IDs so acknowledged oversized models reconcile to their real on-disk state rather than always showing TOO_LARGE_FOR_DEVICE
+- Replays persisted progress for paused downloads so the UI shows the correct percentage instead of 0%
 
 ```mermaid
 classDiagram
 class DownloadRepository {
 -MutableStateFlow~Map~BonsaiModelId,ModelState~~ _states
 -Map~BonsaiModelId,Job~ jobs
-+reconcile(deviceRamGb)
++reconcile(deviceRamGb, forceAllowed)
 +start(model, onPreflightBlocked) Boolean
 +pause(modelId)
 +discard(model)
@@ -242,18 +243,19 @@ ModelDownloader --> DownloadModels : "emits events"
 ```
 
 **Diagram sources**
-- [DownloadRepository.kt:15-139](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L15-L139)
-- [ModelDownloader.kt:39-346](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L39-L346)
-- [DownloadModels.kt:7-59](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadModels.kt#L7-L59)
-- [ModelCatalog.kt:64-161](file://shared/src/commonMain/kotlin/com/bonsai/chat/models/ModelCatalog.kt#L64-L161)
+- [DownloadRepository.kt:15-159](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L15-L159)
+- [ModelDownloader.kt:39-403](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L39-L403)
+- [DownloadModels.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadModels.kt)
+- [ModelCatalog.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/models/ModelCatalog.kt)
 
 Lifecycle and state transitions:
 - NOT_DOWNLOADED → DOWNLOADING → VERIFYING → READY
 - Any intermediate failure → NOT_DOWNLOADED (with last event)
 - PAUSED is set on cooperative cancellation; resume re-runs the same flow
+- Force-allowed oversized models reconcile to their actual on-disk state instead of staying stuck at TOO_LARGE_FOR_DEVICE
 
 **Section sources**
-- [DownloadRepository.kt:15-139](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L15-L139)
+- [DownloadRepository.kt:15-159](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L15-L159)
 
 ### Download Models and State
 - DownloadEvent: Started, Progress, Verifying, Completed, Failed
@@ -276,11 +278,11 @@ NOT_DOWNLOADED --> NOT_DOWNLOADED : "TOO_LARGE_FOR_DEVICE (preflight)"
 ```
 
 **Diagram sources**
-- [DownloadModels.kt:7-59](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadModels.kt#L7-L59)
-- [DownloadRepository.kt:29-139](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L29-L139)
+- [DownloadModels.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadModels.kt)
+- [DownloadRepository.kt:29-159](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L29-L159)
 
 **Section sources**
-- [DownloadModels.kt:7-59](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadModels.kt#L7-L59)
+- [DownloadModels.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadModels.kt)
 
 ### Model Catalog and Fork Upgrade Gate
 - ModelCatalog defines all models, their stock Q2_0 files, optional fork-only PQ2_0 files, and MTP-enabled variants.
@@ -298,14 +300,14 @@ D --> |Yes| Flip["Flip catalog to PQ2_0 files<br/>rebuild only"]
 ```
 
 **Diagram sources**
-- [PIN.md:1-11](file://native/PIN.md#L1-L11)
-- [ModelCatalog.kt:40-161](file://shared/src/commonMain/kotlin/com/bonsai/chat/models/ModelCatalog.kt#L40-L161)
-- [ModelDownloader.kt:53-65](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L53-L65)
+- [PIN.md](file://native/PIN.md)
+- [ModelCatalog.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/models/ModelCatalog.kt)
+- [ModelDownloader.kt:53-79](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L53-L79)
 
 **Section sources**
-- [ModelCatalog.kt:40-161](file://shared/src/commonMain/kotlin/com/bonsai/chat/models/ModelCatalog.kt#L40-L161)
-- [ModelDownloader.kt:53-65](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L53-L65)
-- [PIN.md:1-11](file://native/PIN.md#L1-L11)
+- [ModelCatalog.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/models/ModelCatalog.kt)
+- [ModelDownloader.kt:53-79](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L53-L79)
+- [PIN.md](file://native/PIN.md)
 
 ### Platform HTTP Clients
 - Android: OkHttp engine selected for streaming response bodies suitable for byte-level progress and resumable .part appends.
@@ -318,17 +320,17 @@ DM --> IHF["platformHttpClient()<br/>iOS: Darwin"]
 ```
 
 **Diagram sources**
-- [HttpClientFactory.android.kt:7-14](file://shared/src/androidMain/kotlin/com/bonsai/chat/net/HttpClientFactory.android.kt#L7-L14)
-- [HttpClientFactory.ios.kt:7-23](file://shared/src/iosMain/kotlin/com/bonsai/chat/net/HttpClientFactory.ios.kt#L7-L23)
+- [HttpClientFactory.android.kt](file://shared/src/androidMain/kotlin/com/bonsai/chat/net/HttpClientFactory.android.kt)
+- [HttpClientFactory.ios.kt](file://shared/src/iosMain/kotlin/com/bonsai/chat/net/HttpClientFactory.ios.kt)
 
 **Section sources**
-- [HttpClientFactory.android.kt:1-15](file://shared/src/androidMain/kotlin/com/bonsai/chat/net/HttpClientFactory.android.kt#L1-L15)
-- [HttpClientFactory.ios.kt:1-24](file://shared/src/iosMain/kotlin/com/bonsai/chat/net/HttpClientFactory.ios.kt#L1-L24)
+- [HttpClientFactory.android.kt](file://shared/src/androidMain/kotlin/com/bonsai/chat/net/HttpClientFactory.android.kt)
+- [HttpClientFactory.ios.kt](file://shared/src/iosMain/kotlin/com/bonsai/chat/net/HttpClientFactory.ios.kt)
 
 ## Dependency Analysis
 - DownloadRepository depends on ModelDownloader for I/O and on ModelCatalog for model definitions.
 - ModelDownloader depends on platformHttpClient for networking and uses ModelCatalog for file selection and URL resolution.
-- Tests validate serialization round-trip and forward-compatibility of DownloadState.
+- Tests validate serialization round-trip, forward-compatibility of DownloadState, force-download allowlist behavior, and restored progress replay.
 
 ```mermaid
 graph TB
@@ -336,20 +338,26 @@ DR["DownloadRepository"] --> DM["ModelDownloader"]
 DM --> HC["platformHttpClient()"]
 DM --> MC["ModelCatalog"]
 DR --> MC
-T["DownloadStateTest"] --> DMN["DownloadModels.DownloadState"]
+T1["DownloadStateTest"] --> DMN["DownloadModels.DownloadState"]
+T2["ForceDownloadTest"] --> DR
+T3["RestoredProgressTest"] --> DR
 ```
 
 **Diagram sources**
-- [DownloadRepository.kt:15-139](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L15-L139)
-- [ModelDownloader.kt:39-346](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L39-L346)
-- [ModelCatalog.kt:64-161](file://shared/src/commonMain/kotlin/com/bonsai/chat/models/ModelCatalog.kt#L64-L161)
-- [DownloadStateTest.kt:10-36](file://shared/src/commonTest/kotlin/com/bonsai/chat/download/DownloadStateTest.kt#L10-L36)
+- [DownloadRepository.kt:15-159](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L15-L159)
+- [ModelDownloader.kt:39-403](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L39-L403)
+- [ModelCatalog.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/models/ModelCatalog.kt)
+- [DownloadStateTest.kt](file://shared/src/commonTest/kotlin/com/bonsai/chat/download/DownloadStateTest.kt)
+- [ForceDownloadTest.kt:1-104](file://shared/src/commonTest/kotlin/com/bonsai/chat/download/ForceDownloadTest.kt#L1-L104)
+- [RestoredProgressTest.kt:1-104](file://shared/src/commonTest/kotlin/com/bonsai/chat/download/RestoredProgressTest.kt#L1-L104)
 
 **Section sources**
-- [DownloadRepository.kt:15-139](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L15-L139)
-- [ModelDownloader.kt:39-346](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L39-L346)
-- [ModelCatalog.kt:64-161](file://shared/src/commonMain/kotlin/com/bonsai/chat/models/ModelCatalog.kt#L64-L161)
-- [DownloadStateTest.kt:10-36](file://shared/src/commonTest/kotlin/com/bonsai/chat/download/DownloadStateTest.kt#L10-L36)
+- [DownloadRepository.kt:15-159](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L15-L159)
+- [ModelDownloader.kt:39-403](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L39-L403)
+- [ModelCatalog.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/models/ModelCatalog.kt)
+- [DownloadStateTest.kt](file://shared/src/commonTest/kotlin/com/bonsai/chat/download/DownloadStateTest.kt)
+- [ForceDownloadTest.kt:1-104](file://shared/src/commonTest/kotlin/com/bonsai/chat/download/ForceDownloadTest.kt#L1-L104)
+- [RestoredProgressTest.kt:1-104](file://shared/src/commonTest/kotlin/com/bonsai/chat/download/RestoredProgressTest.kt#L1-L104)
 
 ## Performance Considerations
 - Streaming downloads avoid full in-memory buffering by reading fixed-size buffers and writing directly to .part.
@@ -357,8 +365,7 @@ T["DownloadStateTest"] --> DMN["DownloadModels.DownloadState"]
 - Exponential backoff with jitter prevents thundering herds on transient network issues.
 - Preflight storage check includes ~0.6x headroom to accommodate KV/compute buffers beyond the weights file size.
 - Platform HTTP engines are tuned for streaming: OkHttp on Android and Darwin on iOS with appropriate timeouts and redirect handling.
-
-[No sources needed since this section provides general guidance]
+- Zero-rate progress ticks are emitted during backoff so the UI reflects no active transfer instead of stale speed.
 
 ## Troubleshooting Guide
 Common scenarios and how the system handles them:
@@ -370,15 +377,22 @@ Common scenarios and how the system handles them:
 - Checksum mismatch: Emits Failed; deletes .part so next attempt starts fresh.
 - Cooperative pause: Cancelling the collecting coroutine preserves .part and state.json; resume picks up where it left off.
 - Disk preflight blocked: Repository returns false and invokes onPreflightBlocked with a human-readable message.
+- Gated repository: Emits non-retryable failure when a token is required but missing or revoked.
+- Force-allowed oversized models: Reconcile to their real on-disk state instead of remaining stuck at TOO_LARGE_FOR_DEVICE.
+- Restored progress: Paused downloads display the persisted percentage instead of 0% after relaunch.
 
 Validation and forward compatibility:
 - DownloadState serializes and deserializes correctly, tolerating unknown keys for forward compatibility.
+- Force-download allowlist settings round-trip through JSON and preserve legacy fields.
+- Restored progress tests confirm folder layout and percentage calculations remain aligned with the downloader contract.
 
 **Section sources**
-- [ModelDownloader.kt:94-250](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L94-L250)
-- [ModelDownloader.kt:252-310](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L252-L310)
-- [DownloadRepository.kt:49-139](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L49-L139)
-- [DownloadStateTest.kt:10-36](file://shared/src/commonTest/kotlin/com/bonsai/chat/download/DownloadStateTest.kt#L10-L36)
+- [ModelDownloader.kt:101-306](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L101-L306)
+- [ModelDownloader.kt:308-349](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L308-L349)
+- [DownloadRepository.kt:37-159](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L37-L159)
+- [DownloadStateTest.kt](file://shared/src/commonTest/kotlin/com/bonsai/chat/download/DownloadStateTest.kt)
+- [ForceDownloadTest.kt:1-104](file://shared/src/commonTest/kotlin/com/bonsai/chat/download/ForceDownloadTest.kt#L1-L104)
+- [RestoredProgressTest.kt:1-104](file://shared/src/commonTest/kotlin/com/bonsai/chat/download/RestoredProgressTest.kt#L1-L104)
 
 ## Conclusion
-The Download Management System provides a resilient, cross-platform solution for downloading large model files with resume support, integrity verification, and clear state management. Its layered design isolates orchestration, I/O, and platform specifics, while the catalog and fork upgrade gate ensure safe rollout of new quantizations. With streaming I/O, backoff retries, and cooperative pause semantics, it balances reliability and performance for large downloads on constrained devices.
+The Download Management System provides a resilient, cross-platform solution for downloading large model files with resume support, integrity verification, and clear state management. Its layered design isolates orchestration, I/O, and platform specifics, while the catalog and fork upgrade gate ensure safe rollout of new quantizations. With streaming I/O, backoff retries, cooperative pause semantics, improved progress reporting, force-download allowlist support, and restored progress replay, it balances reliability and performance for large downloads on constrained devices.

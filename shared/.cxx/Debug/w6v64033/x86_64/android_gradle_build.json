@@ -53,6 +53,13 @@
       "artifactName": "bonsai-bridge",
       "output": "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/libbonsai-bridge.a"
     },
+    "bonsai-phonon::@6890427a1f51a3e7e1df": {
+      "toolchain": "toolchain",
+      "abi": "x86_64",
+      "artifactName": "bonsai-phonon",
+      "output": "/Users/abdelrhmanabdelsalam/ai-app/shared/build/intermediates/cxx/Debug/w6v64033/obj/x86_64/libbonsai-phonon.so",
+      "runtimeFiles": []
+    },
     "ggml::@f396a578ed9d8d40c92e": {
       "toolchain": "toolchain",
       "abi": "x86_64",

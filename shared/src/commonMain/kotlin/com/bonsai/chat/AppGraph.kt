@@ -18,7 +18,13 @@ import com.bonsai.chat.search.RagAugmentor
 import com.bonsai.chat.search.SearchProvider
 import com.bonsai.chat.settings.AppSettings
 import com.bonsai.chat.settings.SettingsStore
+import com.bonsai.chat.speech.PhononTtsEngine
 import com.bonsai.chat.speech.SpeechController
+import com.bonsai.chat.speech.VoiceMode
+import com.bonsai.chat.speech.VoicePackStore
+import com.bonsai.chat.speech.VoiceRouter
+import com.bonsai.chat.speech.VoiceSession
+import com.bonsai.chat.speech.platformPhonon
 import com.bonsai.chat.speech.platformStt
 import com.bonsai.chat.speech.platformTts
 import kotlinx.coroutines.CoroutineScope
@@ -53,6 +59,16 @@ object AppGraph {
     /** OS speech engines and the rules for using them together. */
     lateinit var speech: SpeechController
         private set
+
+    /** Hands-free loop behind the full-screen voice overlay. */
+    lateinit var voice: VoiceSession
+        private set
+
+    /** The optional Phonon checkpoint on disk. */
+    lateinit var voicePack: VoicePackStore
+        private set
+
+    private lateinit var naturalTts: PhononTtsEngine
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     var searchProvider: SearchProvider = NoopSearchProvider
@@ -79,9 +95,23 @@ object AppGraph {
         }
 
         val rag = RagAugmentor(searchProvider)
-        speech = SpeechController(platformTts(), platformStt(), scope).apply {
+        val phonon = platformPhonon()
+        voicePack = VoicePackStore(fs, root, downloader, scope) { phonon.unavailableReason() }
+        naturalTts = PhononTtsEngine(phonon, { voicePack.dir.toString() }, scope)
+        // Late-bound: the router reports fallbacks through the controller it
+        // is handed to, so the notice lands where the user is looking.
+        var fallbackNotice: (String) -> Unit = {}
+        val tts = VoiceRouter(
+            os = platformTts(),
+            natural = naturalTts,
+            useNatural = { settings().voice == VoiceMode.NATURAL && voicePack.isReady() },
+            onFallback = { fallbackNotice(it) },
+        )
+        speech = SpeechController(tts, platformStt(), scope).apply {
             autoSpeak = settingsStore.load().autoSpeakReplies
         }
+        fallbackNotice = { speech.postNotice(it) }
+        lateinit var session: VoiceSession
         chat = ChatViewModel(
             engine = engine,
             chatRepo = chatRepo,
@@ -90,20 +120,73 @@ object AppGraph {
             scope = scope,
             ensureModelLoaded = { ensureModelLoaded() },
             // A new turn or a Stop press must not talk over the model.
-            onAudioInterrupt = { speech.stopSpeaking() },
-            onAnswerReady = { speech.speakReply(it) },
+            onAudioInterrupt = { if (!session.isOpen) speech.stopSpeaking() },
+            // voice mode reads its own replies; auto-speak covers typed turns
+            onAnswerReady = { if (!session.isOpen) speech.speakReply(it) },
+            onTurnFinished = {
+                session.onTurnEnded(it)
+                // honour a memory warning (or a model switch) that had to wait
+                onTurnSettled()
+            },
         )
+        session = VoiceSession(
+            speech = speech,
+            send = { text ->
+                if (activeModelReady()) {
+                    chat.send(text)
+                    true
+                } else {
+                    speech.postNotice("Download a model first — voice needs it to answer.")
+                    false
+                }
+            },
+            stopGeneration = { chat.stopGeneration() },
+        )
+        voice = session
 
         downloadRepo.reconcile(
             com.bonsai.chat.platform.deviceRamGb(),
             settingsStore.load().forceAllowedModelIds.toSet(),
         )
 
-        // memory pressure: drop the warm model; it reloads lazily on next turn
+        // memory pressure: drop the warm model; it reloads lazily on next turn.
+        // The natural voice goes first — it is the cheaper one to reload.
+        // A turn already in flight is left alone: evicting underneath it ends
+        // the reply with "no model loaded" instead of an answer.
         onMemoryPressure {
-            engine.cancel()
-            scope.launch { runCatching { engine.unload() } }
+            naturalTts.trimMemory()
+            if (!engineIdle()) {
+                pendingEviction = true
+            } else {
+                evictEngine()
+            }
         }
+    }
+
+    /** The id of the model currently warm in the engine, null when unloaded. */
+    private var loadedModelId: String? = null
+
+    /** A memory warning that arrived mid-turn; evict as soon as the turn ends. */
+    private var pendingEviction = false
+
+    /** True when no turn is streaming and voice mode is not holding the engine. */
+    private fun engineIdle(): Boolean {
+        if (!initialized) return true
+        return !chat.state.value.isGenerating && !voice.isOpen
+    }
+
+    /** Drop the warm weights, forgetting which model they were. */
+    private fun evictEngine() {
+        pendingEviction = false
+        if (loadedModelId == null && !engine.isLoaded) return
+        engine.cancel()
+        loadedModelId = null
+        scope.launch { runCatching { engine.unload() } }
+    }
+
+    /** Run the eviction a memory warning asked for once the turn is over. */
+    fun onTurnSettled() {
+        if (pendingEviction && engineIdle()) evictEngine()
     }
 
     fun settings(): AppSettings = settingsStore.load()
@@ -115,10 +198,14 @@ object AppGraph {
      * nor an open mic belongs to a screen the user has left.
      */
     fun releaseSpeech() {
-        if (initialized) speech.release()
+        if (!initialized) return
+        voice.close()
+        speech.release()
+        naturalTts.trimMemory()
     }
 
     fun updateSettings(next: AppSettings) {
+        val prev = settingsStore.load()
         settingsStore.save(next)
         // The downloader reads the token per request, so saving it here is what
         // makes the next Retry of a gated model succeed without relaunching.
@@ -127,6 +214,12 @@ object AppGraph {
         // or the switch looks like it did nothing until the text finishes.
         if (!next.autoSpeakReplies && speech.isSpeaking.value) speech.stopSpeaking()
         speech.autoSpeak = next.autoSpeakReplies
+        // Switching model has to drop the warm weights straight away: a turn
+        // started before the next lazy load would otherwise answer with the
+        // model the user just switched away from.
+        if (next.activeModelId != prev.activeModelId) {
+            if (engineIdle()) evictEngine() else pendingEviction = true
+        }
     }
 
     /**
@@ -171,7 +264,14 @@ object AppGraph {
      * (keeps the app usable if the user backgrounds it mid-generation).
      */
     suspend fun ensureModelLoaded(model: BonsaiModel = activeModel()) {
-        if (engine.isLoaded) return
+        if (engine.isLoaded && loadedModelId == model.id.name) return
+        // A different model is warm: its weights are the wrong ones, so drop
+        // them first. Loading over the top would keep answering with the old model.
+        if (engine.isLoaded) {
+            engine.cancel()
+            loadedModelId = null
+            runCatching { engine.unload() }
+        }
         val file = downloader.fileFor(model)
         val path = downloader.downloadedPath(model, file)
         if (!fs.exists(path.toPath())) {
@@ -184,6 +284,7 @@ object AppGraph {
             quantizedKvCache = platformQuantizedKv(),
         )
         engine.loadModel(path, config)
+        loadedModelId = model.id.name
     }
 
     /** First launch: auto-start the recommended download on an unmetered net. */

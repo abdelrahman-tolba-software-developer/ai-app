@@ -4,8 +4,8 @@ package com.bonsai.chat.thinking
  * Splits a raw assistant token stream into a reasoning trace and the final
  * answer (requirement #4).
  *
- * The model was trained to close its thinking section with a special marker
- * (and the fallback prompt mode asks for the same shape). Text before the
+ * The model closes its thinking section with a special marker (the open
+ * marker is prefilled into the prompt). Text before the
  * first completed delimiter is thinking; text after it is the answer. The
  * parser is a pure function of the accumulated buffer, recomputed per chunk
  * — chunk sizes are ~tens of bytes against a few KB of text, so the linear
@@ -25,6 +25,7 @@ class StreamPartitioner(
 
     private val delimiters: List<String> = listOf(
         CotTags.THINK_CLOSE,
+        CotTags.IM_END,
         CotTags.TURN_END,
         CotTags.EOT_ID,
         "\n\nuser",
@@ -113,8 +114,9 @@ class StreamPartitioner(
         return s.substring(0, end)
     }
 
+    // the template prefills the open marker, but the model may still repeat it
     private fun stripOpen(s: String): String =
-        if (stripOpenTag) s.removePrefix(CotTags.THINK_OPEN).trimStart() else s
+        if (stripOpenTag) s.trimStart().removePrefix(CotTags.THINK_OPEN).trimStart() else s
 
     /** Final (thinking, answer) pair, fully trimmed. */
     fun finish(): Pair<String, String> =

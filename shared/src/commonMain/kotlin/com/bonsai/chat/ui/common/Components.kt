@@ -50,6 +50,7 @@ import com.bonsai.chat.download.DownloadEvent
 import com.bonsai.chat.download.ModelStatus
 import com.bonsai.chat.ui.theme.Shapes
 import com.bonsai.chat.ui.theme.Spacing
+import com.bonsai.chat.ui.theme.tabular
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -106,7 +107,14 @@ fun IconTap(
     }
 }
 
-/** Compact pill: label plus an optional leading glyph. */
+/**
+ * Compact pill: label plus an optional leading glyph.
+ *
+ * `tabular()` is installed here rather than at each call site because this pill is
+ * how most figures reach the screen — RAM detected, quant, file size, source counts
+ * — and `tnum` only alters digit glyphs, so the word-only pills ("Active",
+ * "Recommended") are untouched while the numeric ones stop reflowing.
+ */
 @Composable
 fun Tag(
     text: String,
@@ -123,7 +131,11 @@ fun Tag(
             horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             leading?.invoke()
-            Text(text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+            Text(
+                text,
+                style = MaterialTheme.typography.labelMedium.tabular(),
+                fontWeight = FontWeight.Medium,
+            )
         }
     }
 }
@@ -177,9 +189,10 @@ fun SectionCard(
             )
         }
         Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            shape = Shapes.section,
+            shape = Shapes.card,
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -282,7 +295,9 @@ fun DownloadProgressBlock(
             if (percent != null) {
                 Text(
                     percent,
-                    style = MaterialTheme.typography.labelLarge,
+                    // tabular-nums: this counter ticks every progress event, so the
+                    // digits must not change width as 9% walks to 10%.
+                    style = MaterialTheme.typography.labelLarge.tabular(),
                     fontWeight = FontWeight.Bold,
                     color = if (failed) scheme.error else scheme.primary,
                 )
@@ -315,6 +330,10 @@ fun DownloadProgressBlock(
     }
 }
 
+/**
+ * One labelled figure in the progress strip. `tabular()` because every value here
+ * is a live number — bytes, MB/s, seconds — re-rendered on each progress event.
+ */
 @Composable
 private fun RowScope.Stat(label: String, value: String) {
     Column(Modifier.weight(1f)) {
@@ -326,7 +345,7 @@ private fun RowScope.Stat(label: String, value: String) {
         )
         Text(
             value,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleSmall.tabular(),
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
         )
@@ -361,6 +380,74 @@ fun TypingDots(
                     y = this.size.height * 0.5f - lift * this.size.height * 0.14f,
                 ),
             )
+        }
+    }
+}
+
+/**
+ * Lumi voice waveform: [bars] rounded bars breathing out of phase. The design
+ * reserves motion for live voice, streaming and task progress, so this is the
+ * single "something is happening" glyph across the app. [active] false
+ * settles the bars flat (a paused mic) instead of removing them, so the
+ * layout never jumps between states.
+ */
+@Composable
+fun VoiceWave(
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.primary,
+    accent: Color = MaterialTheme.colorScheme.secondary,
+    bars: Int = 5,
+    active: Boolean = true,
+    periodMs: Int = 1100,
+) {
+    val transition = rememberInfiniteTransition(label = "wave")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = periodMs), RepeatMode.Restart),
+        label = "wavePhase",
+    )
+    val energy by animateFloatAsState(
+        targetValue = if (active) 1f else 0f,
+        animationSpec = tween(240),
+        label = "waveEnergy",
+    )
+    Canvas(modifier) {
+        val gap = size.width / (bars * 2f - 1f)
+        val barW = gap
+        for (i in 0 until bars) {
+            // staggered like the mockup's 0/.15/.3/.45/.2 s delays
+            val t = (phase + i * 0.17f) % 1f
+            val wave = 0.5f + 0.5f * sin(t * 2f * PI.toFloat())
+            val scale = 0.28f + energy * (0.17f + 0.55f * wave)
+            val h = size.height * scale
+            drawRoundRect(
+                color = if (i % 2 == 0) color else accent,
+                topLeft = Offset(i * gap * 2f, (size.height - h) / 2f),
+                size = androidx.compose.ui.geometry.Size(barW, h),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(barW / 2f, barW / 2f),
+            )
+        }
+    }
+}
+
+/** Rounded pill used for status chips ("On-device · Ready", "Needs approval"). */
+@Composable
+fun StatusPill(
+    text: String,
+    container: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
+) {
+    Surface(color = container, contentColor = contentColor, shape = Shapes.pill, modifier = modifier) {
+        Row(
+            Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        ) {
+            leading?.invoke()
+            Text(text, style = MaterialTheme.typography.labelMedium)
         }
     }
 }

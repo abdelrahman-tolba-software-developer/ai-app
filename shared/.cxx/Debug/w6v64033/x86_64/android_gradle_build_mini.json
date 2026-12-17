@@ -89,6 +89,12 @@
         "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/bin/libggml-base.so"
       ]
     },
+    "bonsai-phonon::@6890427a1f51a3e7e1df": {
+      "artifactName": "bonsai-phonon",
+      "abi": "x86_64",
+      "output": "/Users/abdelrhmanabdelsalam/ai-app/shared/build/intermediates/cxx/Debug/w6v64033/obj/x86_64/libbonsai-phonon.so",
+      "runtimeFiles": []
+    },
     "ggml-cpu::@f396a578ed9d8d40c92e": {
       "artifactName": "ggml-cpu",
       "abi": "x86_64",

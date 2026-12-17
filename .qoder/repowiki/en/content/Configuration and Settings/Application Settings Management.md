@@ -6,6 +6,7 @@
 - [ReasoningLevel.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/ReasoningLevel.kt)
 - [SettingsScreen.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/settings/SettingsScreen.kt)
 - [AppGraph.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt)
+- [SpeechController.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/speech/SpeechController.kt)
 - [Platform.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/platform/Platform.kt)
 - [Platform.android.kt](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/Platform.android.kt)
 - [Platform.ios.kt](file://shared/src/iosMain/kotlin/com/bonsai/chat/platform/Platform.ios.kt)
@@ -25,12 +26,13 @@
 10. [Appendices](#appendices)
 
 ## Introduction
-This document explains the application settings management system in Bonsai Chat. It covers the AppSettings data model, persistence via kotlinx.serialization and platform-specific storage backends, reactive updates to the UI, the reasoning level system that controls thinking traces and battery optimization, and strategies for adding new fields, validation, defaults, and migration across app versions.
+This document explains the application settings management system in Bonsai Chat. It covers the AppSettings data model, persistence via kotlinx.serialization and platform-specific storage backends, reactive updates to the UI, the reasoning level system that controls thinking traces and battery optimization, speech-related preferences, and strategies for adding new fields, validation, defaults, and migration across app versions.
 
 ## Project Structure
 The settings subsystem spans shared Kotlin code with platform-specific storage roots:
 - Shared domain and persistence: AppSettings and SettingsStore
 - Reasoning levels: ReasoningLevel enum and chain-of-thought tags
+- Speech integration: SpeechController wired through AppGraph
 - UI wiring: SettingsScreen Composable
 - Dependency graph and runtime configuration: AppGraph
 - Platform primitives: storage root, device facts, memory pressure, battery info
@@ -43,6 +45,7 @@ B["SettingsStore<br/>JSON persistence"]
 C["ReasoningLevel<br/>enum + TurnParams"]
 D["SettingsScreen<br/>Compose UI"]
 E["AppGraph<br/>runtime config"]
+F["SpeechController<br/>TTS + STT orchestration"]
 end
 subgraph "Android"
 P1["Platform.android.kt<br/>modelRootDir(), batteryInfo()"]
@@ -54,52 +57,59 @@ D --> E
 E --> B
 B --> A
 E --> C
+E --> F
 B --> |"uses FileSystem"| P1
 B --> |"uses FileSystem"| P2
 ```
 
 **Diagram sources**
-- [AppSettings.kt:10-43](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L10-L43)
+- [AppSettings.kt:10-45](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L10-L45)
 - [ReasoningLevel.kt:35-82](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/ReasoningLevel.kt#L35-L82)
 - [SettingsScreen.kt:36-155](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/settings/SettingsScreen.kt#L36-L155)
-- [AppGraph.kt:32-149](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L32-L149)
+- [AppGraph.kt:32-210](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L32-L210)
+- [SpeechController.kt:29-147](file://shared/src/commonMain/kotlin/com/bonsai/chat/speech/SpeechController.kt#L29-L147)
 - [Platform.android.kt:52-111](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/Platform.android.kt#L52-L111)
 - [Platform.ios.kt:34-164](file://shared/src/iosMain/kotlin/com/bonsai/chat/platform/Platform.ios.kt#L34-L164)
 
 **Section sources**
-- [AppSettings.kt:1-44](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L1-L44)
+- [AppSettings.kt:1-69](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L1-L69)
 - [ReasoningLevel.kt:1-83](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/ReasoningLevel.kt#L1-L83)
 - [SettingsScreen.kt:1-156](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/settings/SettingsScreen.kt#L1-L156)
-- [AppGraph.kt:1-156](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L1-L156)
+- [AppGraph.kt:1-210](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L1-L210)
+- [SpeechController.kt:1-147](file://shared/src/commonMain/kotlin/com/bonsai/chat/speech/SpeechController.kt#L1-L147)
 - [Platform.kt:1-51](file://shared/src/commonMain/kotlin/com/bonsai/chat/platform/Platform.kt#L1-L51)
 - [Platform.android.kt:1-112](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/Platform.android.kt#L1-L112)
 - [Platform.ios.kt:1-165](file://shared/src/iosMain/kotlin/com/bonsai/chat/platform/Platform.ios.kt#L1-L165)
 
 ## Core Components
-- AppSettings: Serializable data class holding active model ID, reasoning level, web search toggle, large-model visibility, and first-launch flag. Provides derived properties for resolved model and reasoning level.
+- AppSettings: Serializable data class holding active model ID, reasoning level, web search toggle, large-model visibility, first-launch flag, forced oversized model acknowledgements, Hugging Face token, and auto-speak preference. Provides derived properties for resolved model, reasoning level, and trimmed token access.
 - SettingsStore: JSON-backed persistence using kotlinx.serialization and okio FileSystem. Loads defaults when missing or corrupted; writes atomically under a directory created on demand.
 - ReasoningLevel: Enumerated reasoning depth controlling whether chain-of-thought is enabled, token budgets, wall-clock caps, and sampling parameters via toTurnParams().
+- SpeechController: Orchestrates text-to-speech and speech-to-text engines, enforces barge-in rules, one-reply-at-a-time behavior, mic timeout safety, and mirrors the autoSpeakReplies setting.
 - SettingsScreen: Compose UI that binds user interactions to AppGraph.updateSettings and refreshes chat state.
-- AppGraph: Central runtime configuration hub that initializes stores, toggles search provider, exposes settings accessors, and coordinates model loading.
+- AppGraph: Central runtime configuration hub that initializes stores, toggles search provider, exposes settings accessors, coordinates model loading, and integrates speech controller lifecycle and auto-speak behavior.
 
 Key responsibilities:
 - Data modeling and serialization (AppSettings)
 - Persistence and error tolerance (SettingsStore)
 - Reasoning control and sampling parameters (ReasoningLevel)
+- Speech orchestration and reactive state (SpeechController)
 - Reactive UI binding and side effects (SettingsScreen, AppGraph)
 
 **Section sources**
-- [AppSettings.kt:10-43](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L10-L43)
+- [AppSettings.kt:10-45](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L10-L45)
 - [ReasoningLevel.kt:35-82](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/ReasoningLevel.kt#L35-L82)
+- [SpeechController.kt:29-147](file://shared/src/commonMain/kotlin/com/bonsai/chat/speech/SpeechController.kt#L29-L147)
 - [SettingsScreen.kt:36-155](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/settings/SettingsScreen.kt#L36-L155)
-- [AppGraph.kt:56-105](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L56-L105)
+- [AppGraph.kt:56-149](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L56-L149)
 
 ## Architecture Overview
 The settings architecture follows a layered approach:
 - UI layer (SettingsScreen) reads current settings and dispatches changes through AppGraph.
-- AppGraph persists changes via SettingsStore and updates runtime components like the search provider and chat view model.
+- AppGraph persists changes via SettingsStore and updates runtime components like the search provider, chat view model, and speech controller.
 - SettingsStore serializes AppSettings to a JSON file under a platform-specific root directory provided by Platform primitives.
 - ReasoningLevel drives engine turn parameters and stop tags used by the LLM engine.
+- SpeechController mirrors AppSettings.autoSpeakReplies and reacts immediately when the setting changes.
 
 ```mermaid
 sequenceDiagram
@@ -108,9 +118,14 @@ participant Graph as "AppGraph"
 participant Store as "SettingsStore"
 participant FS as "FileSystem"
 participant Engine as "LlmEngine"
+participant Speech as "SpeechController"
 UI->>Graph : updateSettings(AppSettings)
 Graph->>Store : save(settings)
 Store->>FS : write settings.json
+Graph->>Speech : autoSpeak = next.autoSpeakReplies
+alt next.autoSpeakReplies == false and speech is playing
+Graph->>Speech : stopSpeaking()
+end
 UI->>Graph : setSearchEnabled(true/false)
 Graph->>Graph : switch SearchProvider
 Graph->>UI : chat.refreshSettings()
@@ -119,9 +134,10 @@ Note over Graph,Engine : Engine uses ReasoningLevel.toTurnParams() per turn
 
 **Diagram sources**
 - [SettingsScreen.kt:36-155](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/settings/SettingsScreen.kt#L36-L155)
-- [AppGraph.kt:92-105](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L92-L105)
-- [AppSettings.kt:22-43](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L22-L43)
+- [AppGraph.kt:121-130](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L121-L130)
+- [AppSettings.kt:22-45](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L22-L45)
 - [ReasoningLevel.kt:55-76](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/ReasoningLevel.kt#L55-L76)
+- [SpeechController.kt:44-56](file://shared/src/commonMain/kotlin/com/bonsai/chat/speech/SpeechController.kt#L44-L56)
 
 ## Detailed Component Analysis
 
@@ -132,9 +148,13 @@ Note over Graph,Engine : Engine uses ReasoningLevel.toTurnParams() per turn
   - webSearchEnabled: Boolean default false
   - showLargeModels: Boolean default false
   - firstLaunchDone: Boolean default false
+  - forceAllowedModelIds: List<String> for models explicitly allowed despite RAM constraints
+  - hfToken: String for gated Hugging Face repositories
+  - autoSpeakReplies: Boolean default false to avoid surprising audio playback
 - Derived properties:
   - activeModel resolves to a typed model id with fallback
   - reasoning resolves to a ReasoningLevel with fallback
+  - hfAuthToken trims whitespace and returns null when blank
 - Persistence:
   - Uses kotlinx.serialization Json with ignoreUnknownKeys for forward compatibility
   - Pretty-printed JSON for readability
@@ -149,8 +169,13 @@ class AppSettings {
 +Boolean webSearchEnabled
 +Boolean showLargeModels
 +Boolean firstLaunchDone
++String[] forceAllowedModelIds
++String hfToken
++Boolean autoSpeakReplies
 +BonsaiModelId activeModel()
 +ReasoningLevel reasoning()
++Boolean allowsOversized(id)
++String? hfAuthToken()
 }
 class SettingsStore {
 -Json json
@@ -168,11 +193,11 @@ SettingsStore --> AppSettings : "serializes/deserializes"
 ```
 
 **Diagram sources**
-- [AppSettings.kt:10-43](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L10-L43)
+- [AppSettings.kt:10-45](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L10-L45)
 - [ReasoningLevel.kt:35-82](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/ReasoningLevel.kt#L35-L82)
 
 **Section sources**
-- [AppSettings.kt:10-43](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L10-L43)
+- [AppSettings.kt:10-45](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L10-L45)
 
 ### Reasoning Level System
 - Levels: QUICK, STANDARD, EXTENDED, DEEP
@@ -205,9 +230,10 @@ Tags --> End(["Generate turn"])
 ### Runtime Configuration and Reactive Updates
 - AppGraph provides:
   - settings(): loads current AppSettings
-  - updateSettings(next): persists new settings
+  - updateSettings(next): persists new settings, syncs downloader auth token, and applies speech autoSpeak behavior
   - setSearchEnabled(enabled): switches search provider and persists toggle
   - ensureModelLoaded(): lazily loads model based on active model
+  - releaseSpeech(): releases OS speech resources when the app leaves the foreground
 - SettingsScreen:
   - Reads settings into local state
   - Calls AppGraph.updateSettings on change
@@ -220,10 +246,14 @@ participant User as "User"
 participant Screen as "SettingsScreen"
 participant Graph as "AppGraph"
 participant Store as "SettingsStore"
-User->>Screen : Toggle "Internet search"
-Screen->>Graph : setSearchEnabled(true)
-Graph->>Graph : switch SearchProvider
-Graph->>Store : save(settings.copy(webSearchEnabled=true))
+participant Speech as "SpeechController"
+User->>Screen : Toggle "Auto speak replies"
+Screen->>Graph : updateSettings(settings.copy(autoSpeakReplies=true))
+Graph->>Store : save(settings)
+Graph->>Speech : autoSpeak = true
+alt previous value was false and speech is playing
+Graph->>Speech : stopSpeaking()
+end
 Screen->>Graph : updateSettings(settings)
 Graph-->>Screen : persisted
 Screen->>Graph : chat.refreshSettings()
@@ -231,10 +261,10 @@ Screen->>Graph : chat.refreshSettings()
 
 **Diagram sources**
 - [SettingsScreen.kt:36-155](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/settings/SettingsScreen.kt#L36-L155)
-- [AppGraph.kt:92-105](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L92-L105)
+- [AppGraph.kt:121-130](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L121-L130)
 
 **Section sources**
-- [AppGraph.kt:56-149](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L56-L149)
+- [AppGraph.kt:56-210](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L56-L210)
 - [SettingsScreen.kt:36-155](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/settings/SettingsScreen.kt#L36-L155)
 
 ### Platform-Specific Storage Backends
@@ -275,6 +305,30 @@ Store --> I1
 - [Platform.android.kt:52-111](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/Platform.android.kt#L52-L111)
 - [Platform.ios.kt:34-164](file://shared/src/iosMain/kotlin/com/bonsai/chat/platform/Platform.ios.kt#L34-L164)
 
+### Speech Preferences Integration
+- AppSettings.autoSpeakReplies controls whether finished assistant replies are read aloud automatically.
+- AppGraph.updateSettings synchronizes SpeechController.autoSpeak and stops ongoing speech when autoSpeak is disabled mid-playback.
+- SpeechController exposes isSpeaking and notice StateFlow values consumed by the UI, and enforces safe listening timeouts and barge-in behavior.
+
+```mermaid
+flowchart TD
+Save["updateSettings(AppSettings)"] --> Persist["Persist settings.json"]
+Save --> Sync["Sync downloader.authToken"]
+Save --> AutoSpeak{"autoSpeakReplies == false<br/>and speech is speaking?"}
+AutoSpeak --> |Yes| Stop["speech.stopSpeaking()"]
+AutoSpeak --> |No| Skip["No action"]
+Save --> Apply["speech.autoSpeak = next.autoSpeakReplies"]
+```
+
+**Diagram sources**
+- [AppGraph.kt:121-130](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L121-L130)
+- [SpeechController.kt:44-56](file://shared/src/commonMain/kotlin/com/bonsai/chat/speech/SpeechController.kt#L44-L56)
+
+**Section sources**
+- [AppSettings.kt:31-36](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L31-L36)
+- [AppGraph.kt:121-130](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L121-L130)
+- [SpeechController.kt:29-147](file://shared/src/commonMain/kotlin/com/bonsai/chat/speech/SpeechController.kt#L29-L147)
+
 ### Adding New Settings Fields
 Recommended steps:
 - Add a field to AppSettings with a sensible default value.
@@ -305,7 +359,7 @@ Patterns:
 - Ensure backward compatibility by ignoring unknown keys during deserialization.
 
 **Section sources**
-- [AppSettings.kt:10-43](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L10-L43)
+- [AppSettings.kt:10-45](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L10-L45)
 - [SettingsScreen.kt:36-155](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/settings/SettingsScreen.kt#L36-L155)
 
 ### Handling Default Values
@@ -315,7 +369,7 @@ Patterns:
 
 Best practices:
 - Choose defaults that keep the app functional out of the box.
-- Avoid expensive features (e.g., web search) by default.
+- Avoid expensive features (e.g., web search, auto-speak) by default.
 - Document defaults in UI tooltips or help text.
 
 **Section sources**
@@ -357,7 +411,7 @@ Example strategy outline:
 ## Dependency Analysis
 Settings-related dependencies:
 - SettingsScreen depends on AppGraph for persistence and runtime updates.
-- AppGraph composes SettingsStore, DownloadRepository, ChatRepository, and LlmEngine.
+- AppGraph composes SettingsStore, DownloadRepository, ChatRepository, LlmEngine, and SpeechController.
 - SettingsStore depends on FileSystem and kotlinx.serialization.
 - Platform primitives supply storage roots and device facts.
 
@@ -368,6 +422,7 @@ AG --> ST["SettingsStore"]
 AG --> DR["DownloadRepository"]
 AG --> CR["ChatRepository"]
 AG --> LE["LlmEngine"]
+AG --> SC["SpeechController"]
 ST --> FS["okio.FileSystem"]
 ST --> KS["kotlinx.serialization.Json"]
 AG --> PL["Platform.*"]
@@ -375,13 +430,13 @@ AG --> PL["Platform.*"]
 
 **Diagram sources**
 - [SettingsScreen.kt:36-155](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/settings/SettingsScreen.kt#L36-L155)
-- [AppGraph.kt:32-149](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L32-L149)
-- [AppSettings.kt:22-43](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L22-L43)
+- [AppGraph.kt:32-210](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L32-L210)
+- [AppSettings.kt:22-45](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L22-L45)
 - [Platform.kt:14-51](file://shared/src/commonMain/kotlin/com/bonsai/chat/platform/Platform.kt#L14-L51)
 
 **Section sources**
-- [AppGraph.kt:32-149](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L32-L149)
-- [AppSettings.kt:22-43](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L22-L43)
+- [AppGraph.kt:32-210](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L32-L210)
+- [AppSettings.kt:22-45](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L22-L45)
 
 ## Performance Considerations
 - Serialization overhead is minimal due to small settings payload.
@@ -389,6 +444,7 @@ AG --> PL["Platform.*"]
 - Reasoning levels balance quality vs. latency via token budgets and wall-clock caps.
 - Web search provider is lazily instantiated to avoid idle HTTP costs.
 - Memory pressure handlers unload the model to free resources promptly.
+- SpeechController enforces a hard listen timeout to prevent hot microphones from draining battery.
 
 [No sources needed since this section provides general guidance]
 
@@ -403,18 +459,20 @@ Common issues and resolutions:
   - Ensure ReasoningLevel.of() resolves correctly; unexpected strings fall back to STANDARD.
 - Web search toggle ineffective:
   - Confirm setSearchEnabled updates both provider and persisted settings.
+- Auto-speak not taking effect:
+  - Ensure updateSettings sets SpeechController.autoSpeak and stops ongoing speech when disabling mid-playback.
 
 Validation tips:
 - Inspect settings.json content for expected keys.
 - Use tests similar to round-trip checks to validate persistence.
 
 **Section sources**
-- [AppSettings.kt:22-43](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L22-L43)
+- [AppSettings.kt:22-45](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L22-L45)
 - [ReasoningLevel.kt:78-82](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/ReasoningLevel.kt#L78-L82)
-- [AppGraph.kt:92-105](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L92-L105)
+- [AppGraph.kt:121-130](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L121-L130)
 
 ## Conclusion
-The settings management system in Bonsai Chat combines a simple, robust data model with resilient persistence and reactive UI updates. The reasoning level system provides fine-grained control over thinking traces and performance characteristics. By following the recommended patterns for adding fields, validating inputs, handling defaults, and planning migrations, teams can evolve the settings schema safely while preserving user preferences.
+The settings management system in Bonsai Chat combines a simple, robust data model with resilient persistence and reactive UI updates. The reasoning level system provides fine-grained control over thinking traces and performance characteristics. Speech preferences are integrated through SpeechController and synchronized by AppGraph so that enabling or disabling auto-speak has immediate, predictable behavior. By following the recommended patterns for adding fields, validating inputs, handling defaults, and planning migrations, teams can evolve the settings schema safely while preserving user preferences.
 
 [No sources needed since this section summarizes without analyzing specific files]
 
@@ -430,7 +488,7 @@ Steps:
 **Section sources**
 - [AppSettings.kt:10-20](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L10-L20)
 - [SettingsScreen.kt:36-155](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/settings/SettingsScreen.kt#L36-L155)
-- [AppGraph.kt:92-105](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L92-L105)
+- [AppGraph.kt:121-130](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L121-L130)
 
 ### Example: Validating a Numeric Range
 Approach:

@@ -2,27 +2,64 @@ C/C++ Structured Log<
 :
 8/Users/abdelrhmanabdelsalam/ai-app/native/CMakeLists.txtC
 A
-?com.android.build.gradle.internal.cxx.io.EncodedFileFingerPrint	—®ÒÑ§4¸ ìÂ·Ñ§4e
-c
-a/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/additional_project_files.txt	—®ÒÑ§4Ã å­ÒÑ§4b
-`
-^/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/android_gradle_build.json	—®ÒÑ§4µ, ç­ÒÑ§4g
-e
-c/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/android_gradle_build_mini.json	—®ÒÑ§4Â' ”®ÒÑ§4T
-R
-P/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/build.ninja	—®ÒÑ§4žã Â­ÒÑ§4X
+?com.android.build.gradle.internal.cxx.io.EncodedFileFingerPrint	àí™«¨4© ðôßª¨4F
+D
+B/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/CMakeLists.txt	àí™«¨4˜W Ñÿ«Ð§4N
+L
+J/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/build-info.cmake	àí™«¨4§
+ Øÿ«Ð§4J
+H
+F/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/common.cmake	àí™«¨4© Øÿ«Ð§4K
+I
+G/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/license.cmake	àí™«¨4Ÿ Ùÿ«Ð§4S
+Q
+O/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/llama-config.cmake.in	àí™«¨4þ Ùÿ«Ð§4K
+I
+G/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/win-app.cmake	àí™«¨4ì Ùÿ«Ð§4K
+I
+G/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/CMakeLists.txt	àí™«¨4	±° ˜¬Ð§4O
+M
+K/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/cmake/common.cmake	àí™«¨4
+¹- ˜¬Ð§4W
+U
+S/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/cmake/ggml-config.cmake.in	àí™«¨4þB ˜¬Ð§4O
+M
+K/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/CMakeLists.txt	àí™«¨4ú× ›¬Ð§4X
 V
-T/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/build.ninja.txt	—®ÒÑ§4]
-[
-Y/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/build_file_index.txt	—®ÒÑ§4  ”®ÒÑ§4^
-\
-Z/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/compile_commands.json	—®ÒÑ§4	÷• Á­ÒÑ§4b
+T/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/CMakeLists.txt	àí™«¨4ƒ ¡¬Ð§4J
+H
+F/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/CMakeLists.txt	àí™«¨4Œ ë†¬Ð§4M
+K
+I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/CMakeLists.txt	àí™«¨4‹ Í‰¬Ð§4R
+P
+N/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/hash/CMakeLists.txt	àí™«¨4ò Ð‰¬Ð§4W
+U
+S/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/miniaudio/CMakeLists.txt	àí™«¨4õ Ó‰¬Ð§4V
+T
+R/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/nlohmann/CMakeLists.txt	àí™«¨4í Þ‰¬Ð§4V
+T
+R/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/sheredom/CMakeLists.txt	àí™«¨4ñ ã‰¬Ð§4S
+Q
+O/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/wuffs/CMakeLists.txt	àí™«¨4Ð ä‰¬Ð§4e
+c
+a/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/additional_project_files.txt	àí™«¨4Ã Ìí™«¨4b
 `
-^/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/compile_commands.json.bin	—®ÒÑ§4
-ØŽ Á­ÒÑ§4h
+^/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/android_gradle_build.json	àí™«¨4ä. Íí™«¨4g
+e
+c/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/android_gradle_build_mini.json	àí™«¨4Ñ) Þí™«¨4T
+R
+P/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/build.ninja	àí™«¨4¦š °í™«¨4X
+V
+T/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/build.ninja.txt	àí™«¨4]
+[
+Y/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/build_file_index.txt	àí™«¨4  ”®ÒÑ§4^
+\
+Z/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/compile_commands.json	àí™«¨4Úœ ¯í™«¨4b
+`
+^/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/compile_commands.json.bin	àí™«¨4‘‘ ¯í™«¨4h
 f
-d/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/metadata_generation_command.txt	—®ÒÑ§4Ï ”®ÒÑ§4[
+d/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/metadata_generation_command.txt	àí™«¨4Ï ”®ÒÑ§4[
 Y
-W/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/prefab_config.json	˜®ÒÑ§4( ”®ÒÑ§4`
+W/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/prefab_config.json	àí™«¨4( ”®ÒÑ§4`
 ^
-\/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/symbol_folder_index.txt	˜®ÒÑ§4[ ”®ÒÑ§4
+\/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/x86_64/symbol_folder_index.txt	àí™«¨4[ ”®ÒÑ§4

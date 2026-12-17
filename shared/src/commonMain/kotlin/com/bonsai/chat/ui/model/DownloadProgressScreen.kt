@@ -66,6 +66,7 @@ import com.bonsai.chat.ui.theme.RetryIcon
 import com.bonsai.chat.ui.theme.Shapes
 import com.bonsai.chat.ui.theme.Spacing
 import com.bonsai.chat.ui.theme.WarningIcon
+import com.bonsai.chat.ui.theme.tabular
 
 /**
  * Dedicated download surface (requirement #1).
@@ -147,7 +148,10 @@ fun DownloadProgressScreen(onBack: () -> Unit) {
                         // instead of a bare word the instant the probe returns.
                         percent != null -> Text(
                             "$percent%",
-                            style = MaterialTheme.typography.displaySmall,
+                            // tabular-nums: the dial is the one number that changes
+                            // every frame, and it is centred — proportional digits
+                            // would make it breathe sideways as it counts.
+                            style = MaterialTheme.typography.displaySmall.tabular(),
                             fontWeight = FontWeight.Bold,
                         )
 
@@ -202,7 +206,7 @@ fun DownloadProgressScreen(onBack: () -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         "${quantOf(model.stockFile)} · ${humanBytes(model.stockFile.sizeBytes)}",
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.titleSmall.tabular(),
                     )
                     Text(
                         model.stockFile.fileName,
@@ -377,7 +381,7 @@ private fun RowScope.StatColumn(label: String, value: String) {
         )
         Text(
             value,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleSmall.tabular(),
             fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp,
             maxLines = 1,

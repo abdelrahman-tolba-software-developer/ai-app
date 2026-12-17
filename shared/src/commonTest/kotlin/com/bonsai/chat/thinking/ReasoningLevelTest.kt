@@ -53,8 +53,20 @@ class ReasoningLevelTest {
             ReasoningLevel.STANDARD.thinkingBudgetTokens + ReasoningLevel.STANDARD.answerBudgetTokens,
             p.maxTokens,
         )
-        assertTrue(CotTags.THINK_CLOSE in p.stopTags)
+        // the think close separates thinking from the answer; stopping on it
+        // would end every turn before the answer is written
+        assertTrue(CotTags.THINK_CLOSE !in p.stopTags)
+        assertTrue(CotTags.IM_END in p.stopTags)
         assertTrue(CotTags.TURN_END in p.stopTags)
+    }
+
+    @Test
+    fun assistantPrefixOpensOrSkipsThinking() {
+        val thinking = ReasoningLevel.STANDARD.toTurnParams().assistantPrefix
+        assertEquals(CotTags.THINK_OPEN + "\n", thinking)
+        val quick = ReasoningLevel.QUICK.toTurnParams().assistantPrefix
+        assertTrue(quick.startsWith(CotTags.THINK_OPEN))
+        assertTrue(quick.trimEnd().endsWith(CotTags.THINK_CLOSE))
     }
 
     @Test
@@ -65,7 +77,7 @@ class ReasoningLevelTest {
 
     @Test
     fun cotTagsAreDistinctAngleBracketDelimiters() {
-        val tags = listOf(CotTags.THINK_OPEN, CotTags.THINK_CLOSE, CotTags.TURN_END, CotTags.EOT_ID)
+        val tags = listOf(CotTags.THINK_OPEN, CotTags.THINK_CLOSE, CotTags.IM_END, CotTags.TURN_END, CotTags.EOT_ID)
         assertEquals(tags.size, tags.distinct().size)
         for (t in tags) {
             assertTrue(t.startsWith("<") && t.endsWith(">"), "malformed tag: $t")

@@ -41,6 +41,11 @@ class SpeechController(
     /** One-shot message for the UI to show as a toast/snackbar. */
     val notice: StateFlow<String?> = _notice.asStateFlow()
 
+    private val _caption = MutableStateFlow<String?>(null)
+
+    /** The chunk being read right now, for live captions; null when silent. */
+    val caption: StateFlow<String?> = _caption.asStateFlow()
+
     /** Mirrors `AppSettings.autoSpeakReplies`; set by AppGraph on every save. */
     var autoSpeak: Boolean = false
 
@@ -58,37 +63,69 @@ class SpeechController(
     /** Is [text] the thing currently being read? Drives the bubble's stop icon. */
     fun isSpeakingThis(text: String): Boolean = isSpeaking.value && speaking == text
 
-    fun speakNow(raw: String) {
+    /**
+     * Read [raw] aloud, preempting anything already playing. [onFinished] gets
+     * `true` only when every chunk played out; a barge-in, [stopSpeaking] or a
+     * missing voice reports `false`, so a hands-free loop knows whether to
+     * reopen the mic or wait for the user.
+     */
+    fun speakNow(raw: String, onFinished: ((completed: Boolean) -> Unit)? = null) {
         val chunks = speechChunks(raw)
         if (chunks.isEmpty()) {
             // code-only or markdown-only reply: say nothing rather than silence
             _notice.value = "Nothing to read aloud in that reply."
+            onFinished?.invoke(false)
             return
         }
         stopListening()
         cancelSpeech()
         speaking = raw
         speakJob = scope.launch {
+            var completed = false
             try {
-                chunks.forEach { tts.speak(it) }
+                chunks.forEach {
+                    _caption.value = it
+                    tts.speak(it)
+                }
+                completed = true
             } catch (e: SpeechUnavailableException) {
                 _notice.value = e.message ?: "This device has no English voice installed."
             } finally {
-                speaking = null
+                // Only clear state this job still owns: a preempting speakNow
+                // has already installed its own text and caption.
+                if (speakJob === coroutineContext[Job]) {
+                    speaking = null
+                    _caption.value = null
+                }
+                onFinished?.invoke(completed)
             }
         }
     }
 
     fun stopSpeaking() = cancelSpeech()
 
+    /** Surface [message] through the same channel as the controller's own notices. */
+    fun postNotice(message: String) {
+        _notice.value = message
+    }
+
     /**
      * Open the mic. [onPartial] replaces the live draft, [onResult] receives the
-     * accepted transcript (only when there was one).
+     * accepted transcript (only when there was one). [onEnd] fires once when the
+     * session closes for any reason — result, silence, failure, timeout or a
+     * [stopListening] — after [onResult] when there was one.
      */
-    fun startListening(onPartial: (String) -> Unit, onResult: (String) -> Unit) {
-        if (isListening.value) return
+    fun startListening(
+        onPartial: (String) -> Unit,
+        onResult: (String) -> Unit,
+        onEnd: () -> Unit = {},
+    ) {
+        // `isListening` only flips true once the platform audio engine has
+        // started, so a second call in that window would open a competing mic
+        // session. The job itself is the synchronous guard.
+        if (isListening.value || listenJob?.isActive == true) return
         cancelSpeech()
-        listenJob = scope.launch {
+        val job = scope.launch {
             launch {
                 delay(listenTimeoutMs)
                 _notice.value = "That took too long — the mic is off."
@@ -115,6 +152,9 @@ class SpeechController(
                 }
             }
         }
+        listenJob = job
+        // Fires on every exit path, cancellation included, exactly once.
+        job.invokeOnCompletion { onEnd() }
     }
 
     fun stopListening() {
@@ -141,6 +181,7 @@ class SpeechController(
         speakJob?.cancel()
         speakJob = null
         speaking = null
+        _caption.value = null
         tts.stop()
     }
 }

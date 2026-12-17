@@ -22,7 +22,28 @@ data class StoredMessage(
     val timestampMs: Long = 0,
     /** Non-null when the turn failed; UI shows it inline. */
     val error: String? = null,
+    /** Work done around the answer (model load, web search), shown as chips. */
+    val steps: List<ToolStep> = emptyList(),
 )
+
+@Serializable
+enum class ToolStepStatus { RUNNING, DONE, FAILED }
+
+/**
+ * One visible unit of agent work in a turn. [label] is the chip text
+ * ("Searched the web"); [detail] is what the expanded row shows — the
+ * concrete sources or timing, so the user can verify what actually ran.
+ */
+@Serializable
+data class ToolStep(
+    val id: String,
+    val label: String,
+    val detail: String = "",
+    val status: ToolStepStatus = ToolStepStatus.DONE,
+)
+
+/** Chip summary for a collapsed step strip: "Loaded model · Searched the web". */
+fun List<ToolStep>.summaryLabel(): String = joinToString(" · ") { it.label }
 
 @Serializable
 data class Conversation(
@@ -38,6 +59,8 @@ data class ChatUiState(
     val streamingThinking: String = "",
     val streamingAnswer: String = "",
     val isThinkingCollapsed: Boolean = false,
+    /** Steps of the turn in flight; persisted onto the message when it ends. */
+    val streamingSteps: List<ToolStep> = emptyList(),
     val isGenerating: Boolean = false,
     val searchNotice: String? = null,
     val error: String? = null,

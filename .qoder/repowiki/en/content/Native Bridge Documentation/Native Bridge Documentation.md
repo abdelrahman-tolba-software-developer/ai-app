@@ -71,15 +71,15 @@ CPP --> LLAMA
 **Diagram sources**
 - [LlamaNative.kt:1-52](file://shared/src/commonMain/kotlin/com/bonsai/chat/bridge/LlamaNative.kt#L1-L52)
 - [LlamaNative.android.kt:1-82](file://shared/src/androidMain/kotlin/com/bonsai/chat/bridge/LlamaNative.android.kt#L1-L82)
-- [LlamaNative.ios.kt:1-119](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L119)
+- [LlamaNative.ios.kt:1-126](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L126)
 - [bonsai_bridge.h:1-63](file://native/bridge/bonsai_bridge.h#L1-L63)
-- [bonsai_bridge.cpp:1-362](file://native/bridge/bonsai_bridge.cpp#L1-L362)
+- [bonsai_bridge.cpp:1-406](file://native/bridge/bonsai_bridge.cpp#L1-L406)
 - [llama_jni.cpp:1-191](file://native/jni/llama_jni.cpp#L1-L191)
 - [bonsai.def:1-7](file://shared/src/nativeInterop/cinterop/bonsai.def#L1-L7)
 
 **Section sources**
 - [CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
-- [build.gradle.kts:1-93](file://shared/build.gradle.kts#L1-L93)
+- [build.gradle.kts:1-107](file://shared/build.gradle.kts#L1-L107)
 
 ## Core Components
 - Stable C ABI:
@@ -88,27 +88,27 @@ CPP --> LLAMA
 - Session and state:
   - `Session` holds `llama_model`, `llama_context`, vocabulary, cancel flag, mutex, and exact KV prefix tokens for reuse.
 - Generation pipeline:
-  - Tokenization, prompt prefill, KV prefix reuse, sampler chain construction, decoding loop, UTF-8 batch emission, stop-tag detection, and graceful flush on cancel or completion.
+  - Tokenization with proper sizing convention handling, prompt prefill, KV prefix reuse, sampler chain construction, decoding loop, UTF-8 batch emission, stop-tag detection, and graceful flush on cancel or completion.
 - Platform bindings:
   - Android JNI registers methods eagerly and bridges Java arrays, strings, and callback objects to C.
   - iOS cinterop maps Kotlin types to C structs and uses `memScoped` and native heap boxing for callbacks.
 
 Key responsibilities:
 - Load GGUF models with context ladder fallback.
-- Render chat templates using embedded template or ChatML-style fallback.
-- Synchronous generation with streaming batches.
+- Render chat templates using embedded template with buffer sizing retry logic or ChatML-style fallback.
+- Synchronous generation with streaming batches and heap allocation fallback for long tokens.
 - Thread-local error messages.
 - Deterministic memory ownership across boundaries.
 
 **Section sources**
 - [bonsai_bridge.h:14-63](file://native/bridge/bonsai_bridge.h#L14-L63)
 - [bonsai_bridge.cpp:37-57](file://native/bridge/bonsai_bridge.cpp#L37-L57)
-- [bonsai_bridge.cpp:133-176](file://native/bridge/bonsai_bridge.cpp#L133-L176)
-- [bonsai_bridge.cpp:178-208](file://native/bridge/bonsai_bridge.cpp#L178-L208)
-- [bonsai_bridge.cpp:210-359](file://native/bridge/bonsai_bridge.cpp#L210-L359)
+- [bonsai_bridge.cpp:82-130](file://native/bridge/bonsai_bridge.cpp#L82-L130)
+- [bonsai_bridge.cpp:191-207](file://native/bridge/bonsai_bridge.cpp#L191-L207)
+- [bonsai_bridge.cpp:223-403](file://native/bridge/bonsai_bridge.cpp#L223-L403)
 - [llama_jni.cpp:15-50](file://native/jni/llama_jni.cpp#L15-L50)
 - [llama_jni.cpp:52-149](file://native/jni/llama_jni.cpp#L52-L149)
-- [LlamaNative.ios.kt:30-119](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L30-L119)
+- [LlamaNative.ios.kt:30-126](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L30-L126)
 
 ## Architecture Overview
 The architecture separates concerns across four layers:
@@ -149,9 +149,9 @@ end
 **Diagram sources**
 - [LlamaNative.kt:35-51](file://shared/src/commonMain/kotlin/com/bonsai/chat/bridge/LlamaNative.kt#L35-L51)
 - [LlamaNative.android.kt:23-26](file://shared/src/androidMain/kotlin/com/bonsai/chat/bridge/LlamaNative.android.kt#L23-L26)
-- [LlamaNative.ios.kt:34-37](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L34-L37)
+- [LlamaNative.ios.kt:53-54](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L53-L54)
 - [llama_jni.cpp:52-60](file://native/jni/llama_jni.cpp#L52-L60)
-- [bonsai_bridge.cpp:133-170](file://native/bridge/bonsai_bridge.cpp#L133-L170)
+- [bonsai_bridge.cpp:146-183](file://native/bridge/bonsai_bridge.cpp#L146-L183)
 
 ## Detailed Component Analysis
 
@@ -163,9 +163,9 @@ The ABI defines:
   - `bonsai_load`: returns session handle > 0 or 0 on failure; implements context ladder fallback.
   - `bonsai_unload`: deletes session and frees resources.
 - Template:
-  - `bonsai_apply_template`: renders roles and contents; returns malloc’ed string freed via `bonsai_free_string`.
+  - `bonsai_apply_template`: renders roles and contents with enhanced buffer sizing retry logic; returns malloc'ed string freed via `bonsai_free_string`.
 - Generation:
-  - `bonsai_generate`: synchronous decode with KV reuse, sampler chain, stop-tag detection, and UTF-8 batch flushing.
+  - `bonsai_generate`: synchronous decode with KV reuse, sampler chain, stop-tag detection, UTF-8 batch flushing, and heap allocation fallback for long tokens.
   - `bonsai_cancel`: sets atomic cancel flag checked during decode loops.
 - Diagnostics:
   - `bonsai_last_error`: returns thread-local last error message.
@@ -194,12 +194,14 @@ Error handling:
 Upgrade path:
 - Stock llama.cpp and PrismML fork share the same public C API; switching requires submodule pin change and rebuild only.
 
+**Updated** Enhanced error handling for tokenization sizing conventions and improved buffer management for template rendering.
+
 **Section sources**
 - [bonsai_bridge.h:14-63](file://native/bridge/bonsai_bridge.h#L14-L63)
 - [bonsai_bridge.cpp:31-35](file://native/bridge/bonsai_bridge.cpp#L31-L35)
-- [bonsai_bridge.cpp:133-176](file://native/bridge/bonsai_bridge.cpp#L133-L176)
-- [bonsai_bridge.cpp:178-208](file://native/bridge/bonsai_bridge.cpp#L178-L208)
-- [bonsai_bridge.cpp:210-359](file://native/bridge/bonsai_bridge.cpp#L210-L359)
+- [bonsai_bridge.cpp:82-130](file://native/bridge/bonsai_bridge.cpp#L82-L130)
+- [bonsai_bridge.cpp:191-207](file://native/bridge/bonsai_bridge.cpp#L191-L207)
+- [bonsai_bridge.cpp:223-403](file://native/bridge/bonsai_bridge.cpp#L223-L403)
 - [PIN.md:1-11](file://native/PIN.md#L1-L11)
 
 ### Session and Resource Management
@@ -212,7 +214,7 @@ Upgrade path:
 ```mermaid
 flowchart TD
 Start(["bonsai_generate Entry"]) --> Validate["Validate handle, params, callback"]
-Validate --> Tokenize["Tokenize full prompt (size pass, fill pass)"]
+Validate --> Tokenize["Tokenize full prompt with sizing convention handling"]
 Tokenize --> CheckCtx{"Prompt fits ctx?"}
 CheckCtx --> |No| ErrorCtx["Set error: prompt too long"]
 CheckCtx --> |Yes| Reuse["Compare kv_tokens with tokens"]
@@ -225,7 +227,7 @@ Prefill --> Sampler["Build sampler chain"]
 Sampler --> Loop{"Generate loop"}
 Loop --> Sample["Sample next token"]
 Sample --> Decode["llama_decode(batch=1)"]
-Decode --> Append["Append token piece to pending/response"]
+Decode --> Append["Append token piece with heap fallback"]
 Append --> StopCheck{"Stop tag found or EOG?"}
 StopCheck --> |Yes| Flush["Flush pending bytes"]
 StopCheck --> |No| BatchCheck{"Batch threshold or time due?"}
@@ -237,14 +239,53 @@ ErrorCtx --> Return
 ```
 
 **Diagram sources**
-- [bonsai_bridge.cpp:210-359](file://native/bridge/bonsai_bridge.cpp#L210-L359)
+- [bonsai_bridge.cpp:223-403](file://native/bridge/bonsai_bridge.cpp#L223-L403)
 
 **Section sources**
 - [bonsai_bridge.cpp:37-57](file://native/bridge/bonsai_bridge.cpp#L37-L57)
 - [bonsai_bridge.cpp:159-170](file://native/bridge/bonsai_bridge.cpp#L159-L170)
-- [bonsai_bridge.cpp:247-271](file://native/bridge/bonsai_bridge.cpp#L247-L271)
-- [bonsai_bridge.cpp:273-292](file://native/bridge/bonsai_bridge.cpp#L273-L292)
-- [bonsai_bridge.cpp:294-359](file://native/bridge/bonsai_bridge.cpp#L294-L359)
+- [bonsai_bridge.cpp:273-297](file://native/bridge/bonsai_bridge.cpp#L273-L297)
+- [bonsai_bridge.cpp:299-318](file://native/bridge/bonsai_bridge.cpp#L299-L318)
+- [bonsai_bridge.cpp:320-403](file://native/bridge/bonsai_bridge.cpp#L320-L403)
+
+### Template Rendering with Buffer Sizing Improvements
+The template rendering function now includes robust buffer sizing logic to handle llama.cpp's specific behavior where `llama_chat_apply_template` returns the full rendered length even when the buffer was too small. The implementation:
+
+- Uses initial buffer size of `2 * total_chars + 512` to accommodate most cases
+- Implements retry logic with up to 2 attempts to resize buffers when needed
+- Handles negative return values indicating unsupported built-in templates
+- Falls back to manual ChatML-style rendering when built-in templates fail
+
+This fix prevents truncated prompts that were missing trailing generation markers, which previously caused silent failures in model processing.
+
+**Section sources**
+- [bonsai_bridge.cpp:82-130](file://native/bridge/bonsai_bridge.cpp#L82-L130)
+
+### Tokenization with Enhanced Error Handling
+The tokenization process now properly handles llama.cpp's sizing convention where negative values indicate required capacity rather than errors:
+
+- Distinguishes between `std::numeric_limits<int32_t>::min()` (actual error) and negative capacity values
+- Provides specific error messages for different failure modes: "prompt too large to tokenize", "tokenization produced no tokens", "tokenization failed"
+- Properly converts negative capacity values to positive sizes for buffer allocation
+- Validates that tokenization produces at least one token
+
+These improvements prevent false error reports and provide more accurate diagnostics for users.
+
+**Section sources**
+- [bonsai_bridge.cpp:236-266](file://native/bridge/bonsai_bridge.cpp#L236-L266)
+
+### Heap Allocation Fallback for Long Tokens
+The token-to-text conversion now includes heap allocation fallback for handling long special tokens:
+
+- Uses stack buffer of 256 bytes for common cases
+- Automatically falls back to heap allocation when stack buffer is insufficient
+- Properly handles negative return values indicating required buffer size
+- Prevents silent dropping of multi-byte/long special tokens from responses
+
+This ensures complete text output even for tokens that exceed typical stack buffer sizes.
+
+**Section sources**
+- [bonsai_bridge.cpp:359-386](file://native/bridge/bonsai_bridge.cpp#L359-L386)
 
 ### Android JNI Wrapper
 Responsibilities:
@@ -319,10 +360,10 @@ LlamaNative_ios --> BatchBoxHolder : "boxes Kotlin callback"
 ```
 
 **Diagram sources**
-- [LlamaNative.ios.kt:30-119](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L30-L119)
+- [LlamaNative.ios.kt:30-126](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L30-L126)
 
 **Section sources**
-- [LlamaNative.ios.kt:1-119](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L119)
+- [LlamaNative.ios.kt:1-126](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L126)
 - [bonsai.def:1-7](file://shared/src/nativeInterop/cinterop/bonsai.def#L1-L7)
 
 ### Kotlin Abstraction Layer
@@ -338,7 +379,7 @@ Thread model:
 **Section sources**
 - [LlamaNative.kt:1-52](file://shared/src/commonMain/kotlin/com/bonsai/chat/bridge/LlamaNative.kt#L1-L52)
 - [LlamaNative.android.kt:1-82](file://shared/src/androidMain/kotlin/com/bonsai/chat/bridge/LlamaNative.android.kt#L1-L82)
-- [LlamaNative.ios.kt:1-119](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L119)
+- [LlamaNative.ios.kt:1-126](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L126)
 
 ## Dependency Analysis
 Build configuration ties together the components:
@@ -360,12 +401,12 @@ CInterOp --> Bridge
 
 **Diagram sources**
 - [CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
-- [build.gradle.kts:1-93](file://shared/build.gradle.kts#L1-L93)
+- [build.gradle.kts:1-107](file://shared/build.gradle.kts#L1-L107)
 - [bonsai.def:1-7](file://shared/src/nativeInterop/cinterop/bonsai.def#L1-L7)
 
 **Section sources**
 - [CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
-- [build.gradle.kts:1-93](file://shared/build.gradle.kts#L1-L93)
+- [build.gradle.kts:1-107](file://shared/build.gradle.kts#L1-L107)
 
 ## Performance Considerations
 - Context ladder fallback reduces OOM risk by trying smaller contexts automatically.
@@ -374,8 +415,7 @@ CInterOp --> Bridge
 - Batching strategy emits UTF-8 batches every ~8 tokens or ~25 ms, whichever comes first, balancing latency and throughput.
 - KV prefix reuse avoids re-decoding unchanged prefixes across turns.
 - Flash attention and KV quantization flags can reduce memory usage and improve speed where supported.
-
-[No sources needed since this section provides general guidance]
+- Stack-based token conversion with heap fallback optimizes memory usage for common cases while supporting longer tokens.
 
 ## Troubleshooting Guide
 Common issues and remedies:
@@ -385,9 +425,11 @@ Common issues and remedies:
   - Reduce `n_ctx` or disable GPU layers if context allocation fails.
 - Prompt too long:
   - Ensure prompt length is below context window; check error message from `bonsai_generate`.
+  - New error messages distinguish between tokenization failures and context overflow.
 - No output or early termination:
   - Confirm stop tags do not match partial text prematurely; Kotlin trims accumulated text at delimiters.
   - Check temperature settings; zero temperature forces greedy decoding.
+  - Template rendering now includes retry logic for buffer sizing issues.
 - JNI crashes on Android:
   - Ensure `System.loadLibrary("bonsai")` succeeds; guard with `ensureAvailable()`.
   - Verify ABI filters include target architectures.
@@ -398,21 +440,21 @@ Common issues and remedies:
 - Debugging native errors:
   - Read `bonsai_last_error` immediately after failing calls.
   - Enable logging in native code paths for tokenization, prefill, and decode steps.
+  - New error messages provide more specific diagnostic information.
 - Profiling:
   - Measure time between batches to tune flush thresholds.
   - Profile memory usage across context ladder attempts.
+  - Monitor heap allocation fallback usage for long tokens.
 
 **Section sources**
-- [bonsai_bridge.cpp:133-170](file://native/bridge/bonsai_bridge.cpp#L133-L170)
-- [bonsai_bridge.cpp:210-359](file://native/bridge/bonsai_bridge.cpp#L210-L359)
+- [bonsai_bridge.cpp:146-183](file://native/bridge/bonsai_bridge.cpp#L146-L183)
+- [bonsai_bridge.cpp:223-403](file://native/bridge/bonsai_bridge.cpp#L223-L403)
 - [llama_jni.cpp:22-50](file://native/jni/llama_jni.cpp#L22-L50)
 - [LlamaNative.android.kt:17-21](file://shared/src/androidMain/kotlin/com/bonsai/chat/bridge/LlamaNative.android.kt#L17-L21)
-- [LlamaNative.ios.kt:82-99](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L82-L99)
+- [LlamaNative.ios.kt:82-114](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L82-L114)
 
 ## Conclusion
-The native bridge provides a stable, minimal C ABI that cleanly separates Kotlin from llama.cpp internals. It supports model loading, template rendering, synchronous generation with streaming, cancellation, and robust error reporting. Platform-specific implementations ensure correct memory ownership and thread safety. The ABI enables a straightforward upgrade path from stock llama.cpp to the PrismML fork without Kotlin changes, gated by smoke tests on both platforms.
-
-[No sources needed since this section summarizes without analyzing specific files]
+The native bridge provides a stable, minimal C ABI that cleanly separates Kotlin from llama.cpp internals. It supports model loading, template rendering with enhanced buffer management, synchronous generation with streaming, cancellation, and robust error reporting. Platform-specific implementations ensure correct memory ownership and thread safety. The recent improvements in tokenization error handling, template rendering buffer sizing, and heap allocation fallback for long tokens make the bridge more resilient and reliable. The ABI enables a straightforward upgrade path from stock llama.cpp to the PrismML fork without Kotlin changes, gated by smoke tests on both platforms.
 
 ## Appendices
 
@@ -427,7 +469,7 @@ The native bridge provides a stable, minimal C ABI that cleanly separates Kotlin
 **Section sources**
 - [bonsai_bridge.h:14-63](file://native/bridge/bonsai_bridge.h#L14-L63)
 - [LlamaNative.android.kt:38-53](file://shared/src/androidMain/kotlin/com/bonsai/chat/bridge/LlamaNative.android.kt#L38-L53)
-- [LlamaNative.ios.kt:56-99](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L56-L99)
+- [LlamaNative.ios.kt:56-114](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L56-L114)
 
 ### Upgrade Path Notes
 - Stock llama.cpp commit pinned for MVP compatibility.

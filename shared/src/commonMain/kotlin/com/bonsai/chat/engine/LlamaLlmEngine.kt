@@ -4,10 +4,11 @@ import com.bonsai.chat.bridge.LlamaNative
 import com.bonsai.chat.bridge.NativeGenParams
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -21,8 +22,8 @@ import kotlin.concurrent.Volatile
  *  - exactly one inference dispatcher: llama contexts are not thread-safe
  *    for concurrent decode, and the whole generate() call blocks that thread
  *  - `cancel()` flips the native abort flag; it is safe from any thread
- *  - token batches arrive already coalesced natively (~8 tokens / 25 ms) and
- *    are conflated once more on the Kotlin side for smooth UI frames
+ *  - token batches arrive already coalesced natively (~8 tokens / 25 ms);
+ *    they are deltas, so the Kotlin side must never drop or conflate them
  */
 class LlamaLlmEngine : LlmEngine {
 
@@ -76,7 +77,8 @@ class LlamaLlmEngine : LlmEngine {
                     val roles = history.map { it.role.wire }
                     val contents = history.map { it.content }
                     val prompt =
-                        LlamaNative.applyTemplate(h, roles, contents, addGenPrompt = true)
+                        LlamaNative.applyTemplate(h, roles, contents, addGenPrompt = true) +
+                            params.assistantPrefix
                     val native = NativeGenParams(
                         temp = params.temperature,
                         topP = params.topP,
@@ -109,7 +111,11 @@ class LlamaLlmEngine : LlmEngine {
             LlamaNative.cancel(h)
             job.cancel()
         }
-    }.conflate() // UI frame coalescing: newest chunk wins per collector tick
+    // Chunks are deltas, not snapshots: conflating (or a bounded buffer with
+    // trySend) silently drops text — including the think close marker, which
+    // left every reply stuck in the thinking card. Batching already happens
+    // natively (~8 tokens / 25 ms), so an unbounded buffer stays small.
+    }.buffer(Channel.UNLIMITED)
 
     override fun cancel() {
         val h = handle

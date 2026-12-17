@@ -4,14 +4,11 @@ import Shared
 @main
 struct iOSApp: App {
     init() {
-        // plan §Native bridge: critical memory pressure evicts the model;
-        // it reloads lazily on the next chat turn
-        NotificationCenter.default.addObserver(
-            forName: UIApplication.didReceiveMemoryWarningNotification,
-            object: nil, queue: .main
-        ) { _ in
-            SharedSwiftBridge.shared.onMemoryWarning()
-        }
+        // Memory warnings are observed inside the shared module itself
+        // (Platform.ios.kt registers for UIApplicationDidReceiveMemoryWarning),
+        // so a second observer here fired the eviction handler twice per
+        // warning and cost the turn its model.
+        //
         // Voice must not outlive the screen: stop any read-aloud and release the
         // microphone instead of leaving it open behind the app.
         NotificationCenter.default.addObserver(
@@ -24,7 +21,11 @@ struct iOSApp: App {
 
     var body: some Scene {
         WindowGroup {
+            // Compose's Scaffold applies the safe-area insets itself; letting
+            // SwiftUI inset too painted a white band plus an empty one under
+            // the status bar and above the home indicator.
             ContentView()
+                .ignoresSafeArea()
         }
     }
 }

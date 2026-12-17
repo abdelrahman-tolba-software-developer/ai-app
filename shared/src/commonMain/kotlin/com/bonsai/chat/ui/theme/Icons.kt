@@ -414,3 +414,263 @@ fun SignalIcon(modifier: Modifier = Modifier, size: Dp = 16.dp, tint: Color = Lo
         drawCircle(color = tint, radius = strokeWidth.toPx() * 0.85f, center = Offset(cx, cy))
     }
 }
+
+// ---------------------------------------------------------------------------
+// Shell + voice glyphs (stitch bottom nav, shared header, voice_first_ambient).
+// `attach_file` and `folder_open` from the mockups are deliberately absent:
+// there is no file picker or local-folder tool in this app, so those chips would
+// be buttons that lie about what the assistant can do.
+// ---------------------------------------------------------------------------
+
+/** `today`: calendar frame with two pegs and a marked day. Briefing tab. */
+@Composable
+fun TodayIcon(
+    modifier: Modifier = Modifier,
+    size: Dp = 22.dp,
+    tint: Color = LocalContentColor.current,
+    filled: Boolean = false,
+    strokeWidth: Dp = 1.9.dp,
+) {
+    Canvas(modifier.size(size)) {
+        val s = this.size
+        val w = strokeWidth.toPx()
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(s.width * 0.10f, s.height * 0.18f),
+            size = Size(s.width * 0.80f, s.height * 0.68f),
+            cornerRadius = CornerRadius(s.width * 0.12f),
+            style = Stroke(width = w, join = StrokeJoin.Round),
+        )
+        // header rule + the two binding pegs
+        drawLine(tint, Offset(s.width * 0.10f, s.height * 0.38f), Offset(s.width * 0.90f, s.height * 0.38f), w)
+        listOf(0.31f, 0.69f).forEach { x ->
+            drawLine(tint, Offset(s.width * x, s.height * 0.10f), Offset(s.width * x, s.height * 0.24f), w, cap = StrokeCap.Round)
+        }
+        // the marked day: solid when the tab is active, outline otherwise
+        val cell = s.width * 0.20f
+        val cellTop = Offset(s.width * 0.40f, s.height * 0.52f)
+        if (filled) {
+            drawRoundRect(tint, cellTop, Size(cell, cell), CornerRadius(cell * 0.28f))
+        } else {
+            drawRoundRect(
+                color = tint,
+                topLeft = cellTop,
+                size = Size(cell, cell),
+                cornerRadius = CornerRadius(cell * 0.28f),
+                style = Stroke(width = w * 0.85f),
+            )
+        }
+    }
+}
+
+/** `chat_bubble`: rounded bubble with a tail. Chat tab. */
+@Composable
+fun ChatBubbleIcon(
+    modifier: Modifier = Modifier,
+    size: Dp = 22.dp,
+    tint: Color = LocalContentColor.current,
+    filled: Boolean = false,
+    strokeWidth: Dp = 1.9.dp,
+) {
+    Canvas(modifier.size(size)) {
+        val s = this.size
+        val r = CornerRadius(s.width * 0.22f)
+        val body = Size(s.width * 0.80f, s.height * 0.56f)
+        val top = Offset(s.width * 0.10f, s.height * 0.16f)
+        if (filled) {
+            drawRoundRect(tint, top, body, r)
+            drawPath(
+                Path().apply {
+                    moveTo(s.width * 0.28f, s.height * 0.68f)
+                    lineTo(s.width * 0.28f, s.height * 0.86f)
+                    lineTo(s.width * 0.48f, s.height * 0.70f)
+                    close()
+                },
+                tint,
+            )
+        } else {
+            val w = strokeWidth.toPx()
+            drawRoundRect(tint, top, body, r, style = Stroke(width = w, join = StrokeJoin.Round))
+            strokePolyline(
+                points = listOf(
+                    Offset(s.width * 0.28f, s.height * 0.62f),
+                    Offset(s.width * 0.28f, s.height * 0.86f),
+                    Offset(s.width * 0.50f, s.height * 0.70f),
+                ),
+                color = tint,
+                strokeWidth = w,
+            )
+        }
+    }
+}
+
+/**
+ * `graphic_eq`: four equaliser bars on a common baseline. Voice tab. The
+ * material glyph varies bar height only, so [filled] switches between hairline
+ * and solid bars rather than inventing a second silhouette.
+ */
+@Composable
+fun GraphicEqIcon(
+    modifier: Modifier = Modifier,
+    size: Dp = 22.dp,
+    tint: Color = LocalContentColor.current,
+    filled: Boolean = false,
+) {
+    Canvas(modifier.size(size)) {
+        val s = this.size
+        val bars = listOf(0.34f to 0.30f, 0.50f to 0.66f, 0.66f to 0.20f, 0.82f to 0.50f)
+        val bottom = s.height * 0.82f
+        bars.forEach { (x, height) ->
+            val top = bottom - s.height * height
+            if (filled) {
+                val barW = s.width * 0.10f
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(s.width * x - barW / 2f, top),
+                    size = Size(barW, bottom - top),
+                    cornerRadius = CornerRadius(barW / 2f, barW / 2f),
+                )
+            } else {
+                drawLine(
+                    color = tint,
+                    start = Offset(s.width * x, top),
+                    end = Offset(s.width * x, bottom),
+                    strokeWidth = s.width * 0.075f,
+                    cap = StrokeCap.Round,
+                )
+            }
+        }
+    }
+}
+
+/** `shield_lock`: privacy marker on the header's "Local" pill. */
+@Composable
+fun ShieldLockIcon(
+    modifier: Modifier = Modifier,
+    size: Dp = 14.dp,
+    tint: Color = LocalContentColor.current,
+    strokeWidth: Dp = 1.7.dp,
+) {
+    Canvas(modifier.size(size)) {
+        val s = this.size
+        val path = Path().apply {
+            moveTo(s.width * 0.50f, s.height * 0.10f)
+            lineTo(s.width * 0.86f, s.height * 0.24f)
+            lineTo(s.width * 0.86f, s.height * 0.50f)
+            quadraticTo(s.width * 0.84f, s.height * 0.78f, s.width * 0.50f, s.height * 0.92f)
+            quadraticTo(s.width * 0.16f, s.height * 0.78f, s.width * 0.14f, s.height * 0.50f)
+            lineTo(s.width * 0.14f, s.height * 0.24f)
+            close()
+        }
+        drawPath(path, tint, style = Stroke(width = strokeWidth.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        // keyhole
+        drawCircle(tint, radius = s.width * 0.10f, center = Offset(s.width * 0.50f, s.height * 0.45f))
+        drawLine(
+            tint,
+            Offset(s.width * 0.50f, s.height * 0.52f),
+            Offset(s.width * 0.50f, s.height * 0.64f),
+            s.width * 0.10f,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+/** `hearing`: ear, for the "listening on-device" pill. */
+@Composable
+fun HearingIcon(
+    modifier: Modifier = Modifier,
+    size: Dp = 14.dp,
+    tint: Color = LocalContentColor.current,
+    strokeWidth: Dp = 1.8.dp,
+) {
+    Canvas(modifier.size(size)) {
+        val s = this.size
+        val w = strokeWidth.toPx()
+        // helix
+        drawArc(
+            color = tint,
+            topLeft = Offset(s.width * 0.20f, s.height * 0.14f),
+            size = Size(s.width * 0.60f, s.height * 0.62f),
+            startAngle = 300f,
+            sweepAngle = 210f,
+            useCenter = false,
+            style = Stroke(width = w, cap = StrokeCap.Round),
+        )
+        // concha curl
+        drawArc(
+            color = tint,
+            topLeft = Offset(s.width * 0.36f, s.height * 0.32f),
+            size = Size(s.width * 0.28f, s.height * 0.30f),
+            startAngle = 320f,
+            sweepAngle = 180f,
+            useCenter = false,
+            style = Stroke(width = w * 0.85f, cap = StrokeCap.Round),
+        )
+        // lobe
+        drawLine(
+            tint,
+            Offset(s.width * 0.80f, s.height * 0.66f),
+            Offset(s.width * 0.62f, s.height * 0.86f),
+            w,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+/** `mic_off`: capsule with a slash. Shown instead of [MicIcon] while paused. */
+@Composable
+fun MicOffIcon(
+    modifier: Modifier = Modifier,
+    size: Dp = 14.dp,
+    tint: Color = LocalContentColor.current,
+    strokeWidth: Dp = 1.8.dp,
+) {
+    MicIcon(modifier, size, tint, strokeWidth, level = 0f)
+    Canvas(modifier.size(size)) {
+        val s = this.size
+        drawLine(
+            color = tint,
+            start = Offset(s.width * 0.18f, s.height * 0.16f),
+            end = Offset(s.width * 0.84f, s.height * 0.88f),
+            strokeWidth = strokeWidth.toPx(),
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+/** `keyboard`: the voice dock's "type instead" affordance. */
+@Composable
+fun KeyboardIcon(
+    modifier: Modifier = Modifier,
+    size: Dp = 22.dp,
+    tint: Color = LocalContentColor.current,
+    strokeWidth: Dp = 1.7.dp,
+) {
+    Canvas(modifier.size(size)) {
+        val s = this.size
+        val w = strokeWidth.toPx()
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(s.width * 0.08f, s.height * 0.24f),
+            size = Size(s.width * 0.84f, s.height * 0.52f),
+            cornerRadius = CornerRadius(s.width * 0.10f),
+            style = Stroke(width = w),
+        )
+        for (row in 0..1) {
+            for (i in 0..3) {
+                drawCircle(
+                    tint,
+                    radius = s.width * 0.04f,
+                    center = Offset(s.width * (0.27f + i * 0.155f), s.height * (0.40f + row * 0.13f)),
+                )
+            }
+        }
+        drawLine(
+            tint,
+            Offset(s.width * 0.34f, s.height * 0.66f),
+            Offset(s.width * 0.66f, s.height * 0.66f),
+            w,
+            cap = StrokeCap.Round,
+        )
+    }
+}
