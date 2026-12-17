@@ -3,11 +3,11 @@ schema_version: 1
 locale: en-US
 branch: main
 nodes_managed: true
-exported_at: "2026-12-16T23:44:04Z"
+exported_at: "2026-12-17T22:57:55Z"
 modules:
     "":
-        dir_name: Bonsai Chat Gradle Root
-        title: Bonsai Chat Gradle Root
+        dir_name: bonsai-chat Gradle Root Orchestrator
+        title: bonsai-chat Gradle Root Orchestrator
         scope:
             - build.gradle.kts
             - gradle.properties
@@ -29,10 +29,11 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to: []
+        related_to:
+            - path: shared_core/ui
     native_llama_bridge:
-        dir_name: Bonsai Native Bridge (llama.cpp C ABI + Android JNI)
-        title: Bonsai Native Bridge (llama.cpp C ABI + Android JNI)
+        dir_name: Native Llama Bridge & JNI Shims
+        title: Native Llama Bridge & JNI Shims
         scope:
             - native/bridge/
             - native/jni/
@@ -42,14 +43,14 @@ modules:
         depends_on: []
         related_to:
             - path: shared_core/platform_bridge_net
-            - path: shared_platform_impls
     shared_core:
-        dir_name: Bonsai Chat Shared Core — Cross-Platform Feature Graph
-        title: Bonsai Chat Shared Core — Cross-Platform Feature Graph
+        dir_name: Lumi Companion Shared Core — Hand-Wired Dependency Graph
+        title: Lumi Companion Shared Core — Hand-Wired Dependency Graph
         scope:
             - shared/src/commonMain/kotlin/com/bonsai/chat/
         source_files: []
         children:
+            - shared_core/briefing_feature
             - shared_core/chat_feature
             - shared_core/download_feature
             - shared_core/models_settings
@@ -58,9 +59,20 @@ modules:
             - shared_core/ui
         depends_on: []
         related_to: []
+    shared_core/briefing_feature:
+        dir_name: Briefing Card Builder
+        title: Briefing Card Builder
+        scope:
+            - shared/src/commonMain/kotlin/com/bonsai/chat/briefing/
+            - shared/src/commonTest/kotlin/com/bonsai/chat/briefing/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: shared_core/ui
     shared_core/chat_feature:
-        dir_name: Chat Feature Layer (Models, Repository & ViewModel)
-        title: Chat Feature Layer (Models, Repository & ViewModel)
+        dir_name: Chat Conversation Models, Repository & ViewModel
+        title: Chat Conversation Models, Repository & ViewModel
         scope:
             - shared/src/commonMain/kotlin/com/bonsai/chat/chat/
         source_files: []
@@ -71,8 +83,8 @@ modules:
             - path: shared_core/speech_feature
             - path: shared_core/ui
     shared_core/download_feature:
-        dir_name: Cross-Platform Hugging Face Model Downloader
-        title: Cross-Platform Hugging Face Model Downloader
+        dir_name: Resumable Hugging Face Model Weight Downloader
+        title: Resumable Hugging Face Model Weight Downloader
         scope:
             - shared/src/commonMain/kotlin/com/bonsai/chat/download/
         source_files: []
@@ -80,6 +92,7 @@ modules:
         depends_on: []
         related_to:
             - path: shared_core/models_settings
+            - path: shared_core/ui
     shared_core/models_settings:
         dir_name: Model Catalog, App Settings & Global Dependency Graph
         title: Model Catalog, App Settings & Global Dependency Graph
@@ -106,8 +119,8 @@ modules:
         related_to:
             - path: native_llama_bridge
     shared_core/speech_feature:
-        dir_name: Cross-Platform Speech I_O (STT & TTS)
-        title: Cross-Platform Speech I/O (STT & TTS)
+        dir_name: Speech & Voice Session Layer
+        title: Speech & Voice Session Layer
         scope:
             - shared/src/commonMain/kotlin/com/bonsai/chat/speech/
             - shared/src/androidMain/kotlin/com/bonsai/chat/speech/
@@ -117,24 +130,28 @@ modules:
         depends_on: []
         related_to:
             - path: shared_core/chat_feature
+            - path: shared_core/ui
     shared_core/ui:
-        dir_name: Bonsai Chat UI — Platform-Agnostic Compose Screens
-        title: Bonsai Chat UI — Platform-Agnostic Compose Screens
+        dir_name: Lumi Companion UI — Multiplatform Compose Screens & Shell
+        title: Lumi Companion UI — Multiplatform Compose Screens & Shell
         scope:
             - shared/src/commonMain/kotlin/com/bonsai/chat/ui/
         source_files: []
         children: []
         depends_on: []
         related_to:
+            - path: android_app
+            - path: shared_core/briefing_feature
             - path: shared_core/chat_feature
+            - path: shared_core/download_feature
+            - path: shared_core/speech_feature
     shared_platform_impls:
-        dir_name: KMP Platform-Specific Implementations (Android & iOS)
-        title: KMP Platform-Specific Implementations (Android & iOS)
+        dir_name: Android & iOS Platform Actuals for Chat Shared Contracts
+        title: Android & iOS Platform Actuals for Chat Shared Contracts
         scope:
             - shared/src/androidMain/kotlin/com/bonsai/chat/
             - shared/src/iosMain/kotlin/com/bonsai/chat/
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: native_llama_bridge
+        related_to: []

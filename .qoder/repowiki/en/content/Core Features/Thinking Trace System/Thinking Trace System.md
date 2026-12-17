@@ -11,6 +11,14 @@
 - [StreamPartitionerTest.kt](file://shared/src/commonTest/kotlin/com/bonsai/chat/thinking/StreamPartitionerTest.kt)
 </cite>
 
+## Update Summary
+**Changes Made**
+- Enhanced reasoning level system with improved assistant prefix handling for Qwen3.5-based models
+- Updated thinking section delimiters from `<|endthink|>` to XML-style `<think>` and `</think>` tags
+- Added new IM_END delimiter for template-native end-of-turn markers
+- Improved StreamPartitioner to handle repeated open markers and better chunk processing
+- Enhanced UI rendering with voice waveform indicators and improved word counting
+
 ## Table of Contents
 1. [Introduction](#introduction)
 2. [Project Structure](#project-structure)
@@ -31,7 +39,7 @@ The Thinking Trace System spans a small set of focused modules:
 - Stream partitioning logic splits assistant output into thinking and answer segments.
 - Chat orchestration wires reasoning levels, streaming, timeouts, and persistence.
 - Settings persist user preferences and expose them in the UI.
-- UI components render collapsible thinking cards and auto-collapse behavior.
+- UI components render collapsible thinking cards with voice waveform indicators and auto-collapse behavior.
 
 ```mermaid
 graph TB
@@ -57,36 +65,36 @@ VM --> TS
 ```
 
 **Diagram sources**
-- [ReasoningLevel.kt:1-83](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/ReasoningLevel.kt#L1-L83)
-- [StreamPartitioner.kt:1-138](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/StreamPartitioner.kt#L1-L138)
+- [ReasoningLevel.kt:1-103](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/ReasoningLevel.kt#L1-L103)
+- [StreamPartitioner.kt:1-140](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/StreamPartitioner.kt#L1-L140)
 - [ChatViewModel.kt:77-234](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatViewModel.kt#L77-L234)
 - [AppSettings.kt:1-44](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L1-L44)
 - [SettingsScreen.kt:1-156](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/settings/SettingsScreen.kt#L1-L156)
-- [ThinkingSection.kt:1-86](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ThinkingSection.kt#L1-L86)
+- [ThinkingSection.kt:1-136](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ThinkingSection.kt#L1-L136)
 
 **Section sources**
-- [ReasoningLevel.kt:1-83](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/ReasoningLevel.kt#L1-L83)
-- [StreamPartitioner.kt:1-138](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/StreamPartitioner.kt#L1-L138)
+- [ReasoningLevel.kt:1-103](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/ReasoningLevel.kt#L1-L103)
+- [StreamPartitioner.kt:1-140](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/StreamPartitioner.kt#L1-L140)
 - [ChatViewModel.kt:77-234](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatViewModel.kt#L77-L234)
 - [AppSettings.kt:1-44](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L1-L44)
 - [SettingsScreen.kt:1-156](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/settings/SettingsScreen.kt#L1-L156)
-- [ThinkingSection.kt:1-86](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ThinkingSection.kt#L1-L86)
+- [ThinkingSection.kt:1-136](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ThinkingSection.kt#L1-L136)
 
 ## Core Components
 - ReasoningLevel defines reasoning depth options, token budgets, wall-clock caps, sampling parameters, and stop tags used by the model.
-- CotTags provides special delimiters between thinking and answer sections.
+- CotTags provides special delimiters between thinking and answer sections using XML-style tags.
 - StreamPartitioner parses the assistant stream into thinking and answer parts using delimiter detection and partial-delimiter handling.
 - ChatViewModel orchestrates turn execution, applies reasoning level, enforces timeouts, persists results, and updates UI state.
 - AppSettings persists the selected reasoning level; SettingsScreen exposes it to users.
-- ThinkingSection renders the thinking card with collapse/expand behavior.
+- ThinkingSection renders the thinking card with collapse/expand behavior, voice waveform indicators, and word count display.
 
 **Section sources**
-- [ReasoningLevel.kt:1-83](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/ReasoningLevel.kt#L1-L83)
-- [StreamPartitioner.kt:1-138](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/StreamPartitioner.kt#L1-L138)
+- [ReasoningLevel.kt:1-103](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/ReasoningLevel.kt#L1-L103)
+- [StreamPartitioner.kt:1-140](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/StreamPartitioner.kt#L1-L140)
 - [ChatViewModel.kt:77-234](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatViewModel.kt#L77-L234)
 - [AppSettings.kt:1-44](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L1-L44)
 - [SettingsScreen.kt:1-156](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/settings/SettingsScreen.kt#L1-L156)
-- [ThinkingSection.kt:1-86](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ThinkingSection.kt#L1-L86)
+- [ThinkingSection.kt:1-136](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ThinkingSection.kt#L1-L136)
 
 ## Architecture Overview
 The flow begins when the user sends a message. The chat layer selects a reasoning level, optionally downgrades DEEP based on battery conditions, builds the prompt, streams tokens from the engine, partitions each chunk into thinking and answer deltas, updates UI state, and finally persists the completed turn.
@@ -115,9 +123,9 @@ VM->>VM : persist assistant (answer + thinking)
 
 **Diagram sources**
 - [ChatViewModel.kt:77-234](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatViewModel.kt#L77-L234)
-- [ReasoningLevel.kt:35-82](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/ReasoningLevel.kt#L35-L82)
-- [StreamPartitioner.kt:14-137](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/StreamPartitioner.kt#L14-L137)
-- [ThinkingSection.kt:27-86](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ThinkingSection.kt#L27-L86)
+- [ReasoningLevel.kt:39-102](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/ReasoningLevel.kt#L39-L102)
+- [StreamPartitioner.kt:14-139](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/StreamPartitioner.kt#L14-L139)
+- [ThinkingSection.kt:47-136](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ThinkingSection.kt#L47-L136)
 
 ## Detailed Component Analysis
 
@@ -136,7 +144,7 @@ Each level supplies:
 - Sampling parameters via toTurnParams().
 - Stop tags including close markers and turn boundaries.
 
-CotTags centralizes delimiter strings used to mark thinking boundaries and turn ends.
+CotTags centralizes delimiter strings used to mark thinking boundaries and turn ends, now using XML-style tags for Qwen3.5-based models.
 
 ```mermaid
 classDiagram
@@ -147,35 +155,39 @@ class ReasoningLevel {
 +Int wallClockSeconds
 +Int mtpDraftNMax
 +toTurnParams()
++assistantPrefix() String
 +stopTags() String[]
 }
 class CotTags {
++THINK_OPEN String
 +THINK_CLOSE String
++IM_END String
 +TURN_END String
 +EOT_ID String
-+THINK_OPEN String
 }
 ReasoningLevel --> CotTags : "uses"
 ```
 
+**Updated** Enhanced with XML-style thinking tags and new IM_END delimiter for template-native end-of-turn markers.
+
 **Diagram sources**
-- [ReasoningLevel.kt:35-82](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/ReasoningLevel.kt#L35-L82)
-- [ReasoningLevel.kt:10-27](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/ReasoningLevel.kt#L10-L27)
+- [ReasoningLevel.kt:39-102](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/ReasoningLevel.kt#L39-L102)
+- [ReasoningLevel.kt:13-31](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/ReasoningLevel.kt#L13-L31)
 
 **Section sources**
-- [ReasoningLevel.kt:1-83](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/ReasoningLevel.kt#L1-L83)
+- [ReasoningLevel.kt:1-103](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/ReasoningLevel.kt#L1-L103)
 
 ### StreamPartitioner
 StreamPartitioner converts a raw assistant token stream into thinking and answer text:
 - Maintains an accumulated buffer and tracks whether thinking is enabled.
-- Scans for the earliest delimiter among known markers.
+- Scans for the earliest delimiter among known markers including the new IM_END.
 - Hides partial delimiter fragments to avoid mid-token flashes in the UI.
 - Emits incremental deltas for efficient UI updates.
 - Provides a final split for persisted content.
 
 Key behaviors:
 - When thinking is disabled (QUICK), all text is treated as the answer.
-- Open tag stripping removes the fallback prompt’s opening marker from thinking.
+- Open tag stripping removes the fallback prompt's opening marker from thinking with improved trimming.
 - Answer trimming stops at any subsequent delimiter to maintain coherence.
 
 ```mermaid
@@ -192,19 +204,22 @@ KeepState --> ComputeDelta
 ComputeDelta --> ReturnDelta(["Return Delta(thinking, answer)"])
 ```
 
+**Updated** Enhanced delimiter detection with IM_END support and improved open tag stripping.
+
 **Diagram sources**
-- [StreamPartitioner.kt:40-71](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/StreamPartitioner.kt#L40-L71)
-- [StreamPartitioner.kt:73-117](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/StreamPartitioner.kt#L73-L117)
+- [StreamPartitioner.kt:41-59](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/StreamPartitioner.kt#L41-L59)
+- [StreamPartitioner.kt:61-119](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/StreamPartitioner.kt#L61-L119)
 
 Edge cases handled:
 - Partial delimiter tail never leaks into thinking.
 - Truncated thinking without close marker returns full thinking and empty answer.
 - End-of-turn markers also split correctly.
 - Deltas reassemble full text across chunks.
+- Repeated open markers are properly stripped.
 
 **Section sources**
-- [StreamPartitioner.kt:1-138](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/StreamPartitioner.kt#L1-L138)
-- [StreamPartitionerTest.kt:12-101](file://shared/src/commonTest/kotlin/com/bonsai/chat/thinking/StreamPartitionerTest.kt#L12-L101)
+- [StreamPartitioner.kt:1-140](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/StreamPartitioner.kt#L1-L140)
+- [StreamPartitionerTest.kt:1-118](file://shared/src/commonTest/kotlin/com/bonsai/chat/thinking/StreamPartitionerTest.kt#L1-L118)
 
 ### Chat Orchestration and Battery-Aware Optimization
 ChatViewModel coordinates the entire turn lifecycle:
@@ -249,27 +264,31 @@ Practical examples:
 - [SettingsScreen.kt:55-77](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/settings/SettingsScreen.kt#L55-L77)
 
 ### UI Integration: ThinkingSection
-ThinkingSection renders a collapsible card for the thinking trace:
-- Shows “Thinking…” while streaming and “Thought for a while” after completion.
+ThinkingSection renders a collapsible card for the thinking trace with enhanced visual indicators:
+- Shows "Thinking" with voice waveform while streaming and "Reasoning trace" after completion.
 - Auto-expands during streaming and collapses once the answer begins (state managed in ChatViewModel).
 - Displays monospaced text with scroll support and a max height constraint.
+- Shows word count when collapsed and non-streaming.
+- Uses animated visibility transitions for smooth expand/collapse behavior.
 
 ```mermaid
 sequenceDiagram
 participant VM as "ChatViewModel"
 participant TS as "ThinkingSection"
 VM->>TS : text=streamingThinking, collapsed=false, streaming=true
-Note over TS : Render header and expandable body
+Note over TS : Render header with voice waveform and expandable body
 VM->>TS : text=streamingThinking, collapsed=true, streaming=false
-Note over TS : Collapse body after answer starts
+Note over TS : Collapse body after answer starts, show word count
 ```
 
+**Updated** Enhanced with voice waveform indicators, improved word counting, and better animation transitions.
+
 **Diagram sources**
-- [ThinkingSection.kt:27-86](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ThinkingSection.kt#L27-L86)
+- [ThinkingSection.kt:47-136](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ThinkingSection.kt#L47-L136)
 - [ChatViewModel.kt:180-206](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatViewModel.kt#L180-L206)
 
 **Section sources**
-- [ThinkingSection.kt:1-86](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ThinkingSection.kt#L1-L86)
+- [ThinkingSection.kt:1-136](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ThinkingSection.kt#L1-L136)
 
 ## Dependency Analysis
 The Thinking Trace System has clear, layered dependencies:
@@ -288,12 +307,12 @@ VM --> TS["ThinkingSection"]
 ```
 
 **Diagram sources**
-- [ReasoningLevel.kt:35-82](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/ReasoningLevel.kt#L35-L82)
-- [StreamPartitioner.kt:14-137](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/StreamPartitioner.kt#L14-L137)
+- [ReasoningLevel.kt:39-102](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/ReasoningLevel.kt#L39-L102)
+- [StreamPartitioner.kt:14-139](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/StreamPartitioner.kt#L14-L139)
 - [ChatViewModel.kt:77-234](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatViewModel.kt#L77-L234)
 - [AppSettings.kt:1-44](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L1-L44)
 - [SettingsScreen.kt:55-77](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/settings/SettingsScreen.kt#L55-L77)
-- [ThinkingSection.kt:27-86](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ThinkingSection.kt#L27-L86)
+- [ThinkingSection.kt:47-136](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ThinkingSection.kt#L47-L136)
 
 **Section sources**
 - [ChatViewModel.kt:77-234](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatViewModel.kt#L77-L234)
@@ -305,8 +324,7 @@ VM --> TS["ThinkingSection"]
 - Sampling parameters: QUICK uses lower temperature and different penalties for faster, more deterministic outputs; other levels use higher temperature and broader top-p/top-k for richer reasoning.
 - Streaming deltas: StreamPartitioner emits incremental deltas to minimize UI recomposition overhead.
 - Battery-aware downgrade: Automatically reduces complexity under low battery to preserve responsiveness and conserve energy.
-
-[No sources needed since this section provides general guidance]
+- Assistant prefix optimization: New assistantPrefix method ensures proper thinking block formatting without additional processing overhead.
 
 ## Troubleshooting Guide
 Common issues and resolutions:
@@ -314,10 +332,13 @@ Common issues and resolutions:
 - Partial delimiter flash: StreamPartitioner hides partial delimiters; if you see fragments, confirm chunk sizes and that hidePartialDelimiter is invoked before rendering.
 - Timed out generation: Increase wallClockSeconds for the chosen level or reduce token budgets. Check for network or device constraints affecting generation speed.
 - Battery downgrade unexpected: If DEEP is selected and battery is below 20% while unplugged, the system downgrades to EXTENDED. Recharge or switch to STANDARD/EXTENDED explicitly.
+- XML tag issues: Ensure the model supports XML-style thinking tags (`<think>` and `</think>`) rather than the previous pipe-delimited format.
+
+**Updated** Added guidance for XML tag compatibility and improved troubleshooting for the enhanced delimiter system.
 
 **Section sources**
-- [StreamPartitioner.kt:73-117](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/StreamPartitioner.kt#L73-L117)
+- [StreamPartitioner.kt:61-119](file://shared/src/commonMain/kotlin/com/bonsai/chat/thinking/StreamPartitioner.kt#L61-L119)
 - [ChatViewModel.kt:180-234](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatViewModel.kt#L180-L234)
 
 ## Conclusion
-The Thinking Trace System provides a robust, configurable approach to chain-of-thought processing. ReasoningLevel controls depth and performance characteristics, StreamPartitioner reliably separates thinking from answers even under streaming and edge cases, and ChatViewModel integrates battery-aware optimization, timeouts, and UI state management. Users can tailor reasoning depth through SettingsScreen, and the UI presents thinking traces in a clean, collapsible format. Together, these components deliver high-quality, adaptive reasoning traces while respecting device constraints and user preferences.
+The Thinking Trace System provides a robust, configurable approach to chain-of-thought processing. ReasoningLevel controls depth and performance characteristics with enhanced assistant prefix handling for Qwen3.5-based models, StreamPartitioner reliably separates thinking from answers even under streaming and edge cases with improved delimiter detection, and ChatViewModel integrates battery-aware optimization, timeouts, and UI state management. Users can tailor reasoning depth through SettingsScreen, and the UI presents thinking traces in a clean, collapsible format with voice waveform indicators. Together, these components deliver high-quality, adaptive reasoning traces while respecting device constraints and user preferences.

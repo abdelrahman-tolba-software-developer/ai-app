@@ -12,6 +12,7 @@
 - [Platform.android.kt](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/Platform.android.kt)
 - [Platform.ios.kt](file://shared/src/iosMain/kotlin/com/bonsai/chat/platform/Platform.ios.kt)
 - [HttpClientFactory.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/net/HttpClientFactory.kt)
+- [PhononVoicePack.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/speech/PhononVoicePack.kt)
 - [PIN.md](file://native/PIN.md)
 </cite>
 
@@ -27,15 +28,16 @@
 9. [Conclusion](#conclusion)
 
 ## Introduction
-This document explains the complete model download flow for quantized GGUF models: how models are discovered, selected by platform and settings, downloaded from Hugging Face with resume support, verified via SHA-256, and persisted so the UI can track progress and errors. It also covers error handling, memory management during large transfers, and background coordination.
+This document explains the complete model download flow for quantized GGUF models: how models are discovered, selected by platform and settings, downloaded from Hugging Face with resume support, verified via SHA-256, and persisted so the UI can track progress and errors. It also covers error handling, memory management during large transfers, background coordination, and the generic file download pathway used to acquire natural voice checkpoints alongside model files.
 
 ## Project Structure
 The download subsystem is split into a small set of focused modules:
 - Catalog and data models define available models, files, sizes, and expected hashes.
-- The downloader implements resumable HTTP downloads, streaming hashing, and promotion to final files.
+- The downloader implements resumable HTTP downloads, streaming hashing, promotion to final files, and a generic `downloadTo` entry point for arbitrary assets.
 - The repository orchestrates jobs, exposes state to the UI, and handles pause/resume semantics.
 - Platform primitives provide storage roots, hashing, device facts, and network type.
 - AppGraph wires everything together and coordinates first-launch auto-start.
+- Voice pack integration reuses the same downloader for natural voice checkpoint files.
 
 ```mermaid
 graph TB
@@ -43,9 +45,10 @@ subgraph "Catalog"
 MC["ModelCatalog<br/>BonsaiModel + ModelFile"]
 end
 subgraph "Download"
-MD["ModelDownloader<br/>HTTP + SHA-256 + .part"]
+MD["ModelDownloader<br/>HTTP + SHA-256 + .part + downloadTo"]
 DR["DownloadRepository<br/>jobs + StateFlow"]
 DM["DownloadModels<br/>events + state"]
+VP["VoicePackStore<br/>Phonon checkpoint"]
 end
 subgraph "Platform"
 PF["Platform expect<br/>Sha256, storageInfo, currentTimeMillis"]
@@ -56,11 +59,12 @@ subgraph "App"
 AG["AppGraph<br/>init + reconcile + ensureModelLoaded"]
 SS["SettingsStore<br/>settings.json"]
 end
-HF["HuggingFace API<br/>resolve/main/{file}"]
+HF["HuggingFace API<br/>resolve/main/{file} or resolve/{revision}/{file}"]
 FS["File System<br/>.part -> final rename"]
 MC --> MD
 DM --> DR
 DR --> MD
+VP --> MD
 MD --> PF
 PF --> PA
 PF --> PI
@@ -72,59 +76,66 @@ AG --> SS
 
 **Diagram sources**
 - [ModelCatalog.kt:1-161](file://shared/src/commonMain/kotlin/com/bonsai/chat/models/ModelCatalog.kt#L1-L161)
-- [ModelDownloader.kt:1-366](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L1-L366)
+- [ModelDownloader.kt:1-438](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L1-L438)
 - [DownloadModels.kt:1-59](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadModels.kt#L1-L59)
 - [DownloadRepository.kt:1-140](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L1-L140)
 - [Platform.kt:1-52](file://shared/src/commonMain/kotlin/com/bonsai/chat/platform/Platform.kt#L1-L52)
 - [Platform.android.kt:1-112](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/Platform.android.kt#L1-L112)
 - [Platform.ios.kt:1-165](file://shared/src/iosMain/kotlin/com/bonsai/chat/platform/Platform.ios.kt#L1-L165)
 - [AppGraph.kt:1-156](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L1-L156)
-- [AppSettings.kt:1-44](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L1-L44)
+- [AppSettings.kt:1-76](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L1-L76)
+- [PhononVoicePack.kt:1-131](file://shared/src/commonMain/kotlin/com/bonsai/chat/speech/PhononVoicePack.kt#L1-L131)
 
 **Section sources**
 - [ModelCatalog.kt:1-161](file://shared/src/commonMain/kotlin/com/bonsai/chat/models/ModelCatalog.kt#L1-L161)
-- [ModelDownloader.kt:1-366](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L1-L366)
+- [ModelDownloader.kt:1-438](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L1-L438)
 - [DownloadModels.kt:1-59](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadModels.kt#L1-L59)
 - [DownloadRepository.kt:1-140](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L1-L140)
 - [AppGraph.kt:1-156](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L1-L156)
-- [AppSettings.kt:1-44](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L1-L44)
+- [AppSettings.kt:1-76](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L1-L76)
 - [Platform.kt:1-52](file://shared/src/commonMain/kotlin/com/bonsai/chat/platform/Platform.kt#L1-L52)
 - [Platform.android.kt:1-112](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/Platform.android.kt#L1-L112)
 - [Platform.ios.kt:1-165](file://shared/src/iosMain/kotlin/com/bonsai/chat/platform/Platform.ios.kt#L1-L165)
+- [PhononVoicePack.kt:1-131](file://shared/src/commonMain/kotlin/com/bonsai/chat/speech/PhononVoicePack.kt#L1-L131)
 
 ## Core Components
 - ModelCatalog: declares all downloadable models, their Hugging Face repos, file names, sizes, and expected SHA-256 values; provides visibility and recommendation helpers.
-- ModelDownloader: performs resumable downloads with Range requests, ETag validation, streamed SHA-256 verification, atomic promotion, and persistent state.
+- ModelDownloader: performs resumable downloads with Range requests, ETag validation, streamed SHA-256 verification, atomic promotion, persistent state, and a generic `downloadTo(url, dir, file)` method for non-catalog assets.
 - DownloadRepository: manages per-model jobs, disk preflight checks, pause/resume, and exposes a stable StateFlow map of ModelState to the UI.
 - DownloadModels: defines events (Started, Progress, Verifying, Completed, Failed), persisted state, status enum, and URL resolution helper.
 - Platform: abstracts Sha256, storage info, time, and memory pressure across Android/iOS.
 - AppGraph: wires components, reconciles on start, and optionally auto-starts the recommended model on unmetered networks.
-- SettingsStore: persists app settings including active model selection.
+- SettingsStore: persists app settings including active model selection and the Hugging Face read token.
+- VoicePackStore: uses `ModelDownloader.downloadTo` to fetch natural voice checkpoint files sequentially under a shared directory.
 
 Key responsibilities:
 - Discovery: ModelCatalog.ALL and visibleFor/recommendedFor.
 - Selection: ModelDownloader.fileFor uses useForkQuants to pick stock Q2_0 or fork PQ2_0/MTP.
 - Download: ModelDownloader.download() streams bytes, updates SHA-256, emits progress, and promotes .part to final.
+- Generic asset download: ModelDownloader.downloadTo accepts any URL and target directory, sharing resume state and verification logic with model downloads.
 - Verification: SHA-256 compared against catalog when present; size-only when not published.
 - Persistence: download.state.json tracks url, etag, doneBytes, totalBytes, sha256, completedAtMs.
 - UI state: DownloadRepository maps events to ModelState and ModelStatus.
+- Voice checkpoint lifecycle: VoicePackStore coordinates sequential downloads, aggregates progress, and exposes Ready/Downloading/Failed states.
 
 **Section sources**
 - [ModelCatalog.kt:1-161](file://shared/src/commonMain/kotlin/com/bonsai/chat/models/ModelCatalog.kt#L1-L161)
-- [ModelDownloader.kt:1-366](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L1-L366)
+- [ModelDownloader.kt:1-438](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L1-L438)
 - [DownloadModels.kt:1-59](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadModels.kt#L1-L59)
 - [DownloadRepository.kt:1-140](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L1-L140)
 - [Platform.kt:1-52](file://shared/src/commonMain/kotlin/com/bonsai/chat/platform/Platform.kt#L1-L52)
 - [AppGraph.kt:1-156](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L1-L156)
-- [AppSettings.kt:1-44](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L1-L44)
+- [AppSettings.kt:1-76](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L1-L76)
+- [PhononVoicePack.kt:1-131](file://shared/src/commonMain/kotlin/com/bonsai/chat/speech/PhononVoicePack.kt#L1-L131)
 
 ## Architecture Overview
-End-to-end flow from catalog to loaded model:
+End-to-end flow from catalog to loaded model, plus the generic asset download path used by natural voice checkpoints:
 
 ```mermaid
 sequenceDiagram
 participant UI as "UI Layer"
 participant Repo as "DownloadRepository"
+participant VP as "VoicePackStore"
 participant Down as "ModelDownloader"
 participant Net as "Ktor HttpClient"
 participant HF as "HuggingFace API"
@@ -150,14 +161,24 @@ end
 Down->>Plat : digestHex()
 Down->>FS : atomicRename(.part -> final)
 Down-->>Repo : Completed
-Repo-->>UI : READY + last event
+UI->>VP : download()
+loop For each voice file
+VP->>Down : downloadTo(url, dir, file)
+Down->>HF : HEAD resolve/{revision}/{file}
+HF-->>Down : Content-Length, ETag
+Down->>FS : append .part + hash + emit Progress
+Down->>FS : verifyAndPromoteWithHasher
+Down-->>VP : Completed
+end
+VP-->>UI : Ready or Failed
 ```
 
 **Diagram sources**
-- [ModelDownloader.kt:82-250](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L82-L250)
+- [ModelDownloader.kt:101-314](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L101-L314)
 - [DownloadRepository.kt:49-90](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L49-L90)
 - [DownloadModels.kt:7-20](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadModels.kt#L7-L20)
 - [Platform.kt:27-34](file://shared/src/commonMain/kotlin/com/bonsai/chat/platform/Platform.kt#L27-L34)
+- [PhononVoicePack.kt:86-112](file://shared/src/commonMain/kotlin/com/bonsai/chat/speech/PhononVoicePack.kt#L86-L112)
 
 ## Detailed Component Analysis
 
@@ -183,7 +204,7 @@ E --> F
 **Section sources**
 - [ModelCatalog.kt:1-161](file://shared/src/commonMain/kotlin/com/bonsai/chat/models/ModelCatalog.kt#L1-L161)
 
-### ModelDownloader: resumable download, SHA-256 verification, promotion
+### ModelDownloader: resumable download, SHA-256 verification, promotion, and generic asset transfer
 - URL resolution: hfResolveUrl builds https://huggingface.co/{hfRepo}/resolve/main/{fileName}.
 - Probe: HEAD request obtains Content-Length and ETag; NotFound yields non-retryable failure.
 - Resume logic:
@@ -199,6 +220,7 @@ E --> F
   - When expectedSha256 is present, compares digestHex(); mismatch triggers retryable failure and deletion of .part.
   - On success, atomically renames .part to final and writes completed state with sha256 and timestamp.
 - Cooperative pause: cancelling the collecting coroutine preserves .part and state; resume re-runs the flow.
+- Generic download: downloadTo(url, dir, file) applies the same probe, resume, streaming, hashing, and promotion pipeline to any URL and target directory. It is used by VoicePackStore to download natural voice checkpoint files that share a directory and its resume state.
 
 ```mermaid
 flowchart TD
@@ -228,16 +250,56 @@ V --> VH{"SHA-256 ok?"}
 VH --> |No| VF["Delete .part, Emit Failed(checksum)"] --> End
 VH --> |Yes| PR["atomicRename(.part->final), writeState(completed)"]
 PR --> CM["Emit Completed"] --> End
+G(["downloadTo(url,dir,file)"]) --> G1["Create dir, resolve part/final"]
+G1 --> G2{"final exists?"}
+G2 --> |Yes| GC["Emit Completed"] --> GE
+G2 --> |No| GH["HEAD url"]
+GH --> GN{"NotFound?"}
+GN --> |Yes| GF["Emit Failed(notFound)"] --> GE
+GN --> |No| GP["Probe ETag, total, resumeFrom"]
+GP --> GE["Same streaming + verify + promote pipeline"]
 ```
 
 **Diagram sources**
-- [ModelDownloader.kt:82-250](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L82-L250)
-- [ModelDownloader.kt:252-310](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L252-L310)
+- [ModelDownloader.kt:101-314](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L101-L314)
+- [ModelDownloader.kt:316-357](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L316-L357)
 - [DownloadModels.kt:57-59](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadModels.kt#L57-L59)
 
 **Section sources**
-- [ModelDownloader.kt:1-366](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L1-L366)
+- [ModelDownloader.kt:1-438](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L1-L438)
 - [DownloadModels.kt:1-59](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadModels.kt#L1-L59)
+
+### VoicePackStore: natural voice checkpoint download through downloadTo
+- PhononVoicePack defines repo, pinned revision, folder, language, and the four CPU checkpoint files with sizes and SHA-256 values.
+- VoicePackStore creates a shared directory under rootDir, checks readiness, and downloads missing files one at a time.
+- Each file is fetched with `downloader.downloadTo(PhononVoicePack.url(file), dir, file)`, which shares resume state keyed by URL within the directory.
+- Progress is aggregated across files: doneBefore accumulates completed file sizes, and the current file’s bytesDone are added to produce a combined Downloading state.
+- Failure stops the sequence and reports the last error; completion verifies all files exist before marking Ready.
+
+```mermaid
+flowchart TD
+VS["VoicePackStore.download()"] --> VJ["Launch job if idle"]
+VJ --> VF["Iterate PhononVoicePack.FILES"]
+VF --> FE{"file exists?"}
+FE --> |Yes| FB["doneBefore += size"] --> VN["Next file"]
+FE --> |No| VD["downloader.downloadTo(url, dir, file)"]
+VD --> VE["Collect Started/Progress/Verifying/Completed/Failed"]
+VE --> VC{"failed?"}
+VC --> |Yes| VSF["_state = Failed(reason)"] --> VE
+VC --> |No| VNB["doneBefore += file.sizeBytes"] --> VN
+VN --> VR{"All files done?"}
+VR --> |Yes| VRR["isReady() ? Ready : Failed"] --> VE
+VR --> |No| VF
+```
+
+**Diagram sources**
+- [PhononVoicePack.kt:26-42](file://shared/src/commonMain/kotlin/com/bonsai/chat/speech/PhononVoicePack.kt#L26-L42)
+- [PhononVoicePack.kt:59-131](file://shared/src/commonMain/kotlin/com/bonsai/chat/speech/PhononVoicePack.kt#L59-L131)
+- [ModelDownloader.kt:110-314](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L110-L314)
+
+**Section sources**
+- [PhononVoicePack.kt:1-131](file://shared/src/commonMain/kotlin/com/bonsai/chat/speech/PhononVoicePack.kt#L1-L131)
+- [ModelDownloader.kt:1-438](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L1-L438)
 
 ### DownloadRepository: job orchestration, pause/resume, UI state
 - reconcile(deviceRamGb): scans ModelCatalog.ALL, sets TOO_LARGE_FOR_DEVICE, READY, PAUSED, or NOT_DOWNLOADED based on on-disk state.
@@ -257,6 +319,7 @@ class DownloadRepository {
 }
 class ModelDownloader {
 +download(model, file) Flow~DownloadEvent~
++downloadTo(url, dir, file) Flow~DownloadEvent~
 +isDownloaded(model, file) Boolean
 +hasPartial(model, file) Boolean
 +fileFor(model) ModelFile
@@ -276,7 +339,7 @@ DownloadRepository --> ModelState : "exposes"
 
 **Diagram sources**
 - [DownloadRepository.kt:1-140](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L1-L140)
-- [ModelDownloader.kt:1-366](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L1-L366)
+- [ModelDownloader.kt:1-438](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L1-L438)
 - [DownloadModels.kt:7-50](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadModels.kt#L7-L50)
 
 **Section sources**
@@ -313,6 +376,7 @@ SH --> SI2["Platform.ios.Sha256"]
 - Calls downloadRepo.reconcile(deviceRamGb) to populate initial UI state.
 - firstLaunchAutoStart starts the recommended model on unmetered networks and marks firstLaunchDone.
 - ensureModelLoaded validates the final file exists before loading into the engine.
+- SettingsStore persists hfToken, which ModelDownloader attaches as Authorization when downloading gated repositories.
 
 ```mermaid
 sequenceDiagram
@@ -334,7 +398,7 @@ DR-->>App : StateFlow updates
 
 **Section sources**
 - [AppGraph.kt:1-156](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L1-L156)
-- [AppSettings.kt:1-44](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L1-L44)
+- [AppSettings.kt:1-76](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L1-L76)
 
 ## Dependency Analysis
 - ModelCatalog depends on no runtime services; it is pure metadata.
@@ -344,12 +408,14 @@ DR-->>App : StateFlow updates
   - Okio FileSystem for .part, final, and state.json
 - DownloadRepository depends on ModelDownloader, ModelCatalog, and platform storageInfo.
 - AppGraph depends on SettingsStore, ModelDownloader, DownloadRepository, and platform device facts.
+- VoicePackStore depends on ModelDownloader and PhononVoicePack metadata.
 
 ```mermaid
 graph TB
 MC["ModelCatalog"]
 MD["ModelDownloader"]
 DR["DownloadRepository"]
+VP["VoicePackStore"]
 AG["AppGraph"]
 SS["SettingsStore"]
 PF["Platform"]
@@ -362,6 +428,8 @@ MD --> FS
 DR --> MD
 DR --> MC
 DR --> PF
+VP --> MD
+VP --> MC
 AG --> DR
 AG --> SS
 AG --> PF
@@ -369,17 +437,19 @@ AG --> PF
 
 **Diagram sources**
 - [ModelCatalog.kt:1-161](file://shared/src/commonMain/kotlin/com/bonsai/chat/models/ModelCatalog.kt#L1-L161)
-- [ModelDownloader.kt:1-366](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L1-L366)
+- [ModelDownloader.kt:1-438](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L1-L438)
 - [DownloadRepository.kt:1-140](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L1-L140)
 - [AppGraph.kt:1-156](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L1-L156)
 - [Platform.kt:1-52](file://shared/src/commonMain/kotlin/com/bonsai/chat/platform/Platform.kt#L1-L52)
+- [PhononVoicePack.kt:1-131](file://shared/src/commonMain/kotlin/com/bonsai/chat/speech/PhononVoicePack.kt#L1-L131)
 
 **Section sources**
 - [ModelCatalog.kt:1-161](file://shared/src/commonMain/kotlin/com/bonsai/chat/models/ModelCatalog.kt#L1-L161)
-- [ModelDownloader.kt:1-366](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L1-L366)
+- [ModelDownloader.kt:1-438](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L1-L438)
 - [DownloadRepository.kt:1-140](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L1-L140)
 - [AppGraph.kt:1-156](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L1-L156)
 - [Platform.kt:1-52](file://shared/src/commonMain/kotlin/com/bonsai/chat/platform/Platform.kt#L1-L52)
+- [PhononVoicePack.kt:1-131](file://shared/src/commonMain/kotlin/com/bonsai/chat/speech/PhononVoicePack.kt#L1-L131)
 
 ## Performance Considerations
 - Streaming I/O: 64 KB buffers minimize allocations; progress emitted every ~250 ms to avoid UI churn.
@@ -387,6 +457,7 @@ AG --> PF
 - Disk preflight: requiredBytesFor adds ~0.6x headroom for KV/compute buffers to prevent mid-download OOM/disk-full.
 - Atomic promotion: minimizes risk of corrupt final files; fallback copy+delete ensures compatibility across filesystems.
 - Memory pressure: platform callbacks unload the engine to free RAM; downloads themselves do not hold large buffers beyond streaming.
+- Shared resume state: multiple files in the same directory share download.state.json; sequential processing avoids concurrent resume collisions.
 
 [No sources needed since this section provides general guidance]
 
@@ -398,20 +469,25 @@ Common issues and resolutions:
 - Checksum mismatch after resume or verification: .part deleted; restart download to recompute hash.
 - Disk space insufficient: Preflight blocks start; free space or reduce model size.
 - Corrupted partial: discard clears .part and state; resume will restart cleanly.
+- Gated repository access: Ensure SettingsStore.hfToken is configured; ModelDownloader attaches Authorization when present.
+- Natural voice checkpoint incomplete: VoicePackStore reports Failed when any file fails; delete and retry to clear partial state.
 
 Operational tips:
 - Use pause to keep .part for later resume; resume re-collects the same flow.
 - Inspect download.state.json next to .part for url, etag, doneBytes, totalBytes, sha256, completedAtMs.
 - For repositories without SHA256SUMS, verification falls back to size-only; integrity relies on exact size match.
+- For voice packs, ensure all four files exist under voices/phonon-31m-en; VoicePackStore.isReady validates presence before marking Ready.
 
 **Section sources**
-- [ModelDownloader.kt:94-127](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L94-L127)
-- [ModelDownloader.kt:149-239](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L149-L239)
-- [ModelDownloader.kt:252-310](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L252-L310)
+- [ModelDownloader.kt:121-160](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L121-L160)
+- [ModelDownloader.kt:182-314](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L182-L314)
+- [ModelDownloader.kt:316-357](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/ModelDownloader.kt#L316-L357)
 - [DownloadRepository.kt:49-112](file://shared/src/commonMain/kotlin/com/bonsai/chat/download/DownloadRepository.kt#L49-L112)
 - [ModelCatalog.kt:1-161](file://shared/src/commonMain/kotlin/com/bonsai/chat/models/ModelCatalog.kt#L1-L161)
+- [PhononVoicePack.kt:78-131](file://shared/src/commonMain/kotlin/com/bonsai/chat/speech/PhononVoicePack.kt#L78-L131)
+- [AppSettings.kt:25-31](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt#L25-L31)
 
 ## Conclusion
-The download flow integrates catalog-driven discovery, platform-aware quantization selection, resilient resumable HTTP transfers, streaming SHA-256 verification, and robust state persistence. DownloadRepository exposes clear UI state and supports pause/resume semantics, while AppGraph coordinates initialization and first-launch behavior. Together these components ensure safe, efficient, and user-friendly model acquisition across platforms.
+The download flow integrates catalog-driven discovery, platform-aware quantization selection, resilient resumable HTTP transfers, streaming SHA-256 verification, and robust state persistence. The new generic `downloadTo` method extends this pipeline to arbitrary assets, enabling natural voice checkpoint acquisition through the same resume, hashing, and promotion logic. DownloadRepository exposes clear UI state and supports pause/resume semantics, while AppGraph coordinates initialization and first-launch behavior. Together these components ensure safe, efficient, and user-friendly model and asset acquisition across platforms.
 
 [No sources needed since this section summarizes without analyzing specific files]

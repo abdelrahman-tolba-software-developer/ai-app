@@ -12,7 +12,19 @@
 - [ChatViewModel.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatViewModel.kt)
 - [ChatRepository.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatRepository.kt)
 - [ChatModels.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatModels.kt)
+- [ChatScreen.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ChatScreen.kt)
+- [MessageBubble.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/MessageBubble.kt)
+- [ToolStepChips.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ToolStepChips.kt)
 </cite>
+
+## Update Summary
+**Changes Made**
+- Enhanced LlamaLlmEngine with improved streaming architecture using Channel.UNLIMITED buffer instead of conflate
+- Added comprehensive tool step tracking system for model loading, web search, and agent work visibility
+- Introduced ToolStepChips component for displaying agent work progress with expandable details
+- Improved MessageBubble rendering with better visual hierarchy and status indicators
+- Enhanced ChatScreen with modernized composer dock and improved user experience
+- Updated streaming token generation to preserve delta chunks without dropping content
 
 ## Table of Contents
 1. [Introduction](#introduction)
@@ -20,23 +32,26 @@
 3. [Core Components](#core-components)
 4. [Architecture Overview](#architecture-overview)
 5. [Detailed Component Analysis](#detailed-component-analysis)
-6. [Dependency Analysis](#dependency-analysis)
-7. [Performance Considerations](#performance-considerations)
-8. [Troubleshooting Guide](#troubleshooting-guide)
-9. [Conclusion](#conclusion)
+6. [Tool Step Tracking System](#tool-step-tracking-system)
+7. [Enhanced UI Components](#enhanced-ui-components)
+8. [Dependency Analysis](#dependency-analysis)
+9. [Performance Considerations](#performance-considerations)
+10. [Troubleshooting Guide](#troubleshooting-guide)
+11. [Conclusion](#conclusion)
 
 ## Introduction
 This document explains the Chat Engine and Inference system that powers on-device chat with a native LLM backend. It focuses on:
-- The thread-safe Kotlin engine wrapping the native bridge
-- Streaming token generation using Kotlin Flow with backpressure handling
-- Conversation management, context windowing, and persistence
+- The thread-safe Kotlin engine wrapping the native bridge with enhanced streaming capabilities
+- Streaming token generation using Kotlin Flow with proper backpressure handling and delta preservation
+- Conversation management, context windowing, persistence, and tool step tracking
 - Error handling and recovery for model loading, inference failures, and cancellation
 - Practical usage patterns for starting sessions, streaming responses, and managing state
-- Performance considerations for mobile environments
+- Performance considerations for mobile environments including memory optimization and resource cleanup
 - Integration points across the JNI boundary to the native C ABI
+- Tool step visualization showing agent work like model loading and web search operations
 
 ## Project Structure
-The chat engine sits above a thin platform bridge that forwards calls to a stable C ABI implemented by native code. On Android, the bridge is backed by JNI; on iOS, it uses cinterop bindings.
+The chat engine sits above a thin platform bridge that forwards calls to a stable C ABI implemented by native code. On Android, the bridge is backed by JNI; on iOS, it uses cinterop bindings. The system now includes comprehensive tool step tracking and enhanced UI components.
 
 ```mermaid
 graph TB
@@ -46,7 +61,8 @@ ENG["LlamaLlmEngine"]
 IFACE["LlmEngine interface"]
 BRIDGE["LlamaNative (expect)"]
 REPO["ChatRepository"]
-MODELS["Conversation / StoredMessage"]
+MODELS["Conversation / StoredMessage / ToolStep"]
+UI["ChatScreen / MessageBubble / ToolStepChips"]
 end
 subgraph "Android"
 ANDR["LlamaNative.android"]
@@ -68,6 +84,8 @@ JNI --> ABI
 IOS --> ABI
 VM --> REPO
 VM --> MODELS
+VM --> UI
+UI --> MODELS
 ```
 
 **Diagram sources**
@@ -81,6 +99,9 @@ VM --> MODELS
 - [ChatViewModel.kt:29-251](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatViewModel.kt#L29-L251)
 - [ChatRepository.kt:12-55](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatRepository.kt#L12-L55)
 - [ChatModels.kt:13-34](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatModels.kt#L13-L34)
+- [ChatScreen.kt:100-350](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ChatScreen.kt#L100-L350)
+- [MessageBubble.kt:53-220](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/MessageBubble.kt#L53-L220)
+- [ToolStepChips.kt:52-144](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ToolStepChips.kt#L52-L144)
 
 **Section sources**
 - [LlamaLlmEngine.kt:26-131](file://shared/src/commonMain/kotlin/com/bonsai/chat/engine/LlamaLlmEngine.kt#L26-L131)
@@ -93,20 +114,27 @@ VM --> MODELS
 - [ChatViewModel.kt:29-251](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatViewModel.kt#L29-L251)
 - [ChatRepository.kt:12-55](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatRepository.kt#L12-L55)
 - [ChatModels.kt:13-34](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatModels.kt#L13-L34)
+- [ChatScreen.kt:100-350](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ChatScreen.kt#L100-L350)
+- [MessageBubble.kt:53-220](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/MessageBubble.kt#L53-L220)
+- [ToolStepChips.kt:52-144](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ToolStepChips.kt#L52-L144)
 
 ## Core Components
 - LlmEngine interface defines the contract for loading models, streaming turns, cancellation, and unloading.
-- LlamaLlmEngine implements the contract, serializing access to the native context and exposing a Flow of GenEvent for streaming tokens.
+- LlamaLlmEngine implements the contract with enhanced streaming using Channel.UNLIMITED buffer for proper delta preservation.
 - LlamaNative is the expect abstraction over platform-specific bridges (JNI on Android, cinterop on iOS).
-- ChatViewModel orchestrates conversation lifecycle, search augmentation, reasoning level selection, streaming partitioning, and persistence.
+- ChatViewModel orchestrates conversation lifecycle, search augmentation, reasoning level selection, streaming partitioning, persistence, and tool step tracking.
 - ChatRepository persists conversations as JSON files.
-- ChatModels define serialized message and conversation structures.
+- ChatModels define serialized message, conversation, and tool step structures.
+- ToolStepChips provides visual representation of agent work progress.
+- MessageBubble renders messages with enhanced visual hierarchy and status indicators.
+- ChatScreen manages the main chat interface with modernized composer dock.
 
 Key responsibilities:
 - Thread-safety: exactly one inference dispatcher ensures no concurrent decode on the native context.
-- Streaming: callbackFlow emits GenEvent.Chunk, GenEvent.Done, or GenEvent.Error; conflate coalesces UI updates.
+- Streaming: callbackFlow emits GenEvent.Chunk, GenEvent.Done, or GenEvent.Error with proper delta preservation using Channel.UNLIMITED buffer.
 - Context window: ModelConfig controls n_ctx and KV cache quantization.
 - Persistence: ChatRepository writes per-conversation JSON under a root directory.
+- Tool tracking: Comprehensive step tracking for model loading, web search, and agent work with status visualization.
 
 **Section sources**
 - [LlmEngine.kt:33-60](file://shared/src/commonMain/kotlin/com/bonsai/chat/engine/LlmEngine.kt#L33-L60)
@@ -115,9 +143,12 @@ Key responsibilities:
 - [ChatViewModel.kt:29-251](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatViewModel.kt#L29-L251)
 - [ChatRepository.kt:12-55](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatRepository.kt#L12-L55)
 - [ChatModels.kt:13-34](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatModels.kt#L13-L34)
+- [ToolStepChips.kt:52-144](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ToolStepChips.kt#L52-L144)
+- [MessageBubble.kt:53-220](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/MessageBubble.kt#L53-L220)
+- [ChatScreen.kt:100-350](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ChatScreen.kt#L100-L350)
 
 ## Architecture Overview
-The engine wraps a native bridge that exposes a narrow C ABI. On Android, JNI marshals parameters and invokes callbacks; on iOS, cinterop binds directly to the same ABI. The ViewModel composes repository, settings, and optional search augmentation around the engine.
+The engine wraps a native bridge that exposes a narrow C ABI. On Android, JNI marshals parameters and invokes callbacks; on iOS, cinterop binds directly to the same ABI. The ViewModel composes repository, settings, and optional search augmentation around the engine with comprehensive tool step tracking.
 
 ```mermaid
 sequenceDiagram
@@ -128,6 +159,7 @@ participant BR as "LlamaNative (expect)"
 participant PLAT as "Platform Bridge"
 participant NATIVE as "bonsai_* C ABI"
 UI->>VM : send(text)
+VM->>VM : putStep(LOAD, RUNNING)
 VM->>VM : build history + system prompt
 VM->>ENG : streamTurn(history, params)
 ENG->>BR : applyTemplate(...)
@@ -140,7 +172,8 @@ PLAT-->>BR : onBatch(bytes)
 BR-->>ENG : onBatch(String)
 ENG-->>VM : GenEvent.Chunk/Done/Error
 VM->>VM : partition + update StateFlow
-VM->>VM : persist conversation
+VM->>VM : persist conversation with steps
+VM->>VM : putStep(SEARCH, DONE/FAILED)
 ```
 
 **Diagram sources**
@@ -154,16 +187,18 @@ VM->>VM : persist conversation
 
 ## Detailed Component Analysis
 
-### LlamaLlmEngine: Thread-Safe Native Wrapper
+### LlamaLlmEngine: Thread-Safe Native Wrapper with Enhanced Streaming
 - Serializes all inference work through a single-permit dispatcher so llama contexts are never decoded concurrently.
 - Uses a Mutex to guard load/unload transitions and a volatile handle to represent the native session.
 - Exposes streamTurn as a Flow that:
   - Builds roles and contents from history
-  - Renders the template via the native bridge
+  - Renders the template via the native bridge with assistant prefix
   - Calls generate on the inference dispatcher
   - Emits GenEvent.Chunk for each batch, GenEvent.Done when finished, or GenEvent.Error on failure
   - Cancels native generation if the Flow is cancelled
-  - Conflates events to reduce UI churn
+  - Uses Channel.UNLIMITED buffer to preserve delta chunks without dropping content
+
+**Updated** Enhanced streaming architecture now uses Channel.UNLIMITED buffer instead of conflate to preserve token deltas and prevent content loss, particularly important for thinking close markers.
 
 ```mermaid
 classDiagram
@@ -232,7 +267,7 @@ Callback --> Done(["Return to Kotlin"])
 ```
 
 **Diagram sources**
-- [LlamaNative.android.kt:38-53](file://shared/src/androidMain/kotlin/com/bonsai/chat/bridge/LlamaNative.android.kt#L38-L53)
+- [LlamaNative.android.kt:38-53](file://shared/src/androidMain/kotlin/com/bonsai/chat/bridge/LlamaNative.android.kt#L38-53)
 - [llama_jni.cpp:100-149](file://native/jni/llama_jni.cpp#L100-L149)
 - [llama_jni.cpp:22-50](file://native/jni/llama_jni.cpp#L22-L50)
 - [bonsai_bridge.h:45-56](file://native/bridge/bonsai_bridge.h#L45-L56)
@@ -251,7 +286,7 @@ Callback --> Done(["Return to Kotlin"])
   - Emits GenEvent.Chunk for each UTF-8 batch
   - Emits GenEvent.Done on success or GenEvent.Error on failure
   - Cancels native generation when the Flow is cancelled
-- Conflation reduces UI frame pressure by emitting only the latest chunk per collector tick.
+- **Updated** Now uses Channel.UNLIMITED buffer instead of conflate to preserve delta chunks and prevent content loss, particularly for thinking close markers.
 
 ```mermaid
 sequenceDiagram
@@ -265,7 +300,7 @@ Flow->>Eng : validate handle
 Eng->>Native : applyTemplate + generate
 Native-->>Eng : onBatch(chunk)
 Eng-->>Flow : trySend(Chunk)
-Flow-->>UI : Chunk (conflated)
+Flow-->>UI : Chunk (unlimited buffer)
 Native-->>Eng : return status
 Eng-->>Flow : Done or Error
 Flow-->>UI : Done/Error
@@ -281,23 +316,25 @@ Flow->>Eng : cancel()
 
 ### Conversation Management and State Persistence
 - ChatViewModel manages:
-  - Lazy model loading before a turn
-  - Optional web search augmentation
+  - Lazy model loading before a turn with tool step tracking
+  - Optional web search augmentation with step visualization
   - Building the system prompt and history for the engine
   - Streaming partitioning into thinking and answer sections
-  - Persisting messages after each turn
+  - Persisting messages after each turn with embedded steps
 - ChatRepository provides list/save/delete operations over JSON files.
-- ChatModels define serialized message and conversation structures.
+- ChatModels define serialized message, conversation, and tool step structures.
 
 ```mermaid
 flowchart TD
 Send(["User sends text"]) --> EnsureModel["Ensure model loaded"]
-EnsureModel --> Augment["Optional search augmentation"]
-Augment --> BuildHistory["Build system + history"]
+EnsureModel --> PutLoadStep["putStep(LOAD, RUNNING)"]
+PutLoadStep --> Augment["Optional search augmentation"]
+Augment --> PutSearchStep["putStep(SEARCH, RUNNING)"]
+PutSearchStep --> BuildHistory["Build system + history"]
 BuildHistory --> Stream["engine.streamTurn(...)"]
 Stream --> Partition["StreamPartitioner.push(delta)"]
 Partition --> UpdateState["Update StateFlow"]
-UpdateState --> Persist["Save conversation"]
+UpdateState --> Persist["Save conversation with steps"]
 Persist --> Settle["Settle UI state"]
 ```
 
@@ -323,7 +360,7 @@ Persist --> Settle["Settle UI state"]
   - ChatViewModel wraps collection with a timeout based on reasoning level; timeouts surface as errors.
 
 Practical recovery strategies:
-- Retry model loading lazily before a turn.
+- Retry model loading lazily before a turn with step tracking.
 - Surface user-facing errors without crashing the app.
 - Stop generation promptly on user action.
 
@@ -338,18 +375,115 @@ Practical recovery strategies:
 - Initiate a chat session:
   - Create or open a conversation via ChatViewModel.newConversation/openConversation.
   - Ensure the model is loaded (lazy loading happens automatically on send).
-  - Call send(text) to start a turn.
+  - Call send(text) to start a turn with step tracking.
 - Handle streaming responses:
   - Observe ChatViewModel.state; streamingThinking and streamingAnswer update per chunk.
   - Stop generation with stopGeneration at any time.
 - Manage conversation state:
-  - Messages are persisted after each turn.
+  - Messages are persisted after each turn with embedded steps.
   - List, delete, and reopen conversations via repository-backed methods.
 
-[No sources needed since this section summarizes behavior already analyzed above]
+## Tool Step Tracking System
+
+### ToolStep Data Structure
+The system introduces comprehensive tool step tracking to visualize agent work during turns:
+
+- **ToolStep**: Represents one visible unit of agent work with label, detail, and status
+- **ToolStepStatus**: Enum with RUNNING, DONE, and FAILED states
+- **ToolStepChips**: Composable component for displaying step progress with expandable details
+
+Key features:
+- Step tracking for model loading ("Loading model", "Loaded model")
+- Web search integration with source visualization
+- Status indicators with visual feedback (waveform for running, checkmark for done, warning for failed)
+- Expandable detail view showing concrete execution information
+- Persistent storage of steps with messages
+
+```mermaid
+classDiagram
+class ToolStep {
++id : String
++label : String
++detail : String
++status : ToolStepStatus
+}
+class ToolStepStatus {
+<<enumeration>>
+RUNNING
+DONE
+FAILED
+}
+class ToolStepChips {
++steps : ToolStep[]
++stateKey : String
+}
+class StepRow {
++step : ToolStep
+}
+ToolStepChips --> ToolStep : contains
+StepRow --> ToolStep : displays
+```
+
+**Diagram sources**
+- [ChatModels.kt:38-43](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatModels.kt#L38-L43)
+- [ToolStepChips.kt:52-144](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ToolStepChips.kt#L52-L144)
+
+### Step Lifecycle Management
+The ChatViewModel manages step lifecycle throughout the turn process:
+
+1. **Model Loading Steps**: Track loading progress and timing
+2. **Search Steps**: Monitor web search execution and results
+3. **Status Updates**: Convert RUNNING steps to FAILED on completion
+4. **Persistence**: Embed completed steps into stored messages
+
+**Section sources**
+- [ChatModels.kt:38-43](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatModels.kt#L38-L43)
+- [ToolStepChips.kt:52-144](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ToolStepChips.kt#L52-L144)
+- [ChatViewModel.kt:119-234](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatViewModel.kt#L119-L234)
+
+## Enhanced UI Components
+
+### MessageBubble Enhancements
+The MessageBubble component has been significantly improved with better visual hierarchy and status indicators:
+
+- **Agent Work Display**: Shows tool steps first, then reasoning, then answer
+- **Visual Status Indicators**: Clear distinction between user and assistant messages
+- **Speaking Controls**: Integrated voice playback with speaker icon
+- **Source Citation**: Enhanced display of web search sources
+- **Error Handling**: Inline error display with warning icons
+
+```mermaid
+flowchart TD
+Message["StoredMessage"] --> Steps["ToolStepChips"]
+Message --> Thinking["ThinkingSection"]
+Message --> Content["Message Content"]
+Message --> Sources["SourceChips"]
+Message --> Controls["Speaking Controls"]
+Steps --> Visual["Waveform/Check/Warning Icons"]
+Thinking --> Collapsible["Expandable Reasoning"]
+Content --> Bubble["Styled Bubble"]
+Sources --> Citations["Web Search Results"]
+Controls --> Speaker["Speaker Icon Toggle"]
+```
+
+**Diagram sources**
+- [MessageBubble.kt:53-220](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/MessageBubble.kt#L53-L220)
+
+### ChatScreen Modernization
+The ChatScreen has been modernized with improved layout and user experience:
+
+- **Modernized Composer Dock**: Horizontal divider with scrollable chip row
+- **Enhanced Input Field**: Pill-shaped input with border styling
+- **Improved Empty State**: Better empty state with voice integration
+- **Responsive Layout**: Better spacing and alignment for different screen sizes
+- **Settings Integration**: Direct settings updates without toast notifications
+
+**Section sources**
+- [MessageBubble.kt:53-220](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/MessageBubble.kt#L53-L220)
+- [ChatScreen.kt:100-350](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ChatScreen.kt#L100-L350)
 
 ## Dependency Analysis
-The engine depends on the platform bridge, which depends on the native C ABI. The ViewModel composes repository, settings, and optional augmentation around the engine.
+The engine depends on the platform bridge, which depends on the native C ABI. The ViewModel composes repository, settings, and optional augmentation around the engine with comprehensive tool step tracking.
 
 ```mermaid
 graph LR
@@ -363,6 +497,10 @@ IOS --> ABI["bonsai_bridge.h"]
 JNI --> ABI
 VM --> REPO["ChatRepository"]
 VM --> MODELS["ChatModels"]
+VM --> UI["ChatScreen"]
+UI --> BUBBLE["MessageBubble"]
+BUBBLE --> STEPS["ToolStepChips"]
+STEPS --> MODELS
 ```
 
 **Diagram sources**
@@ -375,6 +513,9 @@ VM --> MODELS["ChatModels"]
 - [bonsai_bridge.h:14-56](file://native/bridge/bonsai_bridge.h#L14-L56)
 - [ChatRepository.kt:12-55](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatRepository.kt#L12-L55)
 - [ChatModels.kt:13-34](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatModels.kt#L13-L34)
+- [ChatScreen.kt:100-350](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ChatScreen.kt#L100-L350)
+- [MessageBubble.kt:53-220](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/MessageBubble.kt#L53-L220)
+- [ToolStepChips.kt:52-144](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ToolStepChips.kt#L52-L144)
 
 **Section sources**
 - [ChatViewModel.kt:29-251](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatViewModel.kt#L29-L251)
@@ -386,6 +527,9 @@ VM --> MODELS["ChatModels"]
 - [bonsai_bridge.h:14-56](file://native/bridge/bonsai_bridge.h#L14-L56)
 - [ChatRepository.kt:12-55](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatRepository.kt#L12-L55)
 - [ChatModels.kt:13-34](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatModels.kt#L13-L34)
+- [ChatScreen.kt:100-350](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ChatScreen.kt#L100-L350)
+- [MessageBubble.kt:53-220](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/MessageBubble.kt#L53-L220)
+- [ToolStepChips.kt:52-144](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ToolStepChips.kt#L52-L144)
 
 ## Performance Considerations
 - Single inference dispatcher:
@@ -398,24 +542,34 @@ VM --> MODELS["ChatModels"]
 - Resource cleanup:
   - unload cancels and releases the native handle; load replaces an existing handle safely under a mutex.
 - UI efficiency:
-  - conflate reduces redundant emissions; native batches are already coalesced (~8 tokens / ~25 ms).
+  - **Updated** Channel.UNLIMITED buffer preserves delta chunks without conflation overhead while maintaining smooth UI updates.
+  - Native batches are already coalesced (~8 tokens / ~25 ms).
 - Timeouts:
   - Wall-clock caps prevent long-running generations from blocking UI.
-
-[No sources needed since this section provides general guidance]
+- **New** Tool step tracking:
+  - Efficient step management with minimal overhead through putStep method.
+  - Animated visibility for step expansion reduces unnecessary recomposition.
 
 ## Troubleshooting Guide
 Common issues and remedies:
 - Model load failed:
   - Check lastError from the native layer; ensure the library is available on the target ABI.
+  - Look for failed step indicators in the tool step chips.
 - No model loaded during streaming:
   - Ensure loadModel was called or lazy loading succeeded before sending.
+  - Check for loading step status in the UI.
 - Generation timed out:
   - Increase wallClockSeconds for deeper reasoning levels or reduce maxTokens.
+  - Verify step completion status for troubleshooting.
 - Cancellation not taking effect:
   - Verify stopGeneration is invoked; ensure the Flow is cancelled.
+  - Check that RUNNING steps are properly converted to FAILED.
 - Persistence errors:
   - Validate filesystem permissions and root directory existence.
+  - Ensure tool steps are properly serialized with messages.
+- **New** Streaming issues:
+  - Verify Channel.UNLIMITED buffer is working correctly.
+  - Check that delta chunks are not being dropped due to buffer overflow.
 
 **Section sources**
 - [LlamaLlmEngine.kt:39-59](file://shared/src/commonMain/kotlin/com/bonsai/chat/engine/LlamaLlmEngine.kt#L39-L59)
@@ -423,6 +577,7 @@ Common issues and remedies:
 - [ChatViewModel.kt:125-137](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatViewModel.kt#L125-L137)
 - [ChatViewModel.kt:180-211](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatViewModel.kt#L180-L211)
 - [ChatRepository.kt:19-55](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatRepository.kt#L19-L55)
+- [ToolStepChips.kt:52-144](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ToolStepChips.kt#L52-L144)
 
 ## Conclusion
-The Chat Engine and Inference system provides a robust, thread-safe wrapper around a stable native C ABI. It delivers real-time streaming with backpressure, manages conversation state and persistence, and handles errors gracefully. Platform bridges abstract JNI and cinterop details, while the ViewModel orchestrates search augmentation, reasoning levels, and UI state. For mobile performance, the design emphasizes serialized inference, memory-aware configuration, battery-conscious reasoning, and timely resource cleanup.
+The Chat Engine and Inference system provides a robust, thread-safe wrapper around a stable native C ABI with enhanced streaming capabilities and comprehensive tool step tracking. It delivers real-time streaming with proper backpressure handling using Channel.UNLIMITED buffer, manages conversation state and persistence, handles errors gracefully, and provides rich visual feedback through tool step chips. Platform bridges abstract JNI and cinterop details, while the ViewModel orchestrates search augmentation, reasoning levels, UI state, and agent work visualization. For mobile performance, the design emphasizes serialized inference, memory-aware configuration, battery-conscious reasoning, timely resource cleanup, and efficient tool step management. The enhanced UI components provide better user experience with modernized layouts and clear status indicators.

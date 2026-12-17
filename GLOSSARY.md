@@ -1,0 +1,84 @@
+# Glossary
+
+## How to use this file
+
+Shared vocabulary for this repository. Use these terms verbatim in code, comments, issues,
+PRs and commit messages instead of coining synonyms. Every entry below names something that
+exists in the codebase today; if you introduce a new concept, add it here in the same
+change. Layout rules live in `docs/agents/domain.md`.
+
+## Terms
+
+### Bonsai
+
+The model family the app runs (`prism-ml/Ternary-Bonsai-2-*` GGUF repos on Hugging Face).
+The catalog ships four sizes: 2B, 4B, 9B and 2.5-27B.
+
+### Bonsai Bridge
+
+The stable C ABI between Kotlin and native inference, declared in
+`native/bridge/bonsai_bridge.h` and implemented in `bonsai_bridge.cpp`. While the header is
+unchanged, swapping the llama.cpp submodule needs no Kotlin changes.
+
+### AppGraph
+
+The hand-wired composition root (`shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt`).
+An `object` whose `init()` builds every service — stores, downloader, repositories, engine,
+search, speech/voice and `ChatViewModel` — once per platform entry point. There is no DI
+framework.
+
+### Model Catalog
+
+`ModelCatalog` in `models/ModelCatalog.kt`: the single source of truth mapping user-facing
+model names to Hugging Face repos, files, byte sizes, SHA-256 hashes and minimum RAM. It
+also decides the default, the RAM-based recommendation and which models are visible.
+
+### Model Downloader
+
+`ModelDownloader` in `download/ModelDownloader.kt`: streams a GGUF file to disk with resume
+(`.part` file plus `download.state.json`), ETag/Range validation, SHA-256 verification and a
+retry ladder. It also resolves which file of a model is used.
+
+### RAG Augmentor
+
+`RagAugmentor` in `search/RagAugmentor.kt`: search → fetch top pages → chunk → BM25-rank
+against the query → inject a bounded context block. Failures degrade to "answer without
+sources" with a notice rather than failing the turn.
+
+### Stream Partitioner
+
+`StreamPartitioner` in `thinking/StreamPartitioner.kt`: splits a raw token stream into
+`(thinking, answer)` deltas at the chain-of-thought delimiters, correctly handling markers
+split across chunks and partial delimiters.
+
+### Thinking Mode
+
+Whether a turn produces a chain-of-thought trace at all, driven by
+`ReasoningLevel.thinkingEnabled` and consumed by `StreamPartitioner`. When off (Quick),
+everything the model emits is the answer.
+
+### Reasoning Level
+
+`ReasoningLevel` in `thinking/ReasoningLevel.kt`: `QUICK`, `STANDARD`, `EXTENDED`, `DEEP`.
+Each level fixes a thinking token budget, an answer token budget, a wall-clock cap and the
+sampling parameters, so reasoning depth is a setting rather than a prompt.
+
+### Quantization Packing (Q2_0 / PQ2_0 / PTQ1_0 / MTP)
+
+The GGUF weight packing of a model file, surfaced in the UI as a chip by
+`quantOf(file)` in `ui/common/Format.kt`. `Q2_0` is the mainline-compatible stock packing;
+`PQ2_0` and `PTQ1_0` are PrismML-fork ternary packings, and `MTP` is the fork-only
+multi-token-prediction head used for speculative decoding.
+
+### Stock Path / Fork Path
+
+The two native build variants. Stock path = the pinned `ggml-org/llama.cpp` submodule and
+`Q2_0` files, which is what the app ships today. Fork path = the PrismML fork with
+`PQ2_0`/`PTQ1_0`/`MTP` files, gated behind `ModelDownloader.useForkQuants` and the upgrade
+gate in `native/PIN.md`.
+
+### ToolStep
+
+A visible unit of work around an answer ("Loading model", "Searched the web"), recorded on
+a message as `ToolStep(id, label, detail, status)` with `ToolStepStatus { RUNNING, DONE,
+FAILED }`. Rendered as chips by `ui/chat/ToolStepChips.kt`.
