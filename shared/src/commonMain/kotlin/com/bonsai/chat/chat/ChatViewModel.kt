@@ -91,6 +91,16 @@ class ChatViewModel(
         _state.value = _state.value.copy(toast = null)
     }
 
+    /**
+     * Shows one honest line about agent work done during the turn — a memory
+     * item that was stored, or a memory command that was refused. It is UI
+     * state only: never rendered into a prompt and never persisted onto a
+     * message, exactly like the off-state line.
+     */
+    fun postAgentNotice(text: String) {
+        _state.value = _state.value.copy(agentNotice = text)
+    }
+
     fun send(text: String, overrideSearchEnabled: Boolean? = null) {
         // Anything still being read aloud belongs to the previous turn.
         onAudioInterrupt()

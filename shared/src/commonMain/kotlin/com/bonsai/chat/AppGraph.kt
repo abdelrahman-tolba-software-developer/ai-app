@@ -1,6 +1,8 @@
 package com.bonsai.chat
 
 import com.bonsai.chat.agent.AgentGate
+import com.bonsai.chat.agent.memory.MemorySaveHook
+import com.bonsai.chat.agent.memory.MemoryStore
 import com.bonsai.chat.chat.ChatRepository
 import com.bonsai.chat.chat.ChatViewModel
 import com.bonsai.chat.download.DownloadRepository
@@ -78,6 +80,18 @@ object AppGraph {
     lateinit var agentGate: AgentGate
         private set
 
+    /**
+     * Memory Item persistence. Reached only through [MemorySaveHook], which is
+     * registered on [agentGate] — so with the assistant off no memory file is
+     * ever written, and turning it off again leaves what is stored untouched.
+     */
+    lateinit var memoryStore: MemoryStore
+        private set
+
+    /** The pre-turn hook that turns an explicit "remember that…" into a Memory Item. */
+    lateinit var memoryHook: MemorySaveHook
+        private set
+
     private lateinit var naturalTts: PhononTtsEngine
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -99,6 +113,7 @@ object AppGraph {
         // The agent gate is constructed before anything that could reach the
         // agent surface, so every later ticket has exactly one place to hook in.
         agentGate = AgentGate { settingsStore.load() }
+        memoryStore = MemoryStore(fs, root)
         // provider client is created lazily per platform; Noop until the
         // user enables web search (avoids an idle HTTP engine)
         searchProvider = if (settingsStore.load().webSearchEnabled) {
@@ -143,6 +158,14 @@ object AppGraph {
             },
             agentGate = agentGate,
         )
+        // The memory hook is registered on the gate, which is the only way it
+        // runs: an off-state turn reaches no parser and writes no file.
+        memoryHook = MemorySaveHook(
+            store = memoryStore,
+            gate = agentGate,
+            onNotice = { chat.postAgentNotice(it) },
+        )
+        agentGate.registerPreTurnHook(memoryHook)
         session = VoiceSession(
             speech = speech,
             send = { text ->
