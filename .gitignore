@@ -30,3 +30,9 @@ shared/src/androidMain/jniLibs/
 
 # Local scratch workspace (agent ticket drafts and other throwaway artefacts)
 .scratch/
+
+# Third-party agent skill packs and their lockfile (untracked, kept on disk only)
+.agents/
+.claude/
+agent/
+skills-lock.json
