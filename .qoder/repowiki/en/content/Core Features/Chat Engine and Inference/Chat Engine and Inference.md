@@ -15,16 +15,19 @@
 - [ChatScreen.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ChatScreen.kt)
 - [MessageBubble.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/MessageBubble.kt)
 - [ToolStepChips.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ToolStepChips.kt)
+- [AppGraph.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt)
+- [AppSettings.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/settings/AppSettings.kt)
 </cite>
 
 ## Update Summary
 **Changes Made**
-- Enhanced LlamaLlmEngine with improved streaming architecture using Channel.UNLIMITED buffer instead of conflate
-- Added comprehensive tool step tracking system for model loading, web search, and agent work visibility
-- Introduced ToolStepChips component for displaying agent work progress with expandable details
-- Improved MessageBubble rendering with better visual hierarchy and status indicators
-- Enhanced ChatScreen with modernized composer dock and improved user experience
-- Updated streaming token generation to preserve delta chunks without dropping content
+- Enhanced ChatViewModel with AgentGate integration for agent surface control, including pre-turn hooks and prompt block management
+- Added agentNotice field to ChatUiState for displaying agent work status messages that are UI-only and never persisted
+- Integrated prompt block management through AgentGate.promptBlocks() for tool catalogue, memory block, and plan state blocks
+- Updated system prompt construction to include agent blocks when assistant is enabled
+- Modified send() method to set agentNotice based on assistant enablement state (null when enabled, OFF_NOTICE when disabled)
+- Enhanced runTurn() with agentGate.preTurn(userText) call for agent pre-turn processing
+- Updated AppGraph initialization to wire up AgentGate with settings store and register agent hooks
 
 ## Table of Contents
 1. [Introduction](#introduction)
@@ -32,7 +35,7 @@
 3. [Core Components](#core-components)
 4. [Architecture Overview](#architecture-overview)
 5. [Detailed Component Analysis](#detailed-component-analysis)
-6. [Tool Step Tracking System](#tool-step-tracking-system)
+6. [Agent Gate Integration](#agent-gate-integration)
 7. [Enhanced UI Components](#enhanced-ui-components)
 8. [Dependency Analysis](#dependency-analysis)
 9. [Performance Considerations](#performance-considerations)
@@ -49,9 +52,10 @@ This document explains the Chat Engine and Inference system that powers on-devic
 - Performance considerations for mobile environments including memory optimization and resource cleanup
 - Integration points across the JNI boundary to the native C ABI
 - Tool step visualization showing agent work like model loading and web search operations
+- Agent gate integration controlling the agent surface with prompt block management and agent notice display
 
 ## Project Structure
-The chat engine sits above a thin platform bridge that forwards calls to a stable C ABI implemented by native code. On Android, the bridge is backed by JNI; on iOS, it uses cinterop bindings. The system now includes comprehensive tool step tracking and enhanced UI components.
+The chat engine sits above a thin platform bridge that forwards calls to a stable C ABI implemented by native code. On Android, the bridge is backed by JNI; on iOS, it uses cinterop bindings. The system now includes comprehensive tool step tracking, enhanced UI components, and agent gate integration for controlling the agent surface.
 
 ```mermaid
 graph TB
@@ -63,6 +67,8 @@ BRIDGE["LlamaNative (expect)"]
 REPO["ChatRepository"]
 MODELS["Conversation / StoredMessage / ToolStep"]
 UI["ChatScreen / MessageBubble / ToolStepChips"]
+AG["AgentGate"]
+APP["AppGraph"]
 end
 subgraph "Android"
 ANDR["LlamaNative.android"]
@@ -85,6 +91,8 @@ IOS --> ABI
 VM --> REPO
 VM --> MODELS
 VM --> UI
+VM --> AG
+APP --> AG
 UI --> MODELS
 ```
 
@@ -102,6 +110,7 @@ UI --> MODELS
 - [ChatScreen.kt:100-350](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ChatScreen.kt#L100-L350)
 - [MessageBubble.kt:53-220](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/MessageBubble.kt#L53-L220)
 - [ToolStepChips.kt:52-144](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ToolStepChips.kt#L52-L144)
+- [AppGraph.kt:80-87](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L80-L87)
 
 **Section sources**
 - [LlamaLlmEngine.kt:26-131](file://shared/src/commonMain/kotlin/com/bonsai/chat/engine/LlamaLlmEngine.kt#L26-L131)
@@ -117,17 +126,19 @@ UI --> MODELS
 - [ChatScreen.kt:100-350](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ChatScreen.kt#L100-L350)
 - [MessageBubble.kt:53-220](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/MessageBubble.kt#L53-L220)
 - [ToolStepChips.kt:52-144](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ToolStepChips.kt#L52-L144)
+- [AppGraph.kt:80-87](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L80-L87)
 
 ## Core Components
 - LlmEngine interface defines the contract for loading models, streaming turns, cancellation, and unloading.
 - LlamaLlmEngine implements the contract with enhanced streaming using Channel.UNLIMITED buffer for proper delta preservation.
 - LlamaNative is the expect abstraction over platform-specific bridges (JNI on Android, cinterop on iOS).
-- ChatViewModel orchestrates conversation lifecycle, search augmentation, reasoning level selection, streaming partitioning, persistence, and tool step tracking.
+- ChatViewModel orchestrates conversation lifecycle, search augmentation, reasoning level selection, streaming partitioning, persistence, tool step tracking, and agent gate integration.
 - ChatRepository persists conversations as JSON files.
-- ChatModels define serialized message, conversation, and tool step structures.
+- ChatModels define serialized message, conversation, and tool step structures with agent notice support.
 - ToolStepChips provides visual representation of agent work progress.
 - MessageBubble renders messages with enhanced visual hierarchy and status indicators.
-- ChatScreen manages the main chat interface with modernized composer dock.
+- ChatScreen manages the main chat interface with modernized composer dock and agent notice display.
+- AgentGate serves as the single decision point for the agent surface, controlling prompt blocks and pre-turn hooks.
 
 Key responsibilities:
 - Thread-safety: exactly one inference dispatcher ensures no concurrent decode on the native context.
@@ -135,6 +146,7 @@ Key responsibilities:
 - Context window: ModelConfig controls n_ctx and KV cache quantization.
 - Persistence: ChatRepository writes per-conversation JSON under a root directory.
 - Tool tracking: Comprehensive step tracking for model loading, web search, and agent work with status visualization.
+- Agent control: AgentGate integration for controlling the agent surface with prompt block management and agent notice display.
 
 **Section sources**
 - [LlmEngine.kt:33-60](file://shared/src/commonMain/kotlin/com/bonsai/chat/engine/LlmEngine.kt#L33-L60)
@@ -146,21 +158,27 @@ Key responsibilities:
 - [ToolStepChips.kt:52-144](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ToolStepChips.kt#L52-L144)
 - [MessageBubble.kt:53-220](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/MessageBubble.kt#L53-L220)
 - [ChatScreen.kt:100-350](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ChatScreen.kt#L100-L350)
+- [AppGraph.kt:80-87](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L80-L87)
 
 ## Architecture Overview
-The engine wraps a native bridge that exposes a narrow C ABI. On Android, JNI marshals parameters and invokes callbacks; on iOS, cinterop binds directly to the same ABI. The ViewModel composes repository, settings, and optional search augmentation around the engine with comprehensive tool step tracking.
+The engine wraps a native bridge that exposes a narrow C ABI. On Android, JNI marshals parameters and invokes callbacks; on iOS, cinterop binds directly to the same ABI. The ViewModel composes repository, settings, optional search augmentation, and agent gate around the engine with comprehensive tool step tracking and agent notice display.
 
 ```mermaid
 sequenceDiagram
 participant UI as "UI Layer"
 participant VM as "ChatViewModel"
+participant AG as "AgentGate"
 participant ENG as "LlamaLlmEngine"
 participant BR as "LlamaNative (expect)"
 participant PLAT as "Platform Bridge"
 participant NATIVE as "bonsai_* C ABI"
 UI->>VM : send(text)
 VM->>VM : putStep(LOAD, RUNNING)
-VM->>VM : build history + system prompt
+VM->>AG : preTurn(userText)
+AG-->>VM : agent pre-turn hooks
+VM->>AG : promptBlocks()
+AG-->>VM : agent blocks (tool/memory/plan)
+VM->>VM : build history + system prompt + agent blocks
 VM->>ENG : streamTurn(history, params)
 ENG->>BR : applyTemplate(...)
 BR-->>ENG : prompt string
@@ -318,19 +336,21 @@ Flow->>Eng : cancel()
 - ChatViewModel manages:
   - Lazy model loading before a turn with tool step tracking
   - Optional web search augmentation with step visualization
-  - Building the system prompt and history for the engine
+  - Building the system prompt and history for the engine with agent blocks
   - Streaming partitioning into thinking and answer sections
   - Persisting messages after each turn with embedded steps
 - ChatRepository provides list/save/delete operations over JSON files.
-- ChatModels define serialized message, conversation, and tool step structures.
+- ChatModels define serialized message, conversation, and tool step structures with agent notice support.
 
 ```mermaid
 flowchart TD
 Send(["User sends text"]) --> EnsureModel["Ensure model loaded"]
 EnsureModel --> PutLoadStep["putStep(LOAD, RUNNING)"]
-PutLoadStep --> Augment["Optional search augmentation"]
+PutLoadStep --> PreTurn["agentGate.preTurn(userText)"]
+PreTurn --> Augment["Optional search augmentation"]
 Augment --> PutSearchStep["putStep(SEARCH, RUNNING)"]
-PutSearchStep --> BuildHistory["Build system + history"]
+PutSearchStep --> GetBlocks["agentGate.promptBlocks()"]
+GetBlocks --> BuildHistory["Build system + history + agent blocks"]
 BuildHistory --> Stream["engine.streamTurn(...)"]
 Stream --> Partition["StreamPartitioner.push(delta)"]
 Partition --> UpdateState["Update StateFlow"]
@@ -375,71 +395,87 @@ Practical recovery strategies:
 - Initiate a chat session:
   - Create or open a conversation via ChatViewModel.newConversation/openConversation.
   - Ensure the model is loaded (lazy loading happens automatically on send).
-  - Call send(text) to start a turn with step tracking.
+  - Call send(text) to start a turn with step tracking and agent gate integration.
 - Handle streaming responses:
   - Observe ChatViewModel.state; streamingThinking and streamingAnswer update per chunk.
   - Stop generation with stopGeneration at any time.
 - Manage conversation state:
   - Messages are persisted after each turn with embedded steps.
   - List, delete, and reopen conversations via repository-backed methods.
+- Agent gate integration:
+  - Agent notice is displayed when assistant is off, providing honest feedback about agent work.
+  - Prompt blocks are managed through AgentGate for tool catalogue, memory, and plan state.
 
-## Tool Step Tracking System
+## Agent Gate Integration
 
-### ToolStep Data Structure
-The system introduces comprehensive tool step tracking to visualize agent work during turns:
+### AgentGate Interface and Functionality
+The AgentGate serves as the single decision point for the entire agent surface, controlling whether agent features are enabled and managing agent-related functionality:
 
-- **ToolStep**: Represents one visible unit of agent work with label, detail, and status
-- **ToolStepStatus**: Enum with RUNNING, DONE, and FAILED states
-- **ToolStepChips**: Composable component for displaying step progress with expandable details
+- **isEnabled**: Returns current agent enablement state from settings
+- **preTurn(userText)**: Executes agent pre-turn hooks (memory save, forget, schedule) only when agent is enabled
+- **promptBlocks()**: Returns agent prompt blocks (tool catalogue, memory block, plan state) only when agent is enabled
+- **registerPreTurnHook(hook)**: Registers hooks that execute during pre-turn processing
 
-Key features:
-- Step tracking for model loading ("Loading model", "Loaded model")
-- Web search integration with source visualization
-- Status indicators with visual feedback (waveform for running, checkmark for done, warning for failed)
-- Expandable detail view showing concrete execution information
-- Persistent storage of steps with messages
+Key behaviors:
+- When agent is off, preTurn executes no parsers and creates no plans
+- When agent is off, promptBlocks returns empty list, providing plain system prompt and history
+- All agent entry points are registered on the gate, ensuring consistent behavior
+- Settings are read live, so toggling agent enablement affects the next turn immediately
 
 ```mermaid
-classDiagram
-class ToolStep {
-+id : String
-+label : String
-+detail : String
-+status : ToolStepStatus
-}
-class ToolStepStatus {
-<<enumeration>>
-RUNNING
-DONE
-FAILED
-}
-class ToolStepChips {
-+steps : ToolStep[]
-+stateKey : String
-}
-class StepRow {
-+step : ToolStep
-}
-ToolStepChips --> ToolStep : contains
-StepRow --> ToolStep : displays
+flowchart TD
+PreTurn["agentGate.preTurn(userText)"] --> CheckEnabled{"agentGate.isEnabled?"}
+CheckEnabled --> |true| ExecuteHooks["Execute registered hooks"]
+CheckEnabled --> |false| SkipHooks["Skip all hooks"]
+ExecuteHooks --> MemorySave["Memory save hook"]
+ExecuteHooks --> MemoryForget["Memory forget hook"]
+ExecuteHooks --> Schedule["Schedule hook"]
+PromptBlocks["agentGate.promptBlocks()"] --> CheckEnabled2{"agentGate.isEnabled?"}
+CheckEnabled2 --> |true| ReturnBlocks["Return agent blocks"]
+CheckEnabled2 --> |false| ReturnEmpty["Return empty list"]
 ```
 
 **Diagram sources**
-- [ChatModels.kt:38-43](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatModels.kt#L38-L43)
-- [ToolStepChips.kt:52-144](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ToolStepChips.kt#L52-L144)
+- [ChatViewModel.kt:192-238](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatViewModel.kt#L192-L238)
+- [AppGraph.kt:80-87](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L80-L87)
 
-### Step Lifecycle Management
-The ChatViewModel manages step lifecycle throughout the turn process:
+### Agent Notice System
+The agent notice system provides UI-only feedback about agent work without persisting sensitive information:
 
-1. **Model Loading Steps**: Track loading progress and timing
-2. **Search Steps**: Monitor web search execution and results
-3. **Status Updates**: Convert RUNNING steps to FAILED on completion
-4. **Persistence**: Embed completed steps into stored messages
+- **postAgentNotice(text)**: Sets the agent notice in ChatUiState for display
+- **agentNotice field**: UI-only field that is never rendered into prompts or persisted to messages
+- **OFF_NOTICE constant**: Standard message shown when assistant is off ("the assistant is off — this is plain chat")
+- **Display logic**: Shows agent notice below search notice but above composer dock
+
+Implementation details:
+- Agent notice is set to null when agent is enabled
+- Agent notice is set to OFF_NOTICE when agent is disabled
+- Notice is cleared when new turn starts
+- Displayed with subtle styling (no warning colors or icons) since off-state is default
 
 **Section sources**
-- [ChatModels.kt:38-43](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatModels.kt#L38-L43)
-- [ToolStepChips.kt:52-144](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ToolStepChips.kt#L52-L144)
-- [ChatViewModel.kt:119-234](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatViewModel.kt#L119-L234)
+- [ChatViewModel.kt:94-102](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatViewModel.kt#L94-L102)
+- [ChatViewModel.kt:141-143](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatViewModel.kt#L141-L143)
+- [ChatModels.kt:66-71](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatModels.kt#L66-L71)
+- [ChatScreen.kt:276-286](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ChatScreen.kt#L276-L286)
+
+### Prompt Block Management
+Agent prompt blocks provide additional context to the model when agent features are enabled:
+
+- **Tool catalogue**: Available tools and their descriptions
+- **Memory block**: Relevant stored memories and context
+- **Plan state**: Current execution plan and progress
+- **Block assembly**: Blocks are appended to system prompt when agent is enabled
+
+Integration with system prompt:
+- Base system prompt: "You are Bonsai, a helpful on-device assistant."
+- Search context block added when web search is used
+- Agent blocks appended after search context when agent is enabled
+- Empty agent blocks when agent is disabled (plain chat mode)
+
+**Section sources**
+- [ChatViewModel.kt:225-238](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatViewModel.kt#L225-L238)
+- [AppGraph.kt:193-225](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L193-L225)
 
 ## Enhanced UI Components
 
@@ -477,17 +513,19 @@ The ChatScreen has been modernized with improved layout and user experience:
 - **Improved Empty State**: Better empty state with voice integration
 - **Responsive Layout**: Better spacing and alignment for different screen sizes
 - **Settings Integration**: Direct settings updates without toast notifications
+- **Agent Notice Display**: Subtle display of agent work status below search notice
 
 **Section sources**
 - [MessageBubble.kt:53-220](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/MessageBubble.kt#L53-L220)
 - [ChatScreen.kt:100-350](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ChatScreen.kt#L100-L350)
 
 ## Dependency Analysis
-The engine depends on the platform bridge, which depends on the native C ABI. The ViewModel composes repository, settings, and optional augmentation around the engine with comprehensive tool step tracking.
+The engine depends on the platform bridge, which depends on the native C ABI. The ViewModel composes repository, settings, optional augmentation, and agent gate around the engine with comprehensive tool step tracking and agent notice display.
 
 ```mermaid
 graph LR
 VM["ChatViewModel"] --> ENG["LlamaLlmEngine"]
+VM --> AG["AgentGate"]
 ENG --> IFACE["LlmEngine"]
 ENG --> BR["LlamaNative"]
 BR --> ANDR["LlamaNative.android"]
@@ -501,6 +539,8 @@ VM --> UI["ChatScreen"]
 UI --> BUBBLE["MessageBubble"]
 BUBBLE --> STEPS["ToolStepChips"]
 STEPS --> MODELS
+APP["AppGraph"] --> AG
+APP --> VM
 ```
 
 **Diagram sources**
@@ -516,6 +556,7 @@ STEPS --> MODELS
 - [ChatScreen.kt:100-350](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ChatScreen.kt#L100-L350)
 - [MessageBubble.kt:53-220](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/MessageBubble.kt#L53-L220)
 - [ToolStepChips.kt:52-144](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ToolStepChips.kt#L52-L144)
+- [AppGraph.kt:80-87](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L80-L87)
 
 **Section sources**
 - [ChatViewModel.kt:29-251](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatViewModel.kt#L29-L251)
@@ -530,6 +571,7 @@ STEPS --> MODELS
 - [ChatScreen.kt:100-350](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ChatScreen.kt#L100-L350)
 - [MessageBubble.kt:53-220](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/MessageBubble.kt#L53-L220)
 - [ToolStepChips.kt:52-144](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ToolStepChips.kt#L52-L144)
+- [AppGraph.kt:80-87](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L80-L87)
 
 ## Performance Considerations
 - Single inference dispatcher:
@@ -549,6 +591,10 @@ STEPS --> MODELS
 - **New** Tool step tracking:
   - Efficient step management with minimal overhead through putStep method.
   - Animated visibility for step expansion reduces unnecessary recomposition.
+- **New** Agent gate efficiency:
+  - Agent checks are lightweight boolean operations that don't impact performance when disabled.
+  - Prompt blocks are only constructed when agent is enabled, avoiding unnecessary overhead.
+  - Agent notices are UI-only state that doesn't affect persistence or prompt construction.
 
 ## Troubleshooting Guide
 Common issues and remedies:
@@ -570,6 +616,10 @@ Common issues and remedies:
 - **New** Streaming issues:
   - Verify Channel.UNLIMITED buffer is working correctly.
   - Check that delta chunks are not being dropped due to buffer overflow.
+- **New** Agent gate issues:
+  - Verify agent notice is displaying correctly when assistant is off.
+  - Check that prompt blocks are only included when agent is enabled.
+  - Ensure agent hooks are not executing when assistant is disabled.
 
 **Section sources**
 - [LlamaLlmEngine.kt:39-59](file://shared/src/commonMain/kotlin/com/bonsai/chat/engine/LlamaLlmEngine.kt#L39-L59)
@@ -580,4 +630,4 @@ Common issues and remedies:
 - [ToolStepChips.kt:52-144](file://shared/src/commonMain/kotlin/com/bonsai/chat/ui/chat/ToolStepChips.kt#L52-L144)
 
 ## Conclusion
-The Chat Engine and Inference system provides a robust, thread-safe wrapper around a stable native C ABI with enhanced streaming capabilities and comprehensive tool step tracking. It delivers real-time streaming with proper backpressure handling using Channel.UNLIMITED buffer, manages conversation state and persistence, handles errors gracefully, and provides rich visual feedback through tool step chips. Platform bridges abstract JNI and cinterop details, while the ViewModel orchestrates search augmentation, reasoning levels, UI state, and agent work visualization. For mobile performance, the design emphasizes serialized inference, memory-aware configuration, battery-conscious reasoning, timely resource cleanup, and efficient tool step management. The enhanced UI components provide better user experience with modernized layouts and clear status indicators.
+The Chat Engine and Inference system provides a robust, thread-safe wrapper around a stable native C ABI with enhanced streaming capabilities, comprehensive tool step tracking, and full agent gate integration. It delivers real-time streaming with proper backpressure handling using Channel.UNLIMITED buffer, manages conversation state and persistence, handles errors gracefully, and provides rich visual feedback through tool step chips and agent notices. Platform bridges abstract JNI and cinterop details, while the ViewModel orchestrates search augmentation, reasoning levels, UI state, agent work visualization, and agent gate control. For mobile performance, the design emphasizes serialized inference, memory-aware configuration, battery-conscious reasoning, timely resource cleanup, efficient tool step management, and lightweight agent gate operations. The enhanced UI components provide better user experience with modernized layouts, clear status indicators, and subtle agent notice display. The agent gate integration ensures that agent features are completely disabled when the assistant is off, providing a clean separation between plain chat mode and full agent capabilities.

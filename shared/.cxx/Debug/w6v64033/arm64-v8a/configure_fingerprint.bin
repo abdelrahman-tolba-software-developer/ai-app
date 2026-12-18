@@ -2,64 +2,64 @@ C/C++ Structured Log<
 :
 8/Users/abdelrhmanabdelsalam/ai-app/native/CMakeLists.txtC
 A
-?com.android.build.gradle.internal.cxx.io.EncodedFileFingerPrint	Íæ™«¨4© ðôßª¨4F
+?com.android.build.gradle.internal.cxx.io.EncodedFileFingerPrint	Ç™¾µ¨4© ß•ö°¨4F
 D
-B/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/CMakeLists.txt	Íæ™«¨4˜W Ñÿ«Ð§4N
+B/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/CMakeLists.txt	Ç™¾µ¨4˜W Ñÿ«Ð§4N
 L
-J/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/build-info.cmake	Íæ™«¨4§
+J/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/build-info.cmake	Ç™¾µ¨4§
  Øÿ«Ð§4J
 H
-F/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/common.cmake	Íæ™«¨4© Øÿ«Ð§4K
+F/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/common.cmake	Ç™¾µ¨4© Øÿ«Ð§4K
 I
-G/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/license.cmake	Íæ™«¨4Ÿ Ùÿ«Ð§4S
+G/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/license.cmake	Ç™¾µ¨4Ÿ Ùÿ«Ð§4S
 Q
-O/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/llama-config.cmake.in	Íæ™«¨4þ Ùÿ«Ð§4K
+O/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/llama-config.cmake.in	Ç™¾µ¨4þ Ùÿ«Ð§4K
 I
-G/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/win-app.cmake	Íæ™«¨4ì Ùÿ«Ð§4K
+G/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/win-app.cmake	Ç™¾µ¨4ì Ùÿ«Ð§4K
 I
-G/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/CMakeLists.txt	Íæ™«¨4	±° ˜¬Ð§4O
+G/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/CMakeLists.txt	Ç™¾µ¨4	±° ˜¬Ð§4O
 M
-K/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/cmake/common.cmake	Íæ™«¨4
+K/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/cmake/common.cmake	Ç™¾µ¨4
 ¹- ˜¬Ð§4W
 U
-S/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/cmake/ggml-config.cmake.in	Íæ™«¨4þB ˜¬Ð§4O
+S/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/cmake/ggml-config.cmake.in	Ç™¾µ¨4þB ˜¬Ð§4O
 M
-K/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/CMakeLists.txt	Íæ™«¨4ú× ›¬Ð§4X
+K/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/CMakeLists.txt	Ç™¾µ¨4ú× ›¬Ð§4X
 V
-T/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/CMakeLists.txt	Íæ™«¨4ƒ ¡¬Ð§4J
+T/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/CMakeLists.txt	Ç™¾µ¨4ƒ ¡¬Ð§4J
 H
-F/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/CMakeLists.txt	Íæ™«¨4Œ ë†¬Ð§4M
+F/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/CMakeLists.txt	Ç™¾µ¨4Œ ë†¬Ð§4M
 K
-I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/CMakeLists.txt	Íæ™«¨4‹ Í‰¬Ð§4R
+I/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/CMakeLists.txt	Ç™¾µ¨4‹ Í‰¬Ð§4R
 P
-N/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/hash/CMakeLists.txt	Íæ™«¨4ò Ð‰¬Ð§4W
+N/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/hash/CMakeLists.txt	Ç™¾µ¨4ò Ð‰¬Ð§4W
 U
-S/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/miniaudio/CMakeLists.txt	Íæ™«¨4õ Ó‰¬Ð§4V
+S/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/miniaudio/CMakeLists.txt	Ç™¾µ¨4õ Ó‰¬Ð§4V
 T
-R/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/nlohmann/CMakeLists.txt	Íæ™«¨4í Þ‰¬Ð§4V
+R/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/nlohmann/CMakeLists.txt	Ç™¾µ¨4í Þ‰¬Ð§4V
 T
-R/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/sheredom/CMakeLists.txt	Íæ™«¨4ñ ã‰¬Ð§4S
+R/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/sheredom/CMakeLists.txt	Ç™¾µ¨4ñ ã‰¬Ð§4S
 Q
-O/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/wuffs/CMakeLists.txt	Íæ™«¨4Ð ä‰¬Ð§4h
+O/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/wuffs/CMakeLists.txt	Ç™¾µ¨4Ð ä‰¬Ð§4h
 f
-d/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/arm64-v8a/additional_project_files.txt	Íæ™«¨4Ã ¢æ™«¨4e
+d/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/arm64-v8a/additional_project_files.txt	Ç™¾µ¨4Ã º™¾µ¨4e
 c
-a/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/arm64-v8a/android_gradle_build.json	Íæ™«¨4¾/ £æ™«¨4j
+a/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/arm64-v8a/android_gradle_build.json	Ç™¾µ¨4¾/ »™¾µ¨4j
 h
-f/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/arm64-v8a/android_gradle_build_mini.json	Íæ™«¨4«* Ææ™«¨4W
+f/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/arm64-v8a/android_gradle_build_mini.json	Ç™¾µ¨4«* Ä™¾µ¨4W
 U
-S/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/arm64-v8a/build.ninja	Íæ™«¨4¹ž æ™«¨4[
+S/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/arm64-v8a/build.ninja	Ç™¾µ¨4¹ž §™¾µ¨4[
 Y
-W/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/arm64-v8a/build.ninja.txt	Íæ™«¨4`
+W/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/arm64-v8a/build.ninja.txt	Ç™¾µ¨4`
 ^
-\/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/arm64-v8a/build_file_index.txt	Íæ™«¨4  î”ÐÑ§4a
+\/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/arm64-v8a/build_file_index.txt	Ç™¾µ¨4  î”ÐÑ§4a
 _
-]/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/arm64-v8a/compile_commands.json	Íæ™«¨4™¡ €æ™«¨4e
+]/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/arm64-v8a/compile_commands.json	Ç™¾µ¨4™¡ ¦™¾µ¨4e
 c
-a/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/arm64-v8a/compile_commands.json.bin	Íæ™«¨4Â‘ €æ™«¨4k
+a/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/arm64-v8a/compile_commands.json.bin	Ç™¾µ¨4Â‘ ¦™¾µ¨4k
 i
-g/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/arm64-v8a/metadata_generation_command.txt	Íæ™«¨4Þ í”ÐÑ§4^
+g/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/arm64-v8a/metadata_generation_command.txt	Ç™¾µ¨4Þ í”ÐÑ§4^
 \
-Z/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/arm64-v8a/prefab_config.json	Íæ™«¨4( í”ÐÑ§4c
+Z/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/arm64-v8a/prefab_config.json	Ç™¾µ¨4( í”ÐÑ§4c
 a
-_/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/arm64-v8a/symbol_folder_index.txt	Íæ™«¨4^ î”ÐÑ§4
+_/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/Debug/w6v64033/arm64-v8a/symbol_folder_index.txt	Ç™¾µ¨4^ î”ÐÑ§4

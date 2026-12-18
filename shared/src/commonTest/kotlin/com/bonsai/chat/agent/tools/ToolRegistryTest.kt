@@ -1,0 +1,124 @@
+package com.bonsai.chat.agent.tools
+
+import com.bonsai.chat.agent.testing.FakeTool
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * The registry's contract: what the model may invoke is declared data, checked
+ * once at construction, and an unknown name from the model is a question with a
+ * null answer rather than a crash.
+ */
+class ToolRegistryTest {
+
+    @Test
+    fun aWellFormedRegistryExposesItsToolsInRegistrationOrder() {
+        val maps = MapsSearchTool()
+        val other = FakeTool(name = "fake.tool")
+        val registry = ToolRegistry(listOf(maps, other))
+
+        assertEquals(2, registry.size)
+        assertEquals(listOf("maps.search", "fake.tool"), registry.names())
+        assertEquals(listOf(maps, other), registry.all())
+        assertTrue("maps.search" in registry)
+        assertFalse("whatsapp.open_chat" in registry)
+    }
+
+    @Test
+    fun anUnknownNameFromTheModelIsNullAndNeverAnException() {
+        val registry = ToolRegistry(listOf(MapsSearchTool()))
+
+        assertNull(registry.find("whatsapp.open_chat"), "an invented name resolves to nothing")
+        assertNull(registry.find(""), "and so does a blank one")
+    }
+
+    @Test
+    fun aDuplicateNameIsRejectedAtConstruction() {
+        val failure = assertFailsWith<IllegalArgumentException> {
+            ToolRegistry(listOf(MapsSearchTool(), MapsSearchTool()))
+        }
+        assertTrue(failure.message.orEmpty().contains("duplicate"), failure.message.orEmpty())
+    }
+
+    @Test
+    fun aNameThatIsNotNamespacedLowerSnakeCaseIsRejected() {
+        listOf("maps", "Maps.Search", "maps search", "maps..search", "1maps.search")
+            .forEach { bad ->
+                assertFailsWith<IllegalArgumentException>("expected '$bad' to be refused") {
+                    ToolRegistry(listOf(FakeTool(name = bad)))
+                }
+            }
+    }
+
+    @Test
+    fun aToolWithoutADescriptionIsRejected() {
+        assertFailsWith<IllegalArgumentException> {
+            ToolRegistry(listOf(FakeTool(name = "fake.tool", description = "   ")))
+        }
+    }
+
+    @Test
+    fun anArgumentNameThatIsNotLowerSnakeCaseIsRejected() {
+        assertFailsWith<IllegalArgumentException> {
+            ToolRegistry(listOf(FakeTool(name = "fake.tool", args = listOf(FakeTool.arg("Query")))))
+        }
+    }
+
+    @Test
+    fun aDuplicateArgumentNameIsRejected() {
+        assertFailsWith<IllegalArgumentException> {
+            ToolRegistry(
+                listOf(
+                    FakeTool(
+                        name = "fake.tool",
+                        args = listOf(FakeTool.arg("query"), FakeTool.arg("query")),
+                    ),
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun theCatalogueRendersOneLinePerToolWithRequiredArgumentsFirst() {
+        val registry = ToolRegistry(
+            listOf(
+                FakeTool(
+                    name = "fake.tool",
+                    description = "A scripted tool.",
+                    args = listOf(
+                        FakeTool.arg("optional_one", required = false),
+                        FakeTool.arg("required_one"),
+                    ),
+                ),
+            ),
+        )
+
+        assertEquals(
+            "fake.tool(required_one:string, optional_one:string?) — A scripted tool.",
+            registry.catalogue(),
+        )
+    }
+
+    @Test
+    fun theMapsCatalogueLineNamesTheToolAndItsRequiredArgument() {
+        val line = ToolRegistry(listOf(MapsSearchTool())).catalogue()
+
+        assertTrue(line.startsWith("maps.search(query:string) — "), line)
+        assertTrue(line.contains("Search the maps application"), line)
+    }
+
+    @Test
+    fun aRegistryDoesNotChangeWhenTheListItWasBuiltFromDoes() {
+        val tools = mutableListOf<Tool>(MapsSearchTool())
+        val registry = ToolRegistry(tools)
+
+        tools += FakeTool(name = "fake.tool")
+
+        assertEquals(1, registry.size, "the registry is immutable once built")
+        assertFalse("fake.tool" in registry)
+    }
+}

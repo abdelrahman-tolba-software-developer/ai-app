@@ -2,6 +2,7 @@ package com.bonsai.chat.agent.tools
 
 import com.bonsai.chat.agent.platform.MonotonicClock
 import com.bonsai.chat.agent.platform.PlatformIntegrations
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -30,6 +31,18 @@ interface Tool {
     val confirmation: ConfirmationPolicy
 
     val retrySafety: RetrySafety
+
+    /**
+     * True only when this tool's effect can be read back from the target
+     * system afterwards.
+     *
+     * Verifiability is a per-tool property, declared as data rather than
+     * inferred from the tool's name: a tool that cannot be read back settles
+     * `LAUNCHED` with outcome `UNVERIFIABLE`, and the sentence the user is
+     * shown says the action was opened and that the assistant cannot tell what
+     * happened next. It never upgrades to `COMPLETED`.
+     */
+    val verifiable: Boolean
 
     /** False for anything that opens another application. */
     val backgroundCapable: Boolean
@@ -67,13 +80,34 @@ data class ToolResult(
     /** One line for the plan state block. */
     val summary: String,
     val failure: FailureKind? = null,
+    /**
+     * What an independent read-back of a verifiable write found, and null for
+     * every tool that attempts no read-back. This is the only honest signal
+     * that separates a write that was *confirmed* from one merely *acknowledged*:
+     *  - `true` — the effect was re-read from the target system and matched, so
+     *    [com.bonsai.chat.agent.settle] answers `VERIFIED`;
+     *  - `false` — the target returned a reference for the write but the
+     *    read-back could not confirm it (unreadable, or gone when it should be
+     *    there), so the step settles `COMPLETED`, never `VERIFIED`;
+     *  - `null` — no read-back was attempted, so a verifiable external tool
+     *    settles `LAUNCHED` exactly as before.
+     *
+     * It is a trailing, defaulted field so every existing construction — named
+     * or positional — is unchanged, and only the calendar write tools set it.
+     */
+    val verified: Boolean? = null,
 )
 
 /**
  * The closed set of failures the UI and the phrase generator both understand.
  * Every value maps to a sentence written for the user, never an internal
  * error string.
+ *
+ * Serializable because a persisted Plan step records the [FailureKind] it
+ * settled with, so the report sentence can be regenerated from the file with no
+ * model turn (ADR 0006). The annotation is additive — the values are unchanged.
  */
+@Serializable
 enum class FailureKind {
     PERMISSION_DENIED,
     APP_NOT_INSTALLED,

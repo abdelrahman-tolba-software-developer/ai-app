@@ -1,6 +1,7 @@
 package com.bonsai.chat.ui.settings
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bonsai.chat.AppGraph
+import com.bonsai.chat.agent.schedule.SchedulePhrases
 import com.bonsai.chat.download.ModelState
 import com.bonsai.chat.download.ModelStatus
 import com.bonsai.chat.models.BonsaiModel
@@ -65,6 +68,7 @@ import com.bonsai.chat.ui.theme.Shapes
 import com.bonsai.chat.ui.theme.Spacing
 import com.bonsai.chat.ui.theme.statusColors
 import com.bonsai.chat.ui.theme.tabular
+import kotlinx.coroutines.launch
 
 /**
  * Settings (plan §Compose UI): reasoning default, global web search, a
@@ -77,7 +81,12 @@ import com.bonsai.chat.ui.theme.tabular
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onOpenMemory: () -> Unit = {},
+    onOpenSchedules: () -> Unit = {},
+    onOpenActionLog: () -> Unit = {},
+) {
     val states by AppGraph.downloadRepo.states.collectAsState()
     val scheme = MaterialTheme.colorScheme
     var settings by remember { mutableStateOf(AppGraph.settings()) }
@@ -107,30 +116,6 @@ fun SettingsScreen(onBack: () -> Unit) {
                     color = scheme.onSurfaceVariant,
                 )
             }
-        }
-
-        SectionCard(
-            title = "Assistant",
-            subtitle = "Off by default — with it off this is a plain chat app and nothing acts " +
-                "on your behalf. Turning it on adds tools that can open other apps (dialler, " +
-                "WhatsApp, Maps, calendar), memory that keeps the facts you ask it to remember, " +
-                "plans that survive interruption, and reminders. It asks for nothing when you " +
-                "switch it on, and switching it off again never deletes anything already stored.",
-        ) {
-            ToggleRow(
-                title = "Assistant",
-                description = if (settings.agentEnabled) {
-                    "On. Turn it off to go back to plain chat — stored plans, memories and " +
-                        "reminders stay on this device and are reachable again when you turn it on."
-                } else {
-                    "Off. Replies are ordinary chat; nothing is created, remembered or scheduled."
-                },
-                checked = settings.agentEnabled,
-                onChecked = {
-                    AppGraph.setAgentEnabled(it)
-                    update(settings.copy(agentEnabled = it))
-                },
-            )
         }
 
         SectionCard(
@@ -283,6 +268,60 @@ fun SettingsScreen(onBack: () -> Unit) {
                 )
             }
         }
+
+        // The Assistant and Permissions sections sit AFTER the settings every
+        // user already knows — reasoning, connectivity, token, voice, catalogue
+        // and storage — so an upgrade does not push the familiar controls below
+        // two new sections. They are the newest additions and the least used, so
+        // they come last rather than first.
+        SectionCard(
+            title = "Assistant",
+            subtitle = "Off by default — with it off this is a plain chat app and nothing acts " +
+                "on your behalf. Turning it on adds tools that can open other apps (dialler, " +
+                "WhatsApp, Maps, calendar), memory that keeps the facts you ask it to remember, " +
+                "plans that survive interruption, and reminders. It asks for nothing when you " +
+                "switch it on, and switching it off again never deletes anything already stored.",
+        ) {
+            ToggleRow(
+                title = "Assistant",
+                description = if (settings.agentEnabled) {
+                    "On. It still asks before anything leaves the app: a confirmation card names " +
+                        "the action and its exact details, and nothing runs until you approve. Turn " +
+                        "it off to go back to plain chat — stored plans, memories and reminders stay " +
+                        "on this device and are reachable again when you turn it on."
+                } else {
+                    "Off. Replies are ordinary chat; nothing is created, remembered or scheduled."
+                },
+                checked = settings.agentEnabled,
+                onChecked = {
+                    AppGraph.setAgentEnabled(it)
+                    // One write, not two. setAgentEnabled already persisted the
+                    // switch (and the sticky engagement flag) and refreshed the
+                    // chat view model, so re-read the fresh settings for the UI
+                    // rather than writing a second, possibly stale, copy back.
+                    settings = AppGraph.settings()
+                },
+            )
+            HorizontalDivider(color = scheme.outlineVariant)
+            NotificationPermissionRow(agentEnabled = settings.agentEnabled)
+            // The inspector is reachable only with the assistant on: with it off
+            // this is a plain chat app, nothing is stored or retrieved, and there
+            // is no memory surface to open. Turning the assistant off never
+            // deletes what is stored, so the row simply hides rather than warning.
+            if (settings.agentEnabled) {
+                HorizontalDivider(color = scheme.outlineVariant)
+                MemoryRow(onOpen = onOpenMemory)
+                HorizontalDivider(color = scheme.outlineVariant)
+                SchedulesRow(onOpen = onOpenSchedules)
+                HorizontalDivider(color = scheme.outlineVariant)
+                ActionLogRow(onOpen = onOpenActionLog)
+            }
+        }
+
+        // Every approval the assistant holds, with a Revoke action that takes
+        // effect at once (ADR 0005). Shown regardless of the switch above:
+        // withdrawing an approval is a user right, not an agent action.
+        PermissionsSection()
 
         Button(
             onClick = onBack,
@@ -548,6 +587,159 @@ private fun ToggleRow(
             )
         }
         Switch(checked = checked, onCheckedChange = onChecked)
+    }
+}
+
+/**
+ * The deliberate, gated foreground path to notification authorization.
+ *
+ * The row is the only place the app asks for permission to post notifications,
+ * and it asks only when the user taps Allow with the assistant on. Nothing is
+ * requested from a background pass and nothing is requested as a side effect of
+ * arming a reminder — with the assistant off the row explains that notifications
+ * belong to the assistant and offers no button. A reminder that cannot post a
+ * notification still fires as an in-app banner, so allowing is optional.
+ */
+@Composable
+private fun NotificationPermissionRow(agentEnabled: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val scope = rememberCoroutineScope()
+    val authorized by AppGraph.notificationAuthorized.collectAsState()
+
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                Text("Notifications", style = MaterialTheme.typography.titleSmall)
+                if (agentEnabled) {
+                    // Reflect the real authorization state at a glance, not only in
+                    // body copy: green once the OS has granted posting, neutral when
+                    // it has not. The Allow button is the deliberate, foreground path
+                    // from one to the other — so the pill and the button never disagree.
+                    Tag(
+                        text = if (authorized) "Allowed" else "Not allowed",
+                        container = if (authorized) statusColors.successContainer else scheme.surfaceVariant,
+                        contentColor = if (authorized) statusColors.onSuccessContainer else scheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Text(
+                if (agentEnabled) {
+                    SchedulePhrases.notificationsBody(authorized)
+                } else {
+                    "Turn the assistant on to allow reminder notifications."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+            )
+        }
+        // The button appears only with the assistant on and only while
+        // unauthorized, so the request is always a deliberate foreground tap.
+        if (agentEnabled && !authorized) {
+            Button(
+                onClick = { scope.launch { AppGraph.requestNotificationAuthorization() } },
+                shape = Shapes.chip,
+                modifier = Modifier.height(40.dp),
+            ) { Text("Allow", style = MaterialTheme.typography.labelMedium) }
+        }
+    }
+}
+
+/**
+ * The tappable row into the memory inspector. Shown only with the assistant on
+ * (see the Assistant section), so it never opens a surface over a store the gate
+ * has not been asked to build. It states plainly that opening it changes nothing
+ * — the inspector is where you look, edit and forget, and forgetting there is a
+ * restorable tombstone, never an erasure.
+ */
+@Composable
+private fun MemoryRow(onOpen: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen)
+            .padding(vertical = Spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Memory", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "See, edit, forget and export everything the assistant remembers about you. " +
+                    "Forgetting here is restorable for 30 days, never an erasure.",
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+            )
+        }
+        ChevronIcon(size = 20.dp)
+    }
+}
+
+/**
+ * Navigation row to the schedules screen. Shown only while the assistant is on,
+ * matching the memory row's gating: with the assistant off there is nothing armed
+ * and no schedule surface to open.
+ */
+@Composable
+private fun SchedulesRow(onOpen: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen)
+            .padding(vertical = Spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Schedules", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "Every reminder and automation the assistant has armed, with its " +
+                    "mode, next fire time and state. Cancel is immediate.",
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+            )
+        }
+        ChevronIcon(size = 20.dp)
+    }
+}
+
+/**
+ * Navigation row to the action log. Shown only while the assistant is on: the
+ * log is derived from persisted plans, and with the assistant off no plan is
+ * created or dispatched, so there is nothing to show.
+ */
+@Composable
+private fun ActionLogRow(onOpen: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen)
+            .padding(vertical = Spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Action log", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "Everything the assistant attempted, grouped by day. Each line " +
+                    "says what actually happened — an unverifiable hand-off is " +
+                    "never shown as completed.",
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+            )
+        }
+        ChevronIcon(size = 20.dp)
     }
 }
 

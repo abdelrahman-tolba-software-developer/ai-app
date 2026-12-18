@@ -1,11 +1,11 @@
 package com.bonsai.chat.agent.memory
 
 /**
- * The intent a Memory Command expresses. `SAVE` is the only intent this ticket
- * owns; forget and inspect arrive with their own tickets and slot into the same
- * table without touching the parser's shape.
+ * The intent a Memory Command expresses. `SAVE` and `FORGET` are the two
+ * intents the memory layer owns; inspect arrives with its own ticket and slots
+ * into the same table without touching the parser's shape.
  */
-enum class MemoryIntent { SAVE }
+enum class MemoryIntent { SAVE, FORGET }
 
 /** The language an instruction was written in, and therefore the language of its refusal. */
 enum class MemoryLanguage { ENGLISH, ARABIC }
@@ -71,7 +71,24 @@ object MemoryIntentTable {
         instructionShaped = regex("^$verb$ADV$"),
     )
 
-    /** English save forms, in precedence order. */
+    /**
+     * One forget form. The shape is identical to [form] — same anchors, same
+     * single capture group, same instruction-shaped twin — so a forget form can
+     * never be looser or tighter than a save form in the other language.
+     */
+    private fun forgetForm(
+        language: MemoryLanguage,
+        id: String,
+        verb: String,
+    ): MemoryForm = MemoryForm(
+        intent = MemoryIntent.FORGET,
+        language = language,
+        id = id,
+        resolvable = regex("^$verb$ADV (.+)$"),
+        instructionShaped = regex("^$verb$ADV$"),
+    )
+
+    /** English forms, save first then forget, in precedence order. */
     private val englishForms: List<MemoryForm> = listOf(
         form(MemoryLanguage.ENGLISH, "save.remember", "remember$SEP$EN_THAT"),
         form(
@@ -86,9 +103,24 @@ object MemoryIntentTable {
         ),
         form(MemoryLanguage.ENGLISH, "save.note", "note$SEP that"),
         form(MemoryLanguage.ENGLISH, "save.keep_in_mind", "keep in mind$SEP$EN_THAT"),
+
+        // Forget forms. Declaration order is precedence and is identical in both
+        // languages, and each English form below has exactly one Arabic
+        // counterpart with the same optional slots in the same positions.
+        forgetForm(
+            MemoryLanguage.ENGLISH,
+            "forget.forget",
+            "forget$SEP(?: what i told you| what i said)?(?: about)?",
+        ),
+        forgetForm(
+            MemoryLanguage.ENGLISH,
+            "forget.delete",
+            "delete$SEP(?: the)? memory(?: about)?",
+        ),
+        forgetForm(MemoryLanguage.ENGLISH, "forget.stop_remembering", "stop remembering$SEP"),
     )
 
-    /** Arabic save forms, same intents in the same order. */
+    /** Arabic forms, the same intents in the same order as [englishForms]. */
     private val arabicForms: List<MemoryForm> = listOf(
         form(MemoryLanguage.ARABIC, "save.tadhakkar", "تذكر$SEP$AR_THAT"),
         form(
@@ -99,6 +131,23 @@ object MemoryIntentTable {
         form(MemoryLanguage.ARABIC, "save.la_tansa", "لا تنس(?:ي)?$SEP$AR_THAT"),
         form(MemoryLanguage.ARABIC, "save.sajjil", "سجل$SEP$AR_THAT"),
         form(MemoryLanguage.ARABIC, "save.da_fi_iatibarik", "ضع في اعتبارك$SEP$AR_THAT"),
+
+        // The Arabic forget forms, in the same order and with the same optional
+        // slots as their English counterparts above. `انسى` folds to `انسي`
+        // through [MemoryText.foldChar], so one source covers both spellings,
+        // exactly as `ما أخبرتك` and `ما قلت لك` cover the two documented
+        // openings the English `what i told you` / `what i said` cover.
+        forgetForm(
+            MemoryLanguage.ARABIC,
+            "forget.forget",
+            "انس(?:ى)?$SEP(?: ما أخبرتك| ما قلت لك)?(?: عن)?",
+        ),
+        forgetForm(
+            MemoryLanguage.ARABIC,
+            "forget.delete",
+            "احذف$SEP(?: الذاكرة)?(?: عن)?",
+        ),
+        forgetForm(MemoryLanguage.ARABIC, "forget.stop_remembering", "توقف عن تذكر$SEP"),
     )
 
     /** Every form of every intent, English first, then Arabic. */

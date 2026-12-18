@@ -1,7 +1,7 @@
 package com.bonsai.chat.agent.memory
 
-/** Why a Memory Command was refused. Both reasons exist in both languages. */
-enum class RefusalReason { UNRESOLVED, SECRET }
+/** Why a Memory Command was refused. Every reason exists in both languages. */
+enum class RefusalReason { UNRESOLVED, UNRESOLVED_FORGET, SECRET }
 
 /**
  * One fact a Memory Command asks to store, before the store decides whether it
@@ -26,6 +26,20 @@ sealed interface MemoryParseResult {
         val facts: List<MemoryFact>,
     ) : MemoryParseResult
 
+    /**
+     * An explicit instruction to forget.
+     *
+     * [query] is the user's own words, kept unfolded so the answer can quote
+     * them back; [terms] are the separate things the instruction is about, in
+     * the user's own words too. The store — not the parser — decides what those
+     * terms match, how many items that is and whether the turn has to be parked.
+     */
+    data class Forget(
+        val language: MemoryLanguage,
+        val query: String,
+        val terms: List<String>,
+    ) : MemoryParseResult
+
     /** An instruction that looked like a memory command but could not be stored. */
     data class Refused(
         val reason: RefusalReason,
@@ -39,9 +53,9 @@ sealed interface MemoryParseResult {
  *
  * It runs before inference on every user turn — and only when the opt-in gate
  * is on, because it is reached exclusively through an [com.bonsai.chat.agent.AgentPreTurnHook]
- * registered on the gate. It never asks the model anything: whether to save is
- * decided here, by anchored patterns over the trimmed message in English and
- * Arabic, and by nothing else.
+ * registered on the gate. It never asks the model anything: whether to save,
+ * and what to forget, is decided here, by anchored patterns over the trimmed
+ * message in English and Arabic, and by nothing else.
  *
  * A message that matches no pattern in either language is not a Memory Command.
  * A message that looks like one but cannot be resolved is refused in the
@@ -71,13 +85,21 @@ class MemoryCommandParser {
                 val match = form.resolvable.matchEntire(folded.folded) ?: continue
                 val group = match.groups[1] ?: continue
                 val captured = folded.original(group.range.first, group.range.last + 1)
-                return resolve(captured, language, trimmed)
+                return when (form.intent) {
+                    MemoryIntent.SAVE -> resolve(captured, language, trimmed)
+                    MemoryIntent.FORGET -> resolveForget(captured, language)
+                }
             }
         }
         for (candidate in order) {
             for (form in MemoryIntentTable.formsFor(candidate)) {
                 if (form.instructionShaped.matches(folded.folded)) {
-                    return refused(RefusalReason.UNRESOLVED, language)
+                    val reason = if (form.intent == MemoryIntent.FORGET) {
+                        RefusalReason.UNRESOLVED_FORGET
+                    } else {
+                        RefusalReason.UNRESOLVED
+                    }
+                    return refused(reason, language)
                 }
             }
         }
@@ -117,6 +139,23 @@ class MemoryCommandParser {
 
     private fun refused(reason: RefusalReason, language: MemoryLanguage) =
         MemoryParseResult.Refused(reason, language, MemoryPhrases.refusal(reason, language))
+
+    /**
+     * What a forget instruction is about.
+     *
+     * The instruction is split into its separate terms the same way a save is
+     * split into its separate facts, so "forget my manager and my address" is
+     * two terms rather than one phrase nothing can match. A term that names
+     * nothing — every token of it is a function word — is dropped, and an
+     * instruction left with no term at all is refused rather than matched
+     * against everything.
+     */
+    private fun resolveForget(captured: String, language: MemoryLanguage): MemoryParseResult {
+        val cleaned = cleanCapture(captured)
+        val terms = splitClauses(cleaned).filterNot(MemoryForgetMatching::isVague)
+        if (terms.isEmpty()) return refused(RefusalReason.UNRESOLVED_FORGET, language)
+        return MemoryParseResult.Forget(language, cleaned, terms)
+    }
 
     /** Strips the politeness prefix and hands back the original remainder. */
     private fun stripPoliteness(message: String): String {
@@ -245,6 +284,14 @@ internal object MemoryPhrases {
                     "لم أتمكن من معرفة ما يجب تذكره، لذلك لم أحفظ شيئًا. " +
                         "اكتبها بصيغة «تذكّر أن …» وسأحفظها كما هي."
             }
+            RefusalReason.UNRESOLVED_FORGET -> when (language) {
+                MemoryLanguage.ENGLISH ->
+                    "I could not tell what to forget from that, so I removed nothing. " +
+                        "Name what should go, for example \"forget what I told you about my manager\"."
+                MemoryLanguage.ARABIC ->
+                    "لم أتمكن من معرفة ما يجب نسيانه، لذلك لم أحذف شيئًا. " +
+                        "حدّد ما تريد حذفه، مثل «انسَ ما أخبرتك عن مديري»."
+            }
             RefusalReason.SECRET -> when (language) {
                 MemoryLanguage.ENGLISH ->
                     "That looks like a password or an access token, so I did not save it. " +
@@ -254,6 +301,54 @@ internal object MemoryPhrases {
                         "لم يتم تخزين أي شيء."
             }
         }
+
+    /** One item was tombstoned; it stays recoverable for the retention window. */
+    fun forgotten(language: MemoryLanguage, text: String): String = when (language) {
+        MemoryLanguage.ENGLISH ->
+            "Removed from memory: $text. It stays recoverable for 30 days."
+        MemoryLanguage.ARABIC ->
+            "تم الحذف من الذاكرة: $text. يبقى قابلًا للاسترجاع لمدة ٣٠ يومًا."
+    }
+
+    /**
+     * Several items matched. Nothing has been removed: the list is the question,
+     * and the ordinals are language-neutral, so the answer may come in the other
+     * language.
+     */
+    fun needsChoice(language: MemoryLanguage, query: String, candidates: List<MemoryForgetCandidate>): String {
+        val numbered = candidates.joinToString("\n") { "${it.ordinal}. ${it.text}" }
+        return when (language) {
+            MemoryLanguage.ENGLISH ->
+                "I found ${candidates.size} things saved about \"$query\". " +
+                    "Nothing has been removed — reply with a number to choose which one goes:\n$numbered"
+            MemoryLanguage.ARABIC ->
+                "وجدت ${candidates.size} عناصر محفوظة حول «$query». " +
+                    "لم يتم حذف شيء — اختر رقمًا لتحديد ما تريد حذفه:\n$numbered"
+        }
+    }
+
+    /** Nothing matched: saying so is the whole point, in the user's language. */
+    fun nothingSaved(language: MemoryLanguage, query: String): String = when (language) {
+        MemoryLanguage.ENGLISH -> "I have nothing saved about \"$query\", so nothing was removed."
+        MemoryLanguage.ARABIC -> "لا يوجد لديّ شيء محفوظ حول «$query»، لذلك لم يتم حذف شيء."
+    }
+
+    /** The reply looked like a choice but named nothing on the list. */
+    fun pickUnresolved(language: MemoryLanguage): String = when (language) {
+        MemoryLanguage.ENGLISH ->
+            "That does not name one of the choices, so nothing was removed. " +
+                "Reply with one of the numbers."
+        MemoryLanguage.ARABIC ->
+            "هذا لا يطابق أيًا من الخيارات، لذلك لم يتم حذف شيء. اختر أحد الأرقام."
+    }
+
+    /** A correction replaced what was stored rather than sitting beside it. */
+    fun superseded(language: MemoryLanguage, old: String, new: String): String = when (language) {
+        MemoryLanguage.ENGLISH ->
+            "That replaces what I had saved: \"$old\" is now \"$new\"."
+        MemoryLanguage.ARABIC ->
+            "هذا يستبدل ما كان محفوظًا: «$old» صار «$new»."
+    }
 
     fun saved(language: MemoryLanguage, texts: List<String>): String = when (language) {
         MemoryLanguage.ENGLISH -> "Saved to memory: " + texts.joinToString(" · ")

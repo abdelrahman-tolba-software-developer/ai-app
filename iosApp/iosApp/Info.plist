@@ -49,7 +49,27 @@
 	<string>Your voice is transcribed on this device to type a message. Nothing is recorded or uploaded.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Spoken messages are converted to text using iOS on-device dictation, in place of typing.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>When you ask the assistant to look someone up, it reads matching names from your contacts on this device. Nothing is uploaded, and nothing is read until you allow it.</string>
+	<!-- Full access, never the write-only level: a date-range question reads
+	     events back, and a level that cannot read cannot answer it. Only the
+	     full-access description is declared; the write-only key is deliberately
+	     absent because the calendar read tool never requests that level. -->
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>When you ask the assistant what's on your calendar, it reads the events in that range from your calendar on this device. Nothing is uploaded, and nothing is read until you allow it.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<!-- canOpenURL is refused for any scheme not listed here, so without these
+	     entries the capability probes would report the application absent on
+	     every device. maps: backs the Maps search and navigation probes; tel:
+	     backs the Phone application dial probe; whatsapp: backs the WhatsApp
+	     chat probe. Opening a Maps search or route uses http://maps.apple.com/
+	     and needs no declaration. -->
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>maps</string>
+		<string>tel</string>
+		<string>whatsapp</string>
+	</array>
 </dict>
 </plist>

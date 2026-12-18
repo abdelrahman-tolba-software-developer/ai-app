@@ -30,9 +30,67 @@ data class StoredMessage(
 enum class ToolStepStatus { RUNNING, DONE, FAILED }
 
 /**
+ * What is actually known about a step's side effect, carried all the way to the
+ * chip so the UI never collapses a hand-off into a green check.
+ *
+ * This is the persistence-facing mirror of the agent layer's
+ * [com.bonsai.chat.agent.StepOutcome], plus the two lifecycle states a chip
+ * shows that are not outcomes — [RUNNING] (in flight) and [AWAITING_USER]
+ * (parked on the user for a grant or a missing value). The two are kept as
+ * separate enums because the chat model is a serialised contract and must not
+ * depend on the agent package; the orchestrator maps one onto the other.
+ *
+ * The distinction this enum exists to preserve: [VERIFIED] is the only value
+ * that means "the effect was independently read back and matched". [LAUNCHED]
+ * and [UNVERIFIABLE] both mean the platform accepted a hand-off and nothing
+ * after it was observed — they must never render like [VERIFIED]. [SKIPPED]
+ * (the user declined, or the plan was cancelled) must never render like
+ * [FAILED] (the integration reported an error).
+ */
+@Serializable
+enum class ToolStepOutcome {
+    /** In flight; nothing is known yet. */
+    RUNNING,
+
+    /** Arguments resolved and a payload built; nothing left the app. */
+    PREPARED,
+
+    /** The platform accepted the hand-off; what happened next is unobserved. */
+    LAUNCHED,
+
+    /** The target system reported success, but it was not re-read to confirm. */
+    COMPLETED,
+
+    /** The effect was independently read back and matched — the only "confirmed". */
+    VERIFIED,
+
+    /** Launched, and this platform offers no read-back at all. */
+    UNVERIFIABLE,
+
+    /** The integration reported an error. */
+    FAILED,
+
+    /** The process was interrupted; whether it took effect is not knowable. */
+    UNKNOWN,
+
+    /** Never attempted — the user declined, or the plan was cancelled. */
+    SKIPPED,
+
+    /** Parked on the user: a grant is needed, or an argument is still missing. */
+    AWAITING_USER,
+}
+
+/**
  * One visible unit of agent work in a turn. [label] is the chip text
  * ("Searched the web"); [detail] is what the expanded row shows — the
  * concrete sources or timing, so the user can verify what actually ran.
+ *
+ * [status] is the coarse three-value lifecycle flag the streaming path and the
+ * cutoff-on-Stop logic already used. [outcome] is the honest settlement carried
+ * through from the agent layer, and is what the chip renders. It is nullable and
+ * defaulted so a conversation written before this field existed still decodes:
+ * [renderedOutcome] falls back to [status] for those, so an old message renders
+ * exactly as it did and never implies a verification that was not recorded.
  */
 @Serializable
 data class ToolStep(
@@ -40,7 +98,33 @@ data class ToolStep(
     val label: String,
     val detail: String = "",
     val status: ToolStepStatus = ToolStepStatus.DONE,
-)
+    val outcome: ToolStepOutcome? = null,
+) {
+    /**
+     * The outcome the chip renders: the explicit [outcome] when one was
+     * recorded, otherwise the honest fallback derived from [status].
+     *
+     * The fallbacks are deliberately the least-claiming value each coarse status
+     * can stand for — a legacy `DONE` becomes [ToolStepOutcome.COMPLETED] (the
+     * target reported success, not re-read), never [ToolStepOutcome.VERIFIED],
+     * because a message written before this change recorded no read-back and the
+     * chip must not invent one. A step still marked `RUNNING` in [status] always
+     * renders as in flight, and a step cut off mid-flight (status flipped to
+     * `FAILED` while a stale `RUNNING` outcome was persisted) renders as failed
+     * rather than as an unfinished hand-off.
+     */
+    val renderedOutcome: ToolStepOutcome
+        get() {
+            if (status == ToolStepStatus.RUNNING) return ToolStepOutcome.RUNNING
+            val explicit = outcome
+            if (explicit != null && explicit != ToolStepOutcome.RUNNING) return explicit
+            return when (status) {
+                ToolStepStatus.DONE -> ToolStepOutcome.COMPLETED
+                ToolStepStatus.FAILED -> ToolStepOutcome.FAILED
+                ToolStepStatus.RUNNING -> ToolStepOutcome.RUNNING
+            }
+        }
+}
 
 /** Chip summary for a collapsed step strip: "Loaded model · Searched the web". */
 fun List<ToolStep>.summaryLabel(): String = joinToString(" · ") { it.label }

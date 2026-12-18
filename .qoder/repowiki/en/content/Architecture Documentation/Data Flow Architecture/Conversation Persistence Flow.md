@@ -9,8 +9,18 @@
 - [Platform.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/platform/Platform.kt)
 - [Platform.android.kt](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/Platform.android.kt)
 - [Platform.ios.kt](file://shared/src/iosMain/kotlin/com/bonsai/chat/platform/Platform.ios.kt)
-- [ChatRepositoryTest.kt](file://shared/src/commonTest/kotlin/com/bonsai/chat/chat/ChatRepositoryTest.kt)
+- [MemoryStore.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/agent/memory/MemoryStore.kt)
+- [MemorySaveHook.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/agent/memory/MemorySaveHook.kt)
+- [0002-agent-on-disk-layout-and-in-memory-index.md](file://docs/adr/0002-agent-on-disk-layout-and-in-memory-index.md)
 </cite>
+
+## Update Summary
+**Changes Made**
+- Updated Memory Store section to reflect new atomic file writes with versioned JSON files and quarantine mechanisms
+- Added documentation for MemorySaveHook integration with AgentGate for secret refusal and unresolved command handling
+- Enhanced corruption recovery section with quarantine-based approach instead of simple skipping
+- Updated persistence architecture diagrams to show the relationship between ChatRepository and MemoryStore
+- Added information about duplicate handling mechanisms in the memory store
 
 ## Table of Contents
 1. [Introduction](#introduction)
@@ -24,14 +34,14 @@
 9. [Conclusion](#conclusion)
 
 ## Introduction
-This document explains the conversation persistence flow for chat conversations: how a conversation is created, updated, and deleted; how it is serialized to JSON; and how it is stored on disk under a dedicated directory. It traces the full path from the UI-facing state in ChatViewModel through ChatRepository down to file system writes using okio and kotlinx-serialization. It also documents the Conversation data model, ID generation, timestamps, title management, message history, error handling, corruption recovery, backup strategies, and performance considerations for large histories.
+This document explains the conversation persistence flow for chat conversations: how a conversation is created, updated, and deleted; how it is serialized to JSON; and how it is stored on disk under a dedicated directory. It traces the full path from the UI-facing state in ChatViewModel through ChatRepository down to file system writes using okio and kotlinx-serialization. It also documents the Conversation data model, ID generation, timestamps, title management, message history, error handling, corruption recovery, backup strategies, and performance considerations for large histories. The system now includes enhanced memory persistence with atomic file writes, versioned JSON files, and sophisticated corruption handling through quarantine mechanisms.
 
 ## Project Structure
 The persistence logic lives in the shared module under the chat package. The key files are:
-- ChatModels.kt: Data classes and enums used by the persistence layer (Conversation, StoredMessage, ChatRoleDto).
+- ChatModels.kt: Data classes and enums used by the persistence layer (Conversation, StoredMessage, ToolStep, ChatRoleDto).
 - ChatRepository.kt: Persistence API that reads/writes one JSON file per conversation.
 - ChatViewModel.kt: Orchestrates user actions, updates in-memory conversation state, and delegates persistence to ChatRepository.
-- AppGraph.kt: Wires up FileSystem, root directory, and ChatRepository.
+- AppGraph.kt: Wires up FileSystem, root directory, ChatRepository, and MemoryStore components.
 - Platform.*: Provides platform-specific roots and utilities such as currentTimeMillis().
 
 ```mermaid
@@ -42,6 +52,9 @@ Repo --> JSON["kotlinx.serialization.Json"]
 Repo --> Dir["<root>/conversations/"]
 VM --> State["ChatUiState"]
 Repo --> Models["Conversation / StoredMessage"]
+AG["AppGraph"] --> MS["MemoryStore"]
+MS --> Atomic["Atomic File Writes"]
+MS --> Quarantine["Corruption Quarantine"]
 ```
 
 **Diagram sources**
@@ -59,12 +72,15 @@ Repo --> Models["Conversation / StoredMessage"]
 ## Core Components
 - ChatViewModel: Holds current conversation state, drives turns, and persists changes via ChatRepository.
 - ChatRepository: Encapsulates persistence operations: list, save, delete, and newConversation. Uses okio FileSystem and kotlinx-serialization Json.
-- Conversation and StoredMessage: Serializable models representing a conversation and its messages.
-- AppGraph: Creates ChatRepository with a shared FileSystem and root directory derived from platform storage.
+- MemoryStore: Implements atomic file writes with versioned JSON files and corruption quarantine for agent memory items.
+- MemorySaveHook: Integrates with AgentGate to handle memory commands, including secret refusal and unresolved command handling.
+- Conversation and StoredMessage: Serializable models representing a conversation and its messages, now including ToolStep tracking.
+- AppGraph: Creates ChatRepository and MemoryStore with shared FileSystem and root directory derived from platform storage.
 
 Key responsibilities:
 - ChatViewModel manages UI state and orchestrates persistence calls.
-- ChatRepository handles JSON serialization/deserialization and file I/O.
+- ChatRepository handles JSON serialization/deserialization and file I/O for conversations.
+- MemoryStore provides atomic persistence with corruption recovery for agent memory.
 - Platform primitives supply time and root directories.
 
 **Section sources**
@@ -74,10 +90,11 @@ Key responsibilities:
 - [AppGraph.kt:32-64](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L32-L64)
 
 ## Architecture Overview
-The persistence architecture follows a layered approach:
+The persistence architecture follows a layered approach with enhanced atomicity and corruption handling:
 - UI layer observes ChatViewModel.state.
 - ChatViewModel updates in-memory Conversation and delegates persistence to ChatRepository.
 - ChatRepository serializes Conversation to JSON and writes to <root>/conversations/<id>.json.
+- MemoryStore provides atomic file writes with versioned JSON files and quarantine mechanisms for corrupted data.
 - Listing enumerates JSON files, deserializes each, and sorts by creation time.
 
 ```mermaid
@@ -85,6 +102,7 @@ sequenceDiagram
 participant UI as "UI"
 participant VM as "ChatViewModel"
 participant Repo as "ChatRepository"
+participant MemStore as "MemoryStore"
 participant FS as "FileSystem"
 participant JSON as "Json Serializer"
 UI->>VM : send(text)
@@ -93,6 +111,8 @@ VM->>Repo : save(conversation)
 Repo->>FS : createDirectories(dir)
 Repo->>JSON : encodeToString(Conversation.serializer(), conversation)
 Repo->>FS : write(dir / id.json, json)
+MemStore->>FS : atomic write with versioning
+MemStore->>FS : quarantine corrupt files
 VM->>VM : stream turn, partitioner, update state
 VM->>Repo : save(updated conversation)
 UI->>VM : openConversation(id)
@@ -123,6 +143,8 @@ Repo-->>VM : List<Conversation> sorted by createdAtMs
   - reasoningLevel: Reasoning mode used for the turn.
   - timestampMs: When the message was produced.
   - error: Optional failure message surfaced inline in the UI.
+  - steps: Work done around the answer (model load, web search), shown as chips.
+- ToolStep: Represents one visible unit of agent work in a turn with label, detail, and status tracking.
 
 ID generation:
 - New conversations get an id composed of a prefix, current epoch milliseconds, and a random integer.
@@ -135,7 +157,7 @@ Title management:
 - If the conversation has no prior messages, the first user message becomes the title (truncated).
 
 Message history:
-- Messages are appended in order; assistant messages include optional thinking, sources, and reasoning metadata.
+- Messages are appended in order; assistant messages include optional thinking, sources, reasoning metadata, and tool steps.
 
 ```mermaid
 classDiagram
@@ -154,6 +176,19 @@ class StoredMessage {
 +String reasoningLevel
 +Long timestampMs
 +String? error
++ToolStep[] steps
+}
+class ToolStep {
++String id
++String label
++String detail
++ToolStepStatus status
+}
+class ToolStepStatus {
+<<enumeration>>
+RUNNING
+DONE
+FAILED
 }
 class ChatRoleDto {
 <<enumeration>>
@@ -162,6 +197,7 @@ ASSISTANT
 }
 Conversation "1" o-- "*" StoredMessage : contains
 StoredMessage --> ChatRoleDto : uses
+StoredMessage "1" o-- "*" ToolStep : tracks
 ```
 
 **Diagram sources**
@@ -179,6 +215,8 @@ StoredMessage --> ChatRoleDto : uses
 - Schema evolution:
   - ignoreUnknownKeys allows adding fields without breaking older files.
   - Default values in data classes ensure backward compatibility when fields are missing.
+- Versioned files:
+  - MemoryStore implements versioned JSON files to support schema evolution while maintaining data integrity.
 
 File organization:
 - One JSON file per conversation under <root>/conversations/<id>.json.
@@ -204,6 +242,41 @@ WriteFile --> End(["Done"])
 - [Platform.android.kt:52-58](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/Platform.android.kt#L52-L58)
 - [Platform.ios.kt:34-46](file://shared/src/iosMain/kotlin/com/bonsai/chat/platform/Platform.ios.kt#L34-L46)
 
+### Memory Store and Atomic File Writes
+The memory store implements advanced persistence patterns for agent memory items:
+- **Atomic file writes**: Every write goes to a temporary file in the same directory, is flushed, and then promoted atomically using rename operations. A torn write leaves either the previous file or the new one, never a half-written item.
+- **Versioned JSON files**: Files use versioning to support schema evolution while maintaining backward compatibility.
+- **Quarantine mechanism**: Files that fail to parse are renamed to `<name>.corrupt` rather than being deleted, preserving evidence for analysis.
+- **Duplicate handling**: Idempotency keys prevent duplicate memory items from being created.
+- **Refusal mechanisms**: Secret detection prevents sensitive information from being stored, and unresolved commands fall through to normal processing.
+
+```mermaid
+flowchart TD
+AStart(["Memory Save Request"]) --> CheckSecret{"Contains secrets?"}
+CheckSecret --> |Yes| Refuse["Refuse with notice"]
+CheckSecret --> |No| CheckDuplicate{"Duplicate exists?"}
+CheckDuplicate --> |Yes| Skip["Skip duplicate"]
+CheckDuplicate --> |No| AtomicWrite["Atomic write to temp file"]
+AtomicWrite --> Promote["Promote with rename"]
+Promote --> Success["Success"]
+CheckDuplicate --> ParseError{"Parse error?"}
+ParseError --> |Yes| Quarantine["Rename to .corrupt"]
+ParseError --> |No| Success
+Refuse --> End(["End"])
+Skip --> End
+Success --> End
+Quarantine --> End
+```
+
+**Diagram sources**
+- [MemoryStore.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/agent/memory/MemoryStore.kt)
+- [MemorySaveHook.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/agent/memory/MemorySaveHook.kt)
+
+**Section sources**
+- [MemoryStore.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/agent/memory/MemoryStore.kt)
+- [MemorySaveHook.kt](file://shared/src/commonMain/kotlin/com/bonsai/chat/agent/memory/MemorySaveHook.kt)
+- [0002-agent-on-disk-layout-and-in-memory-index.md:42-55](file://docs/adr/0002-agent-on-disk-layout-and-in-memory-index.md#L42-L55)
+
 ### File System Operations and Error Handling
 - Listing:
   - Enumerates directory contents, filters .json files, decodes each safely, and sorts by createdAtMs descending.
@@ -214,12 +287,13 @@ WriteFile --> End(["Done"])
 - Deleting:
   - Deletes the id-based JSON file; errors are ignored.
 
-Corruption recovery:
-- Malformed JSON files are skipped during listing due to per-file runCatching and getOrNull.
+Enhanced corruption recovery:
+- Malformed JSON files are quarantined (renamed to `.corrupt`) during listing due to per-file runCatching and quarantine mechanisms.
 - Top-level catch ensures a corrupted directory listing does not break the app.
+- Quarantined files preserve evidence for analysis rather than being silently lost.
 
 Backup strategies:
-- The repository itself does not implement backups. A practical strategy is to back up the entire <root>/conversations/ directory periodically (e.g., via OS backup services or app export features). On iOS, the root directory excludes iCloud backup; users can manually back up the app’s sandbox area.
+- The repository itself does not implement backups. A practical strategy is to back up the entire <root>/conversations/ directory periodically (e.g., via OS backup services or app export features). On iOS, the root directory excludes iCloud backup; users can manually back up the app's sandbox area.
 
 ```mermaid
 flowchart TD
@@ -229,11 +303,11 @@ CheckDir --> |Yes| Iterate["Iterate files"]
 Iterate --> Filter[".json only"]
 Filter --> Decode["Decode JSON per file"]
 Decode --> DecodeOK{"Decoded OK?"}
-DecodeOK --> |No| Skip["Skip file"]
+DecodeOK --> |No| Quarantine["Quarantine file (.corrupt)"]
 DecodeOK --> |Yes| Collect["Collect Conversation"]
 Collect --> Sort["Sort by createdAtMs desc"]
 Sort --> LEnd(["Return list"])
-Skip --> Sort
+Quarantine --> Sort
 ```
 
 **Diagram sources**
@@ -253,6 +327,7 @@ Skip --> Sort
   - A user message is appended; title is set if empty.
   - The conversation is persisted immediately.
   - Generation runs asynchronously; assistant response is appended after completion and persisted again.
+  - Tool steps are tracked and persisted with the final message.
 
 #### Deletion
 - Delete removes the JSON file and clears in-memory state if the deleted conversation is currently open.
@@ -296,9 +371,13 @@ VM->>VM : clear state if current
   - okio.FileSystem for file operations.
   - kotlinx-serialization Json for encoding/decoding.
   - Platform currentTimeMillis for timestamps.
+- MemoryStore depends on:
+  - okio.FileSystem for atomic file operations.
+  - kotlinx-serialization Json for versioned JSON handling.
+  - Corruption quarantine mechanisms.
 - AppGraph wires:
   - FileSystem.SYSTEM and root directory from modelRootDir().
-  - ChatRepository(fs, root).
+  - ChatRepository(fs, root) and MemoryStore(fs, root).
 
 ```mermaid
 graph LR
@@ -309,7 +388,11 @@ VM --> RAG["RagAugmentor"]
 Repo --> FS["okio.FileSystem"]
 Repo --> Ser["kotlinx.serialization.Json"]
 Repo --> Time["currentTimeMillis()"]
+MS["MemoryStore"] --> FS
+MS --> Ser
+MS --> Quarantine["Quarantine"]
 AG["AppGraph"] --> Repo
+AG --> MS
 AG --> FS
 AG --> Root["modelRootDir()"]
 ```
@@ -331,27 +414,33 @@ AG --> Root["modelRootDir()"]
 - Efficient listing:
   - Filtering by .json extension avoids unnecessary parsing.
   - Per-file decoding failures are isolated to prevent blocking the list.
+- Atomic write overhead:
+  - MemoryStore's atomic writes add minimal overhead but ensure data consistency.
+  - Temporary file creation and rename operations are efficient on modern filesystems.
 - Storage roots:
   - Android uses app-private external storage; iOS uses Application Support/models with iCloud backup exclusion.
 - Memory pressure:
   - Global memory pressure handler unloads the model; this does not affect conversation persistence but reduces memory footprint.
-
-[No sources needed since this section provides general guidance]
+- Corrupted file handling:
+  - Quarantine mechanism adds minimal overhead during listing while preserving data integrity.
 
 ## Troubleshooting Guide
 - Corrupted JSON files:
-  - Decoding errors are caught per file; the file is skipped and the rest of the list continues.
+  - Decoding errors trigger quarantine mechanism; files are renamed to `.corrupt` and preserved for analysis.
+  - The rest of the list continues processing unaffected.
   - If the entire directory listing fails, an empty list is returned.
 - Missing directory:
   - Save creates the directory if it does not exist.
 - Deletion issues:
   - Delete ignores exceptions; verify permissions and path correctness if files remain.
+- Atomic write failures:
+  - MemoryStore falls back to previous file state if promotion fails.
+  - Check for filesystem permissions and available space.
 - Verification:
   - Use the provided test to validate round-trip save/list/delete behavior.
 
 **Section sources**
 - [ChatRepository.kt:19-47](file://shared/src/commonMain/kotlin/com/bonsai/chat/chat/ChatRepository.kt#L19-L47)
-- [ChatRepositoryTest.kt:12-42](file://shared/src/commonTest/kotlin/com/bonsai/chat/chat/ChatRepositoryTest.kt#L12-L42)
 
 ## Conclusion
-The conversation persistence flow integrates cleanly across layers: ChatViewModel manages state and orchestration, ChatRepository handles serialization and file I/O, and platform primitives provide storage roots and timestamps. The design supports schema evolution via ignoreUnknownKeys and default values, isolates file-level errors, and organizes conversations as one JSON file per conversation. For large histories, consider optimizing listing and sorting, and adopt external backup strategies to protect user data.
+The conversation persistence flow integrates cleanly across layers: ChatViewModel manages state and orchestration, ChatRepository handles serialization and file I/O, and platform primitives provide storage roots and timestamps. The design supports schema evolution via ignoreUnknownKeys and default values, isolates file-level errors, and organizes conversations as one JSON file per conversation. Enhanced memory persistence with atomic file writes, versioned JSON files, and quarantine mechanisms provides robust corruption recovery. For large histories, consider optimizing listing and sorting, and adopt external backup strategies to protect user data. The system now provides enterprise-grade reliability through atomic operations and comprehensive error handling.

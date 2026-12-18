@@ -24,9 +24,11 @@ enum class MemoryProvenance { USER_EXPLICIT, USER_CORRECTION }
  * duplicate merges its category into the existing item instead of adding a
  * second one, and [category] is simply the first entry.
  *
- * [deletedAtMs], [supersededById] and [supersedesId] are part of the on-disk
- * shape so later memory tickets do not need a migration; nothing in this
- * ticket sets them.
+ * Nothing about this shape is ever erased: a forget sets [deletedAtMs] and a
+ * correction sets [supersededById] on the old item and [supersedesId] on the
+ * new one, and both stay on disk. Retrieval reads [MemoryStore.live], which
+ * excludes exactly those two states, so a deleted or replaced fact is invisible
+ * to the assistant without being destroyed.
  */
 @Serializable
 data class MemoryItem(
@@ -48,5 +50,8 @@ data class MemoryItem(
         const val MIN_IMPORTANCE = 1
         const val MAX_IMPORTANCE = 5
         const val DEFAULT_IMPORTANCE = 3
+
+        /** How long a tombstoned item stays recoverable before it may be purged. */
+        const val TOMBSTONE_RETENTION_MS = 30L * 24L * 60L * 60L * 1000L
     }
 }

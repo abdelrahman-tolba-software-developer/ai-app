@@ -79,6 +79,7 @@ import com.bonsai.chat.ui.theme.statusColors
 import com.bonsai.chat.ui.theme.tabular
 import com.bonsai.chat.ui.shell.CompanionAvatar
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 
 /**
  * The Chat tab (requirement #6), in the Lumi "chat & voice workspace" layout:
@@ -111,6 +112,17 @@ fun ChatScreen(
 ) {
     val vm = AppGraph.chat
     val ui by vm.state.collectAsState()
+    // The confirmation card the assistant raises before an externally visible
+    // action runs. Null except while a dispatch is waiting on the user, and only
+    // ever published from inside the gate — so with the assistant off it stays
+    // null and no card appears (ADR 0005).
+    val pendingConfirmation by AppGraph.confirmationController.pending.collectAsState()
+    // The active plan the assistant is running (ticket 16). Null except while a
+    // plan is live or freshly terminal, and only ever published from inside the
+    // gate — so with the assistant off it stays null and no card appears. The
+    // orchestrator resolves its store lazily, so observing this never indexes the
+    // plan directory on a cold start.
+    val activePlan by AppGraph.planOrchestrator.activePlan.collectAsState()
     val downloadStates by AppGraph.downloadRepo.states.collectAsState()
     val speech = AppGraph.speech
     val speakingNow by speech.isSpeaking.collectAsState()
@@ -283,6 +295,46 @@ fun ChatScreen(
                 color = scheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = Spacing.screen, vertical = Spacing.xs),
             )
+        }
+
+        // ---- plan card (ticket 16) ----------------------------------------
+        // One ordered multi-app workflow the user can watch: each step's phase,
+        // its honest outcome and the sentence that goes with it, then the report
+        // generated from records once the plan is terminal. It appears only while
+        // a plan is live or freshly finished, and only ever from inside the gate.
+        // A Cancel tap travels to the orchestrator, which abandons every pending
+        // step and leaves settled work untouched.
+        AnimatedVisibility(
+            visible = activePlan != null,
+            enter = fadeIn(tween(200)) + slideInVertically(tween(200)) { it },
+            exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { it },
+        ) {
+            activePlan?.let { plan ->
+                PlanCard(
+                    plan = plan,
+                    onCancel = { AppGraph.scope.launch { AppGraph.planOrchestrator.cancelActive() } },
+                    modifier = Modifier.padding(horizontal = Spacing.screen, vertical = Spacing.xs),
+                )
+            }
+        }
+
+        // ---- confirmation card (ADR 0001, ADR 0005) -----------------------
+        // Sits above the composer so the resolved action and its three decisions
+        // are the last thing the user reads before answering. It appears only
+        // while a dispatch waits on the user; a tap travels back through the
+        // controller and the turn resumes on its own coroutine.
+        AnimatedVisibility(
+            visible = pendingConfirmation != null,
+            enter = fadeIn(tween(200)) + slideInVertically(tween(200)) { it },
+            exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { it },
+        ) {
+            pendingConfirmation?.let { pending ->
+                ConfirmationCard(
+                    pending = pending,
+                    onDecide = { AppGraph.confirmationController.decide(it) },
+                    modifier = Modifier.padding(horizontal = Spacing.screen, vertical = Spacing.xs),
+                )
+            }
         }
 
         // ---- composer dock (Lumi chat + voice composer) ---------------------

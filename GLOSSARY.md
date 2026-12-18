@@ -105,3 +105,50 @@ permission and preloads nothing.
 
 One agent-side contribution to a prompt — the tool catalogue, the memory block or the plan state
 block — registered on the Opt-in Gate and rendered only while the gate is on.
+
+### Schedule
+
+One persisted future trigger, declared by `agent/schedule/Schedule.kt` and stored one JSON file
+per Schedule under `agent/schedules/<scheduleId>.json` by `agent/schedule/ScheduleStore.kt`.
+It carries the identifier, title, mode (`REMINDER` today, `AUTOMATION` from the automation
+ticket), trigger, the wall-clock local time and zone captured at creation, the plan template
+and grant it depends on, the next and last fire times, the Timing Mode it was last armed with,
+and its state. Writes are atomic and reads are served from an in-memory index built once.
+
+### Schedule State
+
+Where a Schedule is in its life: `ACTIVE`, `SNOOZED`, `COMPLETED`, `CANCELLED` or `MISSED`.
+A reminder in the reminder-mode ticket moves only between `ACTIVE` and `COMPLETED`; snooze,
+missed-occurrence handling and cancellation belong to their own tickets.
+
+### Timing Mode
+
+The precision a trigger was actually armed with: `INEXACT` or `EXACT`. `INEXACT` is the
+default and the only mode the app asks for; `EXACT` is used only when the platform reports the
+user already granted the exact-alarm permission themselves. The mode the platform actually used
+is stored on the Schedule, and every surface that shows a reminder states the fifteen-minute
+tolerance of an inexact one.
+
+### Platform Scheduler
+
+The seam between a Schedule and the operating system's time trigger, declared in
+`agent/platform/PlatformScheduler.kt` and bound per platform through `platformScheduler()`:
+`AlarmManager` plus a boot receiver on Android, `UNCalendarNotificationTrigger` on iOS. It has
+no method that acquires a permission — only a query for one the user already granted — so "the
+app never asks for the exact-alarm permission" is a property of the seam rather than a rule
+every call site must remember.
+
+### Platform Notifier
+
+The seam that posts a reminder notification, declared in `agent/platform/PlatformNotifier.kt`
+and bound through `platformNotifier()`: one `NotificationChannel` on Android,
+`UNUserNotificationCenter` on iOS. Notification actions are deliberately not part of it yet.
+
+### Schedule Command
+
+An explicit user instruction that asks for a reminder ("remind me at 5pm to call mom",
+«ذكرني الساعة ٥ مساء أن أتصل بأمي»), recognised deterministically by
+`agent/schedule/ScheduleCommandParser.kt` from the one intent table in
+`agent/schedule/ScheduleIntentTable.kt` — never by the model. Every form, day word, meridiem,
+title connector and recurrence marker exists once per language under the same id, and the tests
+assert that parity row by row. A Memory Command claims a turn before a Schedule Command does.

@@ -78,15 +78,23 @@ class AgentGate(private val readSettings: () -> AppSettings) {
      * gate is off this is empty and no block is even asked to render, which is
      * what keeps the tool catalogue, the memory block and the plan state block
      * out of an off-state prompt.
+     *
+     * [enabled] lets a caller that already read the switch once for this turn
+     * thread the value in, so a single turn costs one settings read rather than
+     * one per gate check. It defaults to a live read, so every other caller —
+     * and a switch flipped mid-session — still takes effect on the next turn.
      */
-    suspend fun promptBlocks(): List<String> {
-        if (!isEnabled) return emptyList()
+    suspend fun promptBlocks(enabled: Boolean = isEnabled): List<String> {
+        if (!enabled) return emptyList()
         return promptBlocks.mapNotNull { it.render()?.takeIf(String::isNotBlank) }
     }
 
-    /** Runs every registered pre-turn hook; a no-op while the gate is off. */
-    suspend fun preTurn(userText: String) {
-        if (!isEnabled) return
+    /**
+     * Runs every registered pre-turn hook; a no-op while the gate is off.
+     * [enabled] is the threaded switch value — see [promptBlocks].
+     */
+    suspend fun preTurn(userText: String, enabled: Boolean = isEnabled) {
+        if (!enabled) return
         preTurnHooks.forEach { it.onUserTurn(userText) }
     }
 
@@ -94,14 +102,22 @@ class AgentGate(private val readSettings: () -> AppSettings) {
      * Run [action] only when the gate is on. [id] names the entry point
      * ("orchestrator.create", "schedule.arm", "memory.write") so the single
      * decision is readable at the call site. Off returns [AgentDecision.Off]
-     * without invoking anything.
+     * without invoking anything. [enabled] is the threaded switch value — see
+     * [promptBlocks].
      */
-    fun <T> run(id: String, action: () -> T): AgentDecision<T> =
-        if (isEnabled) AgentDecision.Ran(action()) else AgentDecision.Off
+    fun <T> run(id: String, enabled: Boolean = isEnabled, action: () -> T): AgentDecision<T> =
+        if (enabled) AgentDecision.Ran(action()) else AgentDecision.Off
 
-    /** [run] for a suspending entry point (dispatch, resume, read-back). */
-    suspend fun <T> runSuspending(id: String, action: suspend () -> T): AgentDecision<T> =
-        if (isEnabled) AgentDecision.Ran(action()) else AgentDecision.Off
+    /**
+     * [run] for a suspending entry point (dispatch, resume, read-back).
+     * [enabled] is the threaded switch value — see [promptBlocks].
+     */
+    suspend fun <T> runSuspending(
+        id: String,
+        enabled: Boolean = isEnabled,
+        action: suspend () -> T,
+    ): AgentDecision<T> =
+        if (enabled) AgentDecision.Ran(action()) else AgentDecision.Off
 
     companion object {
         /**

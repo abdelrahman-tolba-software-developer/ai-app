@@ -13,6 +13,10 @@
 - [LlamaNative.ios.kt](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt)
 - [bonsai.def](file://shared/src/nativeInterop/cinterop/bonsai.def)
 - [shared/build.gradle.kts](file://shared/build.gradle.kts)
+- [ForegroundActivity.android.kt](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/ForegroundActivity.android.kt)
+- [Platform.android.kt](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/Platform.android.kt)
+- [Platform.ios.kt](file://shared/src/iosMain/kotlin/com/bonsai/chat/platform/Platform.ios.kt)
+- [Speech.android.kt](file://shared/src/androidMain/kotlin/com/bonsai/chat/speech/Speech.android.kt)
 </cite>
 
 ## Table of Contents
@@ -34,6 +38,7 @@ This document explains the platform-specific native bridge implementations that 
 - Build configuration differences between Android (NDK + CMake) and iOS (Xcode + xcframework).
 - Platform-specific optimizations, memory management strategies, and debugging approaches.
 - Troubleshooting guidance for symbol resolution, library loading, and architecture-specific issues.
+- The platform seam architecture providing lifecycle-aware access to Android Activities for future integrations.
 
 The narrow C ABI defined by bonsai_bridge.h is the stability boundary between Kotlin and native code. Both Android and iOS targets call the same functions, enabling a fork upgrade path without Kotlin changes.
 
@@ -43,6 +48,7 @@ The native layer is organized around a stable C ABI and two platform adapters:
 - An Android JNI adapter (llama_jni.cpp) exposing methods via RegisterNatives.
 - An iOS cinterop binding driven by a .def file and Gradle configuration.
 - Build scripts for Android (CMake) and iOS (shell script producing an xcframework).
+- Platform seam components providing lifecycle-aware access to platform-specific resources.
 
 ```mermaid
 graph TB
@@ -50,6 +56,8 @@ subgraph "Kotlin Multiplatform"
 Common["commonMain<br/>LlamaNative.kt"]
 AndroidK["androidMain<br/>LlamaNative.android.kt"]
 IOSK["iosMain<br/>LlamaNative.ios.kt"]
+PlatformK["platform<br/>Platform.android.kt"]
+EndK["platform<br/>ForegroundActivity.android.kt"]
 end
 subgraph "Android"
 JNI["JNI Wrapper<br/>llama_jni.cpp"]
@@ -76,6 +84,7 @@ LibB --> BridgeH
 Static --> BridgeH
 BridgeH --> BridgeCpp
 BridgeCpp --> Llama
+PlatformK --> EndK
 ```
 
 **Diagram sources**
@@ -88,6 +97,8 @@ BridgeCpp --> Llama
 - [bonsai.def:1-7](file://shared/src/nativeInterop/cinterop/bonsai.def#L1-L7)
 - [build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
 - [CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
+- [ForegroundActivity.android.kt:1-62](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/ForegroundActivity.android.kt#L1-L62)
+- [Platform.android.kt:1-112](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/Platform.android.kt#L1-L112)
 
 **Section sources**
 - [LlamaNative.kt:1-52](file://shared/src/commonMain/kotlin/com/bonsai/chat/bridge/LlamaNative.kt#L1-L52)
@@ -99,6 +110,8 @@ BridgeCpp --> Llama
 - [bonsai.def:1-7](file://shared/src/nativeInterop/cinterop/bonsai.def#L1-L7)
 - [build-llama-xcframework.sh:1-81](file://native/ios/build-llama-xcframework.sh#L1-L81)
 - [CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
+- [ForegroundActivity.android.kt:1-62](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/ForegroundActivity.android.kt#L1-L62)
+- [Platform.android.kt:1-112](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/Platform.android.kt#L1-L112)
 
 ## Core Components
 - Narrow C ABI (bonsai_bridge.h): Defines the public surface for load, unload, template rendering, generation, cancellation, and error reporting. It is intentionally minimal and stable so that both Android and iOS can share it and future fork upgrades do not require Kotlin changes.
@@ -106,11 +119,13 @@ BridgeCpp --> Llama
 - Android JNI wrapper (llama_jni.cpp): Registers native methods eagerly, manages JNIEnv per-thread, scopes local references, and invokes a Kotlin callback with byte arrays.
 - iOS cinterop bindings (LlamaNative.ios.kt + bonsai.def): Generates Kotlin bindings from the header; wraps calls in memScoped; passes callbacks via a heap box.
 - Kotlin expect/actual (LlamaNative.kt + android/ios actuals): Provides a unified API for commonMain while delegating to platform-specific implementations.
+- Platform seam architecture (ForegroundActivity.android.kt): Provides lifecycle-aware access to the current Activity for future integrations requiring platform-specific capabilities.
 
 Key responsibilities:
-- Memory ownership: C-side malloc’ed strings must be freed via the provided free function; Kotlin side ensures proper lifecycle.
+- Memory ownership: C-side malloc'ed strings must be freed via the provided free function; Kotlin side ensures proper lifecycle.
 - Threading: JNI attaches/detaches threads as needed; iOS uses synchronous cinterop calls.
 - Error propagation: Thread-local last-error string surfaced to Kotlin.
+- Platform integration: Lifecycle-aware Activity tracking for runtime permissions and system integrations.
 
 **Section sources**
 - [bonsai_bridge.h:1-63](file://native/bridge/bonsai_bridge.h#L1-L63)
@@ -119,6 +134,7 @@ Key responsibilities:
 - [LlamaNative.kt:1-52](file://shared/src/commonMain/kotlin/com/bonsai/chat/bridge/LlamaNative.kt#L1-L52)
 - [LlamaNative.android.kt:1-82](file://shared/src/androidMain/kotlin/com/bonsai/chat/bridge/LlamaNative.android.kt#L1-L82)
 - [LlamaNative.ios.kt:1-119](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L119)
+- [ForegroundActivity.android.kt:1-62](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/ForegroundActivity.android.kt#L1-L62)
 
 ## Architecture Overview
 The system exposes a single Kotlin interface (expect object) implemented per platform. On Android, the actual delegates to JNI methods registered in the native library. On iOS, the actual calls into cinterop-generated functions backed by static libraries packaged in an xcframework.
@@ -285,6 +301,34 @@ LlamaNative_common <|-- LlamaNative_ios : "actual"
 - [LlamaNative.android.kt:1-82](file://shared/src/androidMain/kotlin/com/bonsai/chat/bridge/LlamaNative.android.kt#L1-L82)
 - [LlamaNative.ios.kt:1-119](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L1-L119)
 
+### Platform Seam Architecture (ForegroundActivity)
+The platform seam architecture provides lifecycle-aware access to Android Activities for future integrations requiring platform-specific capabilities. This component serves as the single accessor for the current foreground Activity, enabling features like dialer integration, WhatsApp sharing, Maps navigation, and notification settings access.
+
+Key features:
+- Lifecycle-aware Activity tracking through Application.ActivityLifecycleCallbacks
+- Idempotent registration pattern preventing multiple callback registrations
+- Automatic cleanup on pause and destroy events to prevent memory leaks
+- Null-safe access pattern allowing callers to check before use
+- Integration with existing platform bootstrap patterns
+
+```mermaid
+flowchart TD
+A["Application.attach()"] --> B["registerActivityLifecycleCallbacks"]
+B --> C["Track Activity Lifecycle Events"]
+C --> D["onActivityResumed: Store Activity Reference"]
+C --> E["onActivityPaused: Clear Activity Reference"]
+C --> F["onActivityDestroyed: Clear Activity Reference"]
+D --> G["current(): Return Active Activity"]
+E --> H["current(): Return null"]
+F --> H
+```
+
+**Diagram sources**
+- [ForegroundActivity.android.kt:28-53](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/ForegroundActivity.android.kt#L28-L53)
+
+**Section sources**
+- [ForegroundActivity.android.kt:1-62](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/ForegroundActivity.android.kt#L1-L62)
+
 ### Build Configuration Differences
 
 #### Android (NDK + CMake)
@@ -336,6 +380,7 @@ W --> O["Output: BonsaiNative.xcframework + libbonsai-bridge.a"]
 - Sampling chain: Reference parameters mirror model card defaults; temperature gating selects between greedy and stochastic decoding.
 - JNI local frames: Ensures no leaks during callbacks; immediate release of string chars and local refs.
 - iOS cinterop: Uses memScoped and nativeHeap to manage C memory safely; frees allocated strings returned by the bridge.
+- Platform seam memory management: ForegroundActivity automatically clears Activity references on pause/destroy to prevent memory leaks across backgrounding and configuration changes.
 
 **Section sources**
 - [bonsai_bridge.cpp:159-170](file://native/bridge/bonsai_bridge.cpp#L159-L170)
@@ -343,6 +388,7 @@ W --> O["Output: BonsaiNative.xcframework + libbonsai-bridge.a"]
 - [bonsai_bridge.cpp:294-359](file://native/bridge/bonsai_bridge.cpp#L294-L359)
 - [llama_jni.cpp:22-50](file://native/jni/llama_jni.cpp#L22-L50)
 - [LlamaNative.ios.kt:34-109](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L34-L109)
+- [ForegroundActivity.android.kt:41-51](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/ForegroundActivity.android.kt#L41-L51)
 
 ## Dependency Analysis
 The dependency graph shows how Kotlin code depends on platform adapters, which in turn depend on the stable C ABI and llama.cpp.
@@ -357,6 +403,8 @@ JNIW --> BridgeH["bonsai_bridge.h"]
 CIDef --> BridgeH
 BridgeH --> BridgeCpp["bonsai_bridge.cpp"]
 BridgeCpp --> Llama["llama.cpp"]
+PlatformK["Platform.android.kt"] --> Foreground["ForegroundActivity.android.kt"]
+Speech["Speech.android.kt"] --> Foreground
 ```
 
 **Diagram sources**
@@ -367,6 +415,8 @@ BridgeCpp --> Llama["llama.cpp"]
 - [bonsai_bridge.h:1-63](file://native/bridge/bonsai_bridge.h#L1-L63)
 - [bonsai_bridge.cpp:1-362](file://native/bridge/bonsai_bridge.cpp#L1-L362)
 - [bonsai.def:1-7](file://shared/src/nativeInterop/cinterop/bonsai.def#L1-L7)
+- [ForegroundActivity.android.kt:1-62](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/ForegroundActivity.android.kt#L1-L62)
+- [Speech.android.kt:179-274](file://shared/src/androidMain/kotlin/com/bonsai/chat/speech/Speech.android.kt#L179-L274)
 
 **Section sources**
 - [LlamaNative.kt:1-52](file://shared/src/commonMain/kotlin/com/bonsai/chat/bridge/LlamaNative.kt#L1-L52)
@@ -376,6 +426,8 @@ BridgeCpp --> Llama["llama.cpp"]
 - [bonsai_bridge.h:1-63](file://native/bridge/bonsai_bridge.h#L1-L63)
 - [bonsai_bridge.cpp:1-362](file://native/bridge/bonsai_bridge.cpp#L1-L362)
 - [bonsai.def:1-7](file://shared/src/nativeInterop/cinterop/bonsai.def#L1-L7)
+- [ForegroundActivity.android.kt:1-62](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/ForegroundActivity.android.kt#L1-L62)
+- [Speech.android.kt:179-274](file://shared/src/androidMain/kotlin/com/bonsai/chat/speech/Speech.android.kt#L179-L274)
 
 ## Performance Considerations
 - Prefer larger n_ctx on capable devices; the ladder fallback mitigates out-of-memory errors on constrained hardware.
@@ -384,8 +436,7 @@ BridgeCpp --> Llama["llama.cpp"]
 - Keep batch flush thresholds balanced; the default (~8 tokens or 25 ms) offers good interactivity.
 - On Android, ensure the correct ABI is built; missing x86_64 will cause runtime failures on emulators.
 - On iOS, prefer the xcframework for distribution; the single-abi static archive is convenient for local development.
-
-[No sources needed since this section provides general guidance]
+- Platform seam overhead is minimal; ForegroundActivity uses weak references and automatic cleanup to avoid performance impact.
 
 ## Troubleshooting Guide
 
@@ -447,6 +498,22 @@ BridgeCpp --> Llama["llama.cpp"]
 - [LlamaNative.ios.kt:39-54](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L39-L54)
 - [LlamaNative.ios.kt:56-99](file://shared/src/iosMain/kotlin/com/bonsai/chat/bridge/LlamaNative.ios.kt#L56-L99)
 
+### Android: Platform Seam Integration Issues
+- Symptom: NullPointerException when accessing ForegroundActivity.current() or permission dialogs not appearing.
+- Causes:
+  - ForegroundActivity.attach() not called before use.
+  - Activity lifecycle not properly tracked.
+  - Multiple attach() calls causing callback registration issues.
+- Actions:
+  - Ensure ForegroundActivity.attach(app) is called during application initialization.
+  - Verify the Activity lifecycle callbacks are properly registered.
+  - Check that attach() is idempotent and only registers once.
+  - Use ForegroundActivity.current() with null checks before attempting operations.
+
+**Section sources**
+- [ForegroundActivity.android.kt:28-60](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/ForegroundActivity.android.kt#L28-L60)
+- [Speech.android.kt:179-274](file://shared/src/androidMain/kotlin/com/bonsai/chat/speech/Speech.android.kt#L179-L274)
+
 ### Cross-Platform: Fork Upgrade Gate
 - Requirement: Stock-path smoke test must pass first; then rebuild with the fork and run the same smoke test on both platforms before flipping the catalog to PQ2_0 files.
 - Impact: No Kotlin changes required; only submodule pointer swap and rebuild due to stable C ABI.
@@ -456,6 +523,4 @@ BridgeCpp --> Llama["llama.cpp"]
 - [bonsai_bridge.h:1-6](file://native/bridge/bonsai_bridge.h#L1-L6)
 
 ## Conclusion
-The platform-specific native bridges provide a clean separation between Kotlin Multiplatform code and llama.cpp. The narrow C ABI ensures stability across Android and iOS, while platform adapters handle threading, memory, and build specifics. Following the documented troubleshooting steps and performance recommendations helps maintain reliability and efficiency across devices and architectures.
-
-[No sources needed since this section summarizes without analyzing specific files]
+The platform-specific native bridges provide a clean separation between Kotlin Multiplatform code and llama.cpp. The narrow C ABI ensures stability across Android and iOS, while platform adapters handle threading, memory, and build specifics. The platform seam architecture extends this foundation by providing lifecycle-aware access to platform-specific resources like Activities, enabling future integrations such as dialer, WhatsApp, Maps, and notification settings. Following the documented troubleshooting steps and performance recommendations helps maintain reliability and efficiency across devices and architectures.

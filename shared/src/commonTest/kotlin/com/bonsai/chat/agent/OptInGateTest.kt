@@ -135,13 +135,24 @@ class OptInGateTest {
     // ---- the one honest line ---------------------------------------------
 
     @Test
-    fun offTurnCarriesOneHonestLineThatIsNeitherPromptedNorStored() = runTest {
+    fun anEngagedOffTurnCarriesOneHonestLineInFlightThatIsNeitherPromptedNorStored() = runTest {
         val h = harness()
+        // The honest line exists for a user who has engaged with the assistant
+        // before, so they never mistake a plain answer for an agentic one (spec
+        // req. 76). Mark this user as having engaged.
+        h.store.save(h.store.load().copy(agentEverEnabled = true))
+        h.vm.refreshSettings()
 
-        turn(h, "call Ahmed", answer = "I can only chat.")
-
+        h.engine.scriptText("${CotTags.THINK_CLOSE}\nI can only chat.")
+        h.vm.send("call Ahmed")
+        // Posted with the turn while it is in flight...
         assertEquals(AgentGate.OFF_NOTICE, h.vm.state.value.agentNotice)
         assertTrue(h.vm.state.value.agentNotice.orEmpty().contains("Settings"), "the line says how to enable it")
+        advanceUntilIdle()
+        // ...and cleared when the turn settles, so it never lingers as a
+        // persistent line under the composer on every later message.
+        assertNull(h.vm.state.value.agentNotice, "the off-state line is transient, cleared at settle")
+
         assertFalse(
             h.engine.turns.single().prompt.contains(AgentGate.OFF_NOTICE),
             "the line is shown to the user, never rendered into a prompt",
@@ -149,6 +160,21 @@ class OptInGateTest {
         val id = h.vm.state.value.conversation?.id.orEmpty()
         val stored = h.fs.read("$ROOT/conversations/$id.json".toPath()) { readUtf8() }
         assertFalse(stored.contains("assistant is off"), "the line is not persisted onto the message")
+    }
+
+    @Test
+    fun aNeverEngagedOffTurnCarriesNoLineAtAll() = runTest {
+        val h = harness()
+        // A fresh settings file has never turned the assistant on. Such a user —
+        // including everyone upgrading from a build that had no assistant — is not
+        // told about a feature they never asked for on every single message. This
+        // is the regression the engagement gate removes.
+        assertFalse(h.store.load().agentEverEnabled, "a fresh user has never engaged")
+
+        turn(h, "call Ahmed", answer = "I can only chat.")
+
+        assertNull(h.vm.state.value.agentNotice, "a never-engaged user sees no off-state line")
+        assertEquals("I can only chat.", h.vm.state.value.conversation?.messages?.last()?.content)
     }
 
     // ---- turning it on ---------------------------------------------------

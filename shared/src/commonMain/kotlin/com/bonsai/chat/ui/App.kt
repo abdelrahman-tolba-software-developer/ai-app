@@ -29,10 +29,13 @@ import com.bonsai.chat.AppGraph
 import com.bonsai.chat.briefing.BriefingAction
 import com.bonsai.chat.briefing.BriefingItem
 import com.bonsai.chat.download.ModelStatus
+import com.bonsai.chat.ui.actionlog.ActionLogScreen
 import com.bonsai.chat.ui.briefing.BriefingScreen
 import com.bonsai.chat.ui.chat.ChatScreen
+import com.bonsai.chat.ui.memory.MemoryInspectorScreen
 import com.bonsai.chat.ui.model.DownloadProgressScreen
 import com.bonsai.chat.ui.model.ModelPickerScreen
+import com.bonsai.chat.ui.schedules.SchedulesScreen
 import com.bonsai.chat.ui.settings.SettingsScreen
 import com.bonsai.chat.ui.shell.AppTab
 import com.bonsai.chat.ui.shell.LumiBottomBar
@@ -48,8 +51,11 @@ import kotlinx.coroutines.delay
  * `MODEL`, `DOWNLOAD` and `SETTINGS` keep this shape on purpose: the first-launch
  * gate and the settings sheet must not show a bottom nav the mockups don't draw,
  * and neither is a place you "switch tabs" from.
+ *
+ * [MEMORY], [SCHEDULES] and [ACTION_LOG] are appended — never inserted — because
+ * ordinal position drives the transition direction in [AnimatedContent].
  */
-enum class AppRoute { MODEL, DOWNLOAD, TABS, SETTINGS }
+enum class AppRoute { MODEL, DOWNLOAD, TABS, SETTINGS, MEMORY, SCHEDULES, ACTION_LOG }
 
 /**
  * Root composable shared by both platforms (plan §Compose UI).
@@ -135,6 +141,13 @@ fun App() {
                 vm.openConversation(item.conversationId)
                 tab = AppTab.CHAT
             }
+            // A confirmation card is waiting in the chat; take the user back to it.
+            BriefingAction.OPEN_CHAT -> tab = AppTab.CHAT
+            // A plan row: open the chat where the plan card lives.
+            BriefingAction.OPEN_PLAN -> tab = AppTab.CHAT
+            BriefingAction.RESUME_PLAN -> tab = AppTab.CHAT
+            // A plan waiting on a decision: take the user to the chat to resolve it.
+            BriefingAction.RESOLVE_DECISION -> tab = AppTab.CHAT
             BriefingAction.NONE -> Unit
         }
     }
@@ -238,7 +251,25 @@ fun App() {
                             onBack = {
                                 route = if (AppGraph.activeModelReady()) AppRoute.TABS else AppRoute.MODEL
                             },
+                            onOpenMemory = { route = AppRoute.MEMORY },
+                            onOpenSchedules = { route = AppRoute.SCHEDULES },
+                            onOpenActionLog = { route = AppRoute.ACTION_LOG },
                         )
+
+                        // The memory inspector sits after Settings, so it slides
+                        // forward from it and back returns to it. It is reachable
+                        // only while the assistant is on (the Settings row that
+                        // opens it is shown only then), so it never reads a store
+                        // the gate has not been asked to build.
+                        AppRoute.MEMORY -> MemoryInspectorScreen(onBack = { route = AppRoute.SETTINGS })
+
+                        // The schedules screen sits after Memory, reachable only
+                        // while the assistant is on.
+                        AppRoute.SCHEDULES -> SchedulesScreen(onBack = { route = AppRoute.SETTINGS })
+
+                        // The action log sits after Schedules, reachable only
+                        // while the assistant is on.
+                        AppRoute.ACTION_LOG -> ActionLogScreen(onBack = { route = AppRoute.SETTINGS })
 
                         AppRoute.TABS -> Unit
                     }

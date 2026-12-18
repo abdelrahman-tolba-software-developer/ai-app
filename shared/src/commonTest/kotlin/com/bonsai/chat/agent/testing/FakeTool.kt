@@ -27,6 +27,8 @@ class FakeTool(
     override val sideEffect: SideEffect = SideEffect.EXTERNAL,
     override val confirmation: ConfirmationPolicy = ConfirmationPolicy.ALWAYS,
     override val retrySafety: RetrySafety = RetrySafety.NOT_IDEMPOTENT,
+    /** Off by default: a fake that forgets to declare itself verifiable must not settle as verified. */
+    override val verifiable: Boolean = false,
     override val backgroundCapable: Boolean = false,
     override val timeoutMs: Long = 5_000L,
 ) : Tool {

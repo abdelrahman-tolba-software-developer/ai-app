@@ -35,6 +35,7 @@ import com.bonsai.chat.platform.currentTimeMillis
 import com.bonsai.chat.ui.common.VoiceWave
 import com.bonsai.chat.ui.common.dayLabel
 import com.bonsai.chat.ui.common.greeting
+import com.bonsai.chat.ui.theme.TodayIcon
 import com.bonsai.chat.ui.theme.ChatBubbleIcon
 import com.bonsai.chat.ui.theme.MicIcon
 import com.bonsai.chat.ui.theme.Shapes
@@ -47,9 +48,11 @@ import com.bonsai.chat.ui.theme.tabular
  * (email_calendar_briefing/code.html). It keeps the mockup's card anatomy — a
  * greeting block, then titled, counted lists of bordered rows with a trailing
  * primary-tinted affordance — and its content stays what the app can really say:
- * download jobs, the voice pack and recent conversations.
+ * a confirmation waiting in the chat, download jobs, the voice pack, the
+ * reminders the assistant has armed, and recent conversations.
  *
- * The mockup's priority inbox, mail and calendar sections are deliberately absent.
+ * The mockup's priority inbox and mail sections are deliberately absent, and the
+ * "Coming up" list is the app's own armed schedules — never an external calendar.
  * There is no mail, calendar or shell-tool backend, so those rows would advertise
  * a capability the app does not have, which is worse than a shorter screen.
  */
@@ -67,6 +70,30 @@ fun BriefingScreen(
     // Re-read on anything the briefing derives from; a store load is a file read
     // plus a JSON decode, so it does not belong on every recomposition.
     val settings = remember(downloadStates, chatUi.conversation?.id, voicePack) { AppGraph.settings() }
+    // A confirmation waiting in the chat is reachable from here too, so leaving
+    // the tab does not bury an action that still needs the user's decision.
+    val pendingConfirmation by AppGraph.confirmationController.pending.collectAsState()
+    // The schedule store is lazy and gated: reading it lists a directory, so it is
+    // touched only while the assistant is on — an off assistant never pays the
+    // indexing cost. Re-read when the switch flips; re-entering the tab recomposes
+    // fresh, so a newly armed reminder appears on the next visit.
+    val schedules = remember(settings.agentEnabled) {
+        if (settings.agentEnabled) AppGraph.scheduleStore.active() else emptyList()
+    }
+    // Plans and memory tasks follow the same gating: with the assistant off, no
+    // plan or memory row is produced and the stores are never indexed.
+    val plans = remember(settings.agentEnabled) {
+        if (settings.agentEnabled) AppGraph.planStore.active() else emptyList()
+    }
+    val memoryTasks = remember(settings.agentEnabled) {
+        if (settings.agentEnabled) {
+            AppGraph.memoryStore.live().filter {
+                it.category == com.bonsai.chat.agent.memory.MemoryCategory.TASKS
+            }
+        } else {
+            emptyList()
+        }
+    }
     val briefing = buildBriefing(
         BriefingInput(
             downloads = downloadStates,
@@ -77,6 +104,10 @@ fun BriefingScreen(
             conversations = remember(chatUi.conversation?.messages?.size) { AppGraph.chat.listConversations() },
             openConversationId = chatUi.conversation?.id,
             isGenerating = chatUi.isGenerating,
+            pendingConfirmation = pendingConfirmation,
+            schedules = schedules,
+            plans = plans,
+            memoryTasks = memoryTasks,
         ),
     )
 
@@ -141,6 +172,7 @@ fun BriefingScreen(
 
         BriefingSection("Needs you", briefing.needsYou, tone = Tone.NEEDS, onItem = onItem)
         BriefingSection("Working on", briefing.workingOn, tone = Tone.WORKING, onItem = onItem)
+        BriefingSection("Coming up", briefing.scheduled, tone = Tone.SCHEDULED, onItem = onItem)
         BriefingSection("Chats to pick up", briefing.comingUp, tone = Tone.COMING, onItem = onItem)
 
         // ---- action row ----------------------------------------------------
@@ -185,7 +217,7 @@ fun BriefingScreen(
     }
 }
 
-private enum class Tone { NEEDS, WORKING, COMING }
+private enum class Tone { NEEDS, WORKING, COMING, SCHEDULED }
 
 /**
  * One titled list. The count sits in the header's trailing edge in tabular
@@ -231,6 +263,9 @@ private fun BriefingRow(item: BriefingItem, tone: Tone, onItem: (BriefingItem) -
                     // Only "Working on" is ever actually in flight, so it is the one
                     // section allowed to animate.
                     Tone.WORKING -> VoiceWave(Modifier.size(width = 18.dp, height = 14.dp), bars = 3)
+                    // A reminder is armed and waiting on a trigger, not running, so
+                    // it gets a calm calendar glyph rather than the live waveform.
+                    Tone.SCHEDULED -> TodayIcon(size = 18.dp, tint = scheme.primary)
                     Tone.COMING -> Dot(scheme.outline)
                 }
             }

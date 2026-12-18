@@ -32,7 +32,10 @@ shared/src/androidMain/jniLibs/
 .scratch/
 
 # Third-party agent skill packs and their lockfile (untracked, kept on disk only)
-.agents/
-.claude/
-agent/
-skills-lock.json
+/.agents/
+/.claude/
+# Anchored to the repository root: an unanchored `agent/` also matched the
+# Kotlin package shared/src/**/com/bonsai/chat/agent/, which silently excluded
+# every new agent source file from version control.
+/agent/
+/skills-lock.json

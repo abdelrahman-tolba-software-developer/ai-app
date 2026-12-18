@@ -54,6 +54,19 @@ data class AppSettings(
      * nothing; it takes effect on the next turn.
      */
     val agentEnabled: Boolean = false,
+    /**
+     * Sticky record that the user has, at least once, turned the assistant on —
+     * that is, engaged with it. Set when [agentEnabled] goes true and never
+     * cleared, so turning the assistant off again leaves it true.
+     *
+     * It exists only to decide whether the off-state line is worth showing: a
+     * user who has engaged knows the assistant exists and might mistake a plain
+     * answer for an agentic one, so an off turn carries the one honest line. A
+     * user who has never engaged — including everyone who upgrades from a build
+     * that had no assistant — is not told about a feature they never asked for
+     * on every single message.
+     */
+    val agentEverEnabled: Boolean = false,
 ) {
     val activeModel: BonsaiModelId get() = BonsaiModelId.of(activeModelId) ?: BonsaiModelId.BONSAI_4B
     val reasoning: ReasoningLevel get() = ReasoningLevel.of(reasoningLevel)

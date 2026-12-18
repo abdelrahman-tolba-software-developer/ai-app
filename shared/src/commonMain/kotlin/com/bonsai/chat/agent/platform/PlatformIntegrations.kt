@@ -19,15 +19,106 @@ interface PlatformIntegrations {
     /** The reference the calendar returned, or null when the platform refused the write. */
     suspend fun createCalendarEvent(draft: CalendarEventDraft): CalendarEventRef?
 
-    /** Read-back by reference — the only way a write can be reported as verified. */
+    /**
+     * Applies [draft] to the event behind [ref].
+     *
+     * True only when the provider accepted the change; false when it refused or
+     * could not find the event. This is the write acknowledgement alone — it is
+     * never proof the change took, which is why the update tool re-reads by
+     * [ref] afterwards and only a matching read-back settles `VERIFIED`.
+     */
+    suspend fun updateCalendarEvent(ref: CalendarEventRef, draft: CalendarEventDraft): Boolean
+
+    /**
+     * Removes the event behind [ref].
+     *
+     * True only when the provider accepted the removal; false when it refused or
+     * could not find the event. As with an update this is the acknowledgement
+     * alone: the delete tool confirms absence by re-reading [ref] and settles
+     * `VERIFIED` only when the event is genuinely gone.
+     */
+    suspend fun deleteCalendarEvent(ref: CalendarEventRef): Boolean
+
+    /**
+     * Read-back by reference — the only way a write can be reported as verified.
+     *
+     * The event when it is present, and null when it is genuinely absent. A real
+     * read failure — access lost, provider unreachable — is surfaced as a thrown
+     * error rather than a null, so a caller can tell "confirmed absent" (null)
+     * from "could not be re-read" (throw) and never report the second as a
+     * verified deletion.
+     */
     suspend fun readCalendarEvent(ref: CalendarEventRef): CalendarEvent?
 
     /** Events whose start falls inside `[fromEpochMs, toEpochMs)`. */
     suspend fun readCalendarEvents(fromEpochMs: Long, toEpochMs: Long): List<CalendarEvent>
 
+    /**
+     * Hands a Maps search for [query] to the platform's maps application.
+     *
+     * True when the hand-off was accepted, false when the system refused it or
+     * no maps application can handle it. Nothing about what the user then does
+     * inside Maps can be read back, which is why the Maps tools declare
+     * themselves unverifiable and settle `LAUNCHED` + `UNVERIFIABLE`.
+     */
+    suspend fun openMapsSearch(query: String): Boolean
+
+    /**
+     * Hands [destination] to the platform's maps application as a navigation
+     * route rather than a bare search.
+     *
+     * True when the hand-off was accepted, false when the system refused it or
+     * no maps application can handle it. Whether routing actually starts, and
+     * what the user does next, can never be read back, which is why the
+     * navigation tool declares itself unverifiable and settles `LAUNCHED` +
+     * `UNVERIFIABLE`. The destination arrives already resolved and already
+     * confirmed — the confirmation card, not this call, is what stops the
+     * assistant routing to the wrong place.
+     */
+    suspend fun openMapsNavigation(destination: String): Boolean
+
+    /**
+     * Opens the dialler with [number] filled in.
+     *
+     * When [placeCall] is false this is the default path: the dialler opens
+     * with the number ready and the user presses call themselves, so no call
+     * permission is involved and no call the user did not consciously place is
+     * ever made. When [placeCall] is true the platform is asked to place the
+     * call directly; that path is reached only under a standing Grant *and*
+     * only when the OS call permission is held, both checked by the caller
+     * before this is invoked. True when the hand-off was accepted. Nothing
+     * about whether a call connected can be read back — no call state is ever
+     * read — so the dial tool settles `LAUNCHED` + `UNVERIFIABLE`.
+     */
+    suspend fun openDialer(number: String, placeCall: Boolean): Boolean
+
+    /**
+     * Opens a WhatsApp chat with the contact behind [number] and [prefilledText]
+     * ready in the composer.
+     *
+     * This is prepare-and-hand-off only: it opens the chat for the user to
+     * review and send. True when the hand-off was accepted, false when WhatsApp
+     * is absent or the system refused. Opening a chat says nothing about
+     * sending, and nothing about a send can ever be read back, so the WhatsApp
+     * tool settles `LAUNCHED` + `UNVERIFIABLE` and no sentence for it ever
+     * claims a message was sent.
+     */
+    suspend fun openWhatsAppChat(number: String, prefilledText: String): Boolean
+
     suspend fun isTargetAppInstalled(target: TargetApp): Boolean
 
     suspend fun isPermissionGranted(permission: PlatformPermission): Boolean
+
+    /**
+     * Asks the operating system for [permission] at the moment a tool first
+     * needs it (ADR 0005) — never at startup and never as a side effect of
+     * enabling the assistant. True only when the permission is held by the
+     * time the call returns; a platform that shows an asynchronous dialog
+     * answers false, and the tool reports `PERMISSION_DENIED` honestly rather
+     * than waiting on the user. An OS permission is never a substitute for a
+     * Grant, and requesting one creates no Grant.
+     */
+    suspend fun requestPermission(permission: PlatformPermission): Boolean
 
     suspend fun isNetworkAvailable(): Boolean
 
@@ -61,7 +152,7 @@ data class CalendarEvent(
 enum class TargetApp { DIALER, WHATSAPP, MAPS, CALENDAR }
 
 /** OS-level consent to touch a system store — never a substitute for a grant. */
-enum class PlatformPermission { CONTACTS, CALENDAR, NOTIFICATIONS }
+enum class PlatformPermission { CONTACTS, CALENDAR, CALENDAR_WRITE, NOTIFICATIONS, CALL }
 
 /**
  * What the seam returns on a platform that has not implemented a capability
@@ -71,10 +162,17 @@ enum class PlatformPermission { CONTACTS, CALENDAR, NOTIFICATIONS }
 object AbsentPlatformIntegrations : PlatformIntegrations {
     override suspend fun lookupContacts(query: String): List<ContactCandidate> = emptyList()
     override suspend fun createCalendarEvent(draft: CalendarEventDraft): CalendarEventRef? = null
+    override suspend fun updateCalendarEvent(ref: CalendarEventRef, draft: CalendarEventDraft): Boolean = false
+    override suspend fun deleteCalendarEvent(ref: CalendarEventRef): Boolean = false
     override suspend fun readCalendarEvent(ref: CalendarEventRef): CalendarEvent? = null
     override suspend fun readCalendarEvents(fromEpochMs: Long, toEpochMs: Long): List<CalendarEvent> = emptyList()
+    override suspend fun openMapsSearch(query: String): Boolean = false
+    override suspend fun openMapsNavigation(destination: String): Boolean = false
+    override suspend fun openDialer(number: String, placeCall: Boolean): Boolean = false
+    override suspend fun openWhatsAppChat(number: String, prefilledText: String): Boolean = false
     override suspend fun isTargetAppInstalled(target: TargetApp): Boolean = false
     override suspend fun isPermissionGranted(permission: PlatformPermission): Boolean = false
+    override suspend fun requestPermission(permission: PlatformPermission): Boolean = false
     override suspend fun isNetworkAvailable(): Boolean = false
     override suspend fun hasExactAlarmPermission(): Boolean = false
 }

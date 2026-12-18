@@ -1,9 +1,19 @@
 package com.bonsai.chat
 
+import android.Manifest
+import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import com.bonsai.chat.agent.platform.AndroidCalendarPermission
+import com.bonsai.chat.agent.platform.AndroidCalendarWritePermission
+import com.bonsai.chat.agent.platform.AndroidContactsPermission
+import com.bonsai.chat.agent.platform.AndroidNotificationPermission
+import com.bonsai.chat.agent.platform.NotificationAction
+import com.bonsai.chat.agent.schedule.ScheduleActionReceiver
 import com.bonsai.chat.platform.AndroidBootstrap
 import com.bonsai.chat.ui.App
 
@@ -14,13 +24,119 @@ import com.bonsai.chat.ui.App
  */
 class MainActivity : ComponentActivity() {
 
+    /**
+     * The runtime notification-permission dialog. Registered as a field so it is
+     * ready before [onCreate]. Its result is reported to [AppGraph], which the
+     * settings row observes — the shared layer cannot reach the Activity, so this
+     * is the deliberate foreground path the notification seam invokes.
+     */
+    private val notificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            AppGraph.onNotificationPermissionResult(granted)
+        }
+
+    /**
+     * The runtime contacts-permission dialog. The contacts seam fires it at
+     * the moment a lookup first needs the address book (ADR 0005) and reports
+     * the denial honestly for that turn; the result needs no callback, because
+     * the next lookup re-reads the granted state itself.
+     */
+    private val contactsPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> /* the seam re-probes */ }
+
+    /**
+     * The runtime calendar-permission dialog. The calendar seam fires it at the
+     * moment a date-range read first needs the events (ADR 0005) and reports the
+     * denial honestly for that turn; the result needs no callback, because the
+     * next read re-reads the granted state itself. Only READ_CALENDAR is asked.
+     */
+    private val calendarPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> /* the seam re-probes */ }
+
+    /**
+     * The runtime calendar **write**-permission dialog, separate from the read
+     * one so a date-range read never triggers a WRITE_CALENDAR request. The
+     * calendar write seam fires it at the moment a create, update or delete
+     * first needs to write (ADR 0005) and reports the denial honestly for that
+     * turn; the result needs no callback, because the next write re-reads the
+     * granted state itself.
+     */
+    private val calendarWritePermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> /* the seam re-probes */ }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         AndroidBootstrap.init(applicationContext)
+        // Install the foreground permission launcher for the notification seam.
+        // POST_NOTIFICATIONS is a runtime permission only on Android 13+; below
+        // that notifications are granted at install and the truth is the current
+        // enabled state.
+        AndroidNotificationPermission.requester = {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                AppGraph.onNotificationPermissionResult(true)
+            }
+        }
+        // Install the foreground permission launcher for the contacts seam,
+        // asked at first need rather than at startup (ADR 0005).
+        AndroidContactsPermission.requester = {
+            contactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
+        }
+        // Install the foreground permission launcher for the calendar seam,
+        // asked at first need rather than at startup (ADR 0005). Only the read
+        // permission is requested; a calendar read never asks to write.
+        AndroidCalendarPermission.requester = {
+            calendarPermissionLauncher.launch(Manifest.permission.READ_CALENDAR)
+        }
+        // Install the foreground launcher for the calendar write seam, asked at
+        // first need rather than at startup (ADR 0005). WRITE_CALENDAR is a
+        // separate permission from the read one; only a create, update or delete
+        // requests it, never a read.
+        AndroidCalendarWritePermission.requester = {
+            calendarWritePermissionLauncher.launch(Manifest.permission.WRITE_CALENDAR)
+        }
         setContent {
             App()
         }
+        // AppGraph.init() ran during the composition above, so a notification
+        // action carried on the launching intent can be delivered now. This is
+        // the single foreground entry point; the shared layer decides whether
+        // anything resumes (nothing does while the assistant is off).
+        handleNotificationIntent(intent)
+    }
+
+    override fun onDestroy() {
+        // Clear the launcher so a request with no live Activity does nothing
+        // rather than reaching into a destroyed one.
+        AndroidNotificationPermission.requester = null
+        AndroidContactsPermission.requester = null
+        AndroidCalendarPermission.requester = null
+        AndroidCalendarWritePermission.requester = null
+        super.onDestroy()
+    }
+
+    /**
+     * A notification action tapped while the app was already open arrives as a
+     * new intent on the same task. Forward it through the one entry point.
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleNotificationIntent(intent)
+    }
+
+    /**
+     * Reads the schedule identifier and action the notification carried and
+     * delivers them into the shared layer. A missing or unknown action is
+     * ignored: an ordinary launch has neither extra.
+     */
+    private fun handleNotificationIntent(intent: Intent?) {
+        val id = intent?.getStringExtra(ScheduleActionReceiver.EXTRA_SCHEDULE_ID) ?: return
+        val actionName = intent.getStringExtra(ScheduleActionReceiver.EXTRA_ACTION) ?: return
+        val action = runCatching { NotificationAction.valueOf(actionName) }.getOrNull() ?: return
+        AppGraph.deliverNotificationAction(id, action)
     }
 
     /**

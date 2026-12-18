@@ -21,6 +21,10 @@ sealed interface MemoryTurnOutcome {
         val created: List<MemoryItem>,
         val merged: List<MemoryItem>,
         val failed: List<String>,
+        /** New items that replaced an earlier one with the same subject. */
+        val superseded: List<MemoryItem> = emptyList(),
+        /** The earlier items those corrections took out of retrieval. */
+        val replaced: List<MemoryItem> = emptyList(),
     ) : MemoryTurnOutcome
 
     data class Refused(
@@ -41,6 +45,9 @@ fun MemoryTurnOutcome.notice(): String? = when (this) {
     is MemoryTurnOutcome.Saved -> buildList {
         if (created.isNotEmpty()) add(MemoryPhrases.saved(language, created.map { it.text }))
         if (merged.isNotEmpty()) add(MemoryPhrases.alreadySaved(language, merged.map { it.text }))
+        superseded.zip(replaced).forEach { (new, old) ->
+            add(MemoryPhrases.superseded(language, old.text, new.text))
+        }
         if (failed.isNotEmpty()) add(MemoryPhrases.notPersisted(language, failed))
     }.joinToString(" ").ifBlank { null }
 }
@@ -77,6 +84,9 @@ class MemorySaveHook(
     fun handle(userText: String): MemoryTurnOutcome {
         val parsed = when (val result = parser.parse(userText)) {
             is MemoryParseResult.NotACommand -> return MemoryTurnOutcome.NotACommand
+            // A forget is owned by MemoryForgetHook, which is registered on the
+            // same gate; this hook must not write anything for it.
+            is MemoryParseResult.Forget -> return MemoryTurnOutcome.NotACommand
             is MemoryParseResult.Refused ->
                 return MemoryTurnOutcome.Refused(result.reason, result.language, result.message)
             is MemoryParseResult.Save -> result
@@ -101,13 +111,21 @@ class MemorySaveHook(
 
         val created = results.filterIsInstance<MemorySaveResult.Created>().map { it.item }
         val merged = results.filterIsInstance<MemorySaveResult.Merged>().map { it.item }
+        val superseded = results.filterIsInstance<MemorySaveResult.Superseded>()
         val failed = parsed.facts
             .filterIndexed { index, _ -> results[index] is MemorySaveResult.NotPersisted }
             .map { it.text }
 
-        if (created.isEmpty() && merged.isEmpty()) {
+        if (created.isEmpty() && merged.isEmpty() && superseded.isEmpty()) {
             return MemoryTurnOutcome.NotPersisted(parsed.language)
         }
-        return MemoryTurnOutcome.Saved(parsed.language, created, merged, failed)
+        return MemoryTurnOutcome.Saved(
+            language = parsed.language,
+            created = created,
+            merged = merged,
+            failed = failed,
+            superseded = superseded.map { it.item },
+            replaced = superseded.map { it.replaced },
+        )
     }
 }

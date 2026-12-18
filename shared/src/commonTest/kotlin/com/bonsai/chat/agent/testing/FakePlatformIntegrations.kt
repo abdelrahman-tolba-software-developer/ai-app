@@ -26,14 +26,69 @@ class FakePlatformIntegrations(
     var networkAvailable: Boolean = true,
     /** Off by default: exact timing is only used when the user granted it. */
     var exactAlarmPermissionHeld: Boolean = false,
+    /**
+     * What a Maps hand-off answers. Absent by default, like every other
+     * capability here: a test that forgets to script it gets the refusal, never
+     * an accidental success.
+     */
+    var mapsSearchAccepted: Boolean = false,
+    /**
+     * What a Maps navigation hand-off answers. Absent by default, like every
+     * other capability here.
+     */
+    var mapsNavigationAccepted: Boolean = false,
+    /** What a dialler hand-off answers. Absent by default. */
+    var dialerAccepted: Boolean = false,
+    /** What a WhatsApp chat hand-off answers. Absent by default. */
+    var whatsAppAccepted: Boolean = false,
+    /**
+     * What a runtime permission request answers. Absent by default: a test
+     * that forgets to script it gets the denial, never an accidental grant.
+     */
+    var permissionRequestGranted: Boolean = false,
+    /**
+     * What a calendar update write answers. Absent by default, like every other
+     * write capability here: a test that forgets to script it gets the refusal,
+     * never an accidental success. This is the acknowledgement alone — whether
+     * the change is *verified* still depends on the read-back matching.
+     */
+    var updateAccepted: Boolean = false,
+    /**
+     * What a calendar delete write answers. Absent by default. As with an update
+     * this is the acknowledgement alone; a verified delete still needs the
+     * read-back to confirm absence.
+     */
+    var deleteAccepted: Boolean = false,
 ) : PlatformIntegrations {
 
     val contactQueries = mutableListOf<String>()
     val createdDrafts = mutableListOf<CalendarEventDraft>()
     val eventReads = mutableListOf<CalendarEventRef>()
     val rangeReads = mutableListOf<Pair<Long, Long>>()
+
+    /** Every calendar update dispatched, in order, as (reference, new draft). */
+    val updatedEvents = mutableListOf<Pair<CalendarEventRef, CalendarEventDraft>>()
+
+    /** Every calendar delete dispatched, in order, by reference. */
+    val deletedEvents = mutableListOf<CalendarEventRef>()
+
     val appProbes = mutableListOf<TargetApp>()
     val permissionProbes = mutableListOf<PlatformPermission>()
+
+    /** Every runtime permission requested, in order. */
+    val permissionRequests = mutableListOf<PlatformPermission>()
+
+    /** Every Maps search handed off, in order. */
+    val mapsQueries = mutableListOf<String>()
+
+    /** Every Maps navigation destination handed off, in order. */
+    val navigationDestinations = mutableListOf<String>()
+
+    /** Every dialler hand-off, in order, as (number, placeCall). */
+    val dialerRequests = mutableListOf<Pair<String, Boolean>>()
+
+    /** Every WhatsApp chat hand-off, in order, as (number, prefilledText). */
+    val whatsAppChats = mutableListOf<Pair<String, String>>()
 
     override suspend fun lookupContacts(query: String): List<ContactCandidate> {
         contactQueries += query
@@ -43,6 +98,32 @@ class FakePlatformIntegrations(
     override suspend fun createCalendarEvent(draft: CalendarEventDraft): CalendarEventRef? {
         createdDrafts += draft
         return createdEventRef
+    }
+
+    override suspend fun updateCalendarEvent(ref: CalendarEventRef, draft: CalendarEventDraft): Boolean {
+        updatedEvents += ref to draft
+        // Model a real provider: an accepted update changes what a later read-back
+        // by [ref] returns, so a verified update is testable from scripted state.
+        if (updateAccepted) {
+            events = events.map {
+                if (it.ref == ref) {
+                    CalendarEvent(ref, draft.title, draft.startEpochMs, draft.endEpochMs)
+                } else {
+                    it
+                }
+            }
+        }
+        return updateAccepted
+    }
+
+    override suspend fun deleteCalendarEvent(ref: CalendarEventRef): Boolean {
+        deletedEvents += ref
+        // Model a real provider: an accepted delete removes the event, so a later
+        // read-back by [ref] confirms absence and a verified delete is testable.
+        if (deleteAccepted) {
+            events = events.filterNot { it.ref == ref }
+        }
+        return deleteAccepted
     }
 
     override suspend fun readCalendarEvent(ref: CalendarEventRef): CalendarEvent? {
@@ -55,6 +136,26 @@ class FakePlatformIntegrations(
         return events.filter { it.startEpochMs >= fromEpochMs && it.startEpochMs < toEpochMs }
     }
 
+    override suspend fun openMapsSearch(query: String): Boolean {
+        mapsQueries += query
+        return mapsSearchAccepted
+    }
+
+    override suspend fun openMapsNavigation(destination: String): Boolean {
+        navigationDestinations += destination
+        return mapsNavigationAccepted
+    }
+
+    override suspend fun openDialer(number: String, placeCall: Boolean): Boolean {
+        dialerRequests += number to placeCall
+        return dialerAccepted
+    }
+
+    override suspend fun openWhatsAppChat(number: String, prefilledText: String): Boolean {
+        whatsAppChats += number to prefilledText
+        return whatsAppAccepted
+    }
+
     override suspend fun isTargetAppInstalled(target: TargetApp): Boolean {
         appProbes += target
         return target in installedApps
@@ -63,6 +164,11 @@ class FakePlatformIntegrations(
     override suspend fun isPermissionGranted(permission: PlatformPermission): Boolean {
         permissionProbes += permission
         return permission in grantedPermissions
+    }
+
+    override suspend fun requestPermission(permission: PlatformPermission): Boolean {
+        permissionRequests += permission
+        return permissionRequestGranted
     }
 
     override suspend fun isNetworkAvailable(): Boolean = networkAvailable
