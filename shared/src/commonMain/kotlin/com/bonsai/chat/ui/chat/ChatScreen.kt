@@ -405,7 +405,7 @@ fun ChatScreen(
                         // field only grows into a stadium when the draft runs long.
                         shape = Shapes.pill,
                         maxLines = 4,
-                        textStyle = MaterialTheme.typography.bodyLarge,
+                        textStyle = MaterialTheme.typography.bodyMedium,
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = scheme.surfaceContainerLowest,
                             unfocusedContainerColor = scheme.surfaceContainerLowest,
@@ -498,7 +498,7 @@ private fun LumiChip(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             leading?.invoke()
-            Text(text, style = MaterialTheme.typography.labelMedium)
+            Text(text, style = MaterialTheme.typography.labelMedium.tabular())
         }
     }
 }

@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bonsai.chat.AppGraph
@@ -136,10 +137,14 @@ fun BriefingScreen(
                     style = MaterialTheme.typography.labelMedium.tabular(),
                     color = scheme.onSurfaceVariant,
                 )
-                Text(greeting(now), style = MaterialTheme.typography.displaySmall, color = scheme.onSurface)
+                Text(
+                    greeting(now),
+                    style = MaterialTheme.typography.displaySmall.copy(lineBreak = LineBreak.Heading),
+                    color = scheme.onSurface,
+                )
                 Text(
                     briefing.summary(),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.tabular(),
                     color = scheme.onSurfaceVariant,
                 )
             }
@@ -248,7 +253,7 @@ private fun BriefingRow(item: BriefingItem, tone: Tone, onItem: (BriefingItem) -
     Surface(
         onClick = { onItem(item) },
         color = scheme.surfaceContainerLowest,
-        shape = Shapes.section,
+        shape = Shapes.card,
         border = BorderStroke(1.dp, scheme.outlineVariant),
         modifier = Modifier.fillMaxWidth(),
     ) {

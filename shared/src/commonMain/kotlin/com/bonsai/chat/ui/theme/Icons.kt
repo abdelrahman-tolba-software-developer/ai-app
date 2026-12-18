@@ -1,6 +1,7 @@
 package com.bonsai.chat.ui.theme
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
@@ -625,16 +626,18 @@ fun MicOffIcon(
     tint: Color = LocalContentColor.current,
     strokeWidth: Dp = 1.8.dp,
 ) {
-    MicIcon(modifier, size, tint, strokeWidth, level = 0f)
-    Canvas(modifier.size(size)) {
-        val s = this.size
-        drawLine(
-            color = tint,
-            start = Offset(s.width * 0.18f, s.height * 0.16f),
-            end = Offset(s.width * 0.84f, s.height * 0.88f),
-            strokeWidth = strokeWidth.toPx(),
-            cap = StrokeCap.Round,
-        )
+    Box(modifier.size(size)) {
+        MicIcon(size = size, tint = tint, strokeWidth = strokeWidth, level = 0f)
+        Canvas(Modifier.matchParentSize()) {
+            val s = this.size
+            drawLine(
+                color = tint,
+                start = Offset(s.width * 0.18f, s.height * 0.16f),
+                end = Offset(s.width * 0.84f, s.height * 0.88f),
+                strokeWidth = strokeWidth.toPx(),
+                cap = StrokeCap.Round,
+            )
+        }
     }
 }
 
@@ -672,5 +675,62 @@ fun KeyboardIcon(
             w,
             cap = StrokeCap.Round,
         )
+    }
+}
+
+/** `attach_file`: paperclip for the composer. */
+@Composable
+fun AttachFileIcon(
+    modifier: Modifier = Modifier,
+    size: Dp = 20.dp,
+    tint: Color = LocalContentColor.current,
+    strokeWidth: Dp = 1.9.dp,
+) {
+    Canvas(modifier.size(size)) {
+        val s = this.size
+        rotate(35f) {
+            val clip = Path().apply {
+                moveTo(s.width * 0.70f, s.height * 0.36f)
+                lineTo(s.width * 0.70f, s.height * 0.69f)
+                cubicTo(s.width * 0.70f, s.height * 0.96f, s.width * 0.30f, s.height * 0.96f, s.width * 0.30f, s.height * 0.69f)
+                lineTo(s.width * 0.30f, s.height * 0.28f)
+                cubicTo(s.width * 0.30f, s.height * 0.06f, s.width * 0.60f, s.height * 0.06f, s.width * 0.60f, s.height * 0.28f)
+                lineTo(s.width * 0.60f, s.height * 0.68f)
+                cubicTo(s.width * 0.60f, s.height * 0.81f, s.width * 0.42f, s.height * 0.81f, s.width * 0.42f, s.height * 0.68f)
+                lineTo(s.width * 0.42f, s.height * 0.34f)
+            }
+            drawPath(clip, tint, style = Stroke(width = strokeWidth.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+/** `folder_open`: outlined folder with an open front flap. */
+@Composable
+fun FolderOpenIcon(
+    modifier: Modifier = Modifier,
+    size: Dp = 20.dp,
+    tint: Color = LocalContentColor.current,
+    strokeWidth: Dp = 1.9.dp,
+) {
+    Canvas(modifier.size(size)) {
+        val s = this.size
+        val folder = Path().apply {
+            moveTo(s.width * 0.12f, s.height * 0.78f)
+            lineTo(s.width * 0.12f, s.height * 0.24f)
+            lineTo(s.width * 0.38f, s.height * 0.24f)
+            lineTo(s.width * 0.48f, s.height * 0.36f)
+            lineTo(s.width * 0.84f, s.height * 0.36f)
+            lineTo(s.width * 0.84f, s.height * 0.46f)
+        }
+        val flap = Path().apply {
+            moveTo(s.width * 0.12f, s.height * 0.78f)
+            lineTo(s.width * 0.28f, s.height * 0.46f)
+            lineTo(s.width * 0.92f, s.height * 0.46f)
+            lineTo(s.width * 0.76f, s.height * 0.78f)
+            close()
+        }
+        val stroke = Stroke(width = strokeWidth.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        drawPath(folder, tint, style = stroke)
+        drawPath(flap, tint, style = stroke)
     }
 }

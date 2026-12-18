@@ -9,6 +9,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -438,16 +439,17 @@ fun StatusPill(
     container: Color,
     contentColor: Color,
     modifier: Modifier = Modifier,
+    border: BorderStroke? = null,
     leading: (@Composable () -> Unit)? = null,
 ) {
-    Surface(color = container, contentColor = contentColor, shape = Shapes.pill, modifier = modifier) {
+    Surface(color = container, contentColor = contentColor, shape = Shapes.pill, border = border, modifier = modifier) {
         Row(
             Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
             leading?.invoke()
-            Text(text, style = MaterialTheme.typography.labelMedium)
+            Text(text, style = MaterialTheme.typography.labelMedium.tabular())
         }
     }
 }

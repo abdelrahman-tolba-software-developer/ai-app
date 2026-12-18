@@ -198,8 +198,8 @@ fun App() {
                                     onTypeInstead = { heard ->
                                         // carry what was said into the composer so
                                         // typing continues the thought
-                                        if (heard.isNotBlank() && input.isBlank() && !chatUi.isGenerating) {
-                                            input = heard
+                                        if (heard.isNotBlank() && heard != input) {
+                                            input = if (input.isBlank()) heard else "$input\n$heard"
                                         }
                                         tab = AppTab.CHAT
                                     },

@@ -102,6 +102,9 @@ actual fun onMemoryPressure(handler: () -> Unit) {
 
 actual fun currentTimeMillis(): Long = System.currentTimeMillis()
 
+actual fun localTimezoneOffsetMinutes(epochMs: Long): Int =
+    java.util.TimeZone.getDefault().getOffset(epochMs) / 60_000
+
 actual fun batteryInfo(): BatteryInfo {
     val mgr = androidAppContext()
         .getSystemService(Context.BATTERY_SERVICE) as? BatteryManager

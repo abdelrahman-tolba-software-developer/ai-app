@@ -127,7 +127,7 @@ fun VoiceScreen(onTypeInstead: (String) -> Unit, onClose: () -> Unit) {
             val steps = chat.streamingSteps
             Surface(
                 color = scheme.surfaceContainerLow,
-                shape = Shapes.card,
+                shape = Shapes.section,
                 border = BorderStroke(1.dp, scheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -163,6 +163,7 @@ fun VoiceScreen(onTypeInstead: (String) -> Unit, onClose: () -> Unit) {
                                 text = steps.summaryLabel(),
                                 container = scheme.surfaceContainerLowest,
                                 contentColor = scheme.onSurface,
+                                border = BorderStroke(1.dp, scheme.outlineVariant),
                                 leading = {
                                     if (steps.any { it.status == ToolStepStatus.RUNNING }) {
                                         MicIcon(size = 13.dp, tint = scheme.primary, level = 1f)
@@ -345,11 +346,11 @@ private fun CompanionPortrait(state: VoiceState) {
     }
     Surface(
         color = scheme.surfaceContainerLow,
-        shape = Shapes.card,
+        shape = Shapes.section,
         border = BorderStroke(1.dp, ring),
         modifier = Modifier.size(width = 224.dp, height = 288.dp),
     ) {
-        Box(Modifier.fillMaxSize().clip(Shapes.card)) {
+        Box(Modifier.fillMaxSize().clip(Shapes.section)) {
             Image(
                 painter = painterResource(Res.drawable.lumi_portrait),
                 contentDescription = "Lumi listening attentively",

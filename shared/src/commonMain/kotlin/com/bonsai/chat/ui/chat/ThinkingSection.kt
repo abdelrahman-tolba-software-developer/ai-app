@@ -33,6 +33,7 @@ import com.bonsai.chat.ui.theme.LumiType
 import com.bonsai.chat.ui.theme.Motion
 import com.bonsai.chat.ui.theme.Shapes
 import com.bonsai.chat.ui.theme.Spacing
+import com.bonsai.chat.ui.theme.tabular
 
 /**
  * Collapsible chain-of-thought card (requirement #4). Auto-expanded while the
@@ -85,7 +86,7 @@ fun ThinkingSection(
                     Spacer(Modifier.width(Spacing.sm))
                     Text(
                         "${wordCount(text)} words",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelMedium.tabular(),
                         color = scheme.outline,
                     )
                 }

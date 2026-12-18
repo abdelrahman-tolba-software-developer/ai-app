@@ -151,7 +151,7 @@ private fun headerStatus(generating: Boolean, voice: VoiceState): String {
     val activity = when {
         voice == VoiceState.LISTENING -> "Listening"
         voice == VoiceState.SPEAKING -> "Speaking"
-        generating -> "Thinking"
+        generating || voice == VoiceState.THINKING -> "Thinking"
         else -> "Ready"
     }
     return "On-device · $activity"

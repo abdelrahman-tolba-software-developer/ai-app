@@ -2,7 +2,6 @@ package com.bonsai.chat.ui.shell
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,34 +44,36 @@ fun LumiBottomBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifi
     Surface(
         color = scheme.surfaceContainerLow,
         contentColor = scheme.onSurface,
-        border = BorderStroke(1.dp, scheme.outlineVariant),
         modifier = modifier.fillMaxWidth(),
     ) {
-        Row(
-            Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-        ) {
-            TabItem(
-                label = "Briefing",
-                active = selected == AppTab.BRIEFING,
-                glyph = { filled, tint -> TodayIcon(filled = filled, tint = tint) },
-                onClick = { onSelect(AppTab.BRIEFING) },
-                modifier = Modifier.weight(1f),
-            )
-            TabItem(
-                label = "Chat",
-                active = selected == AppTab.CHAT,
-                glyph = { filled, tint -> ChatBubbleIcon(filled = filled, tint = tint) },
-                onClick = { onSelect(AppTab.CHAT) },
-                modifier = Modifier.weight(1f),
-            )
-            TabItem(
-                label = "Voice",
-                active = selected == AppTab.VOICE,
-                glyph = { filled, tint -> GraphicEqIcon(filled = filled, tint = tint) },
-                onClick = { onSelect(AppTab.VOICE) },
-                modifier = Modifier.weight(1f),
-            )
+        Column {
+            HorizontalDivider(color = scheme.outlineVariant)
+            Row(
+                Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
+                TabItem(
+                    label = "Briefing",
+                    active = selected == AppTab.BRIEFING,
+                    glyph = { filled, tint -> TodayIcon(filled = filled, tint = tint) },
+                    onClick = { onSelect(AppTab.BRIEFING) },
+                    modifier = Modifier.weight(1f),
+                )
+                TabItem(
+                    label = "Chat",
+                    active = selected == AppTab.CHAT,
+                    glyph = { filled, tint -> ChatBubbleIcon(filled = filled, tint = tint) },
+                    onClick = { onSelect(AppTab.CHAT) },
+                    modifier = Modifier.weight(1f),
+                )
+                TabItem(
+                    label = "Voice",
+                    active = selected == AppTab.VOICE,
+                    glyph = { filled, tint -> GraphicEqIcon(filled = filled, tint = tint) },
+                    onClick = { onSelect(AppTab.VOICE) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }

@@ -36,6 +36,7 @@ import org.jetbrains.compose.resources.Font
  * `shared/tools/fetch-fonts.sh`). Google Fonts ships all three as variable
  * fonts only, and Compose cannot select an instance along a `wght` axis, so the
  * weights here are pre-instantiated rather than declared.
+ * License texts for all three families are kept in `shared/licenses/`.
  *
  * Two consequences of the resources API shape the design below:
  * - each accessor is an *extension on* `Res.font`, so it needs both the import

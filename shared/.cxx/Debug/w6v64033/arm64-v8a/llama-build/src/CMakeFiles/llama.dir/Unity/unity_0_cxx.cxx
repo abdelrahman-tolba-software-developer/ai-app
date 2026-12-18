@@ -2,6 +2,8 @@
 
 #include "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/models/afmoe.cpp"
 
+#include "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/models/aion.cpp"
+
 #include "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/models/apertus.cpp"
 
 #include "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/models/arcee.cpp"
@@ -29,6 +31,4 @@
 #include "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/models/bloom.cpp"
 
 #include "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/models/chameleon.cpp"
-
-#include "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/models/chatglm.cpp"
 

@@ -62,6 +62,7 @@ import com.bonsai.chat.ui.theme.SignalIcon
 import com.bonsai.chat.ui.theme.Spacing
 import com.bonsai.chat.ui.theme.WarningIcon
 import com.bonsai.chat.ui.theme.blendOver
+import com.bonsai.chat.ui.theme.tabular
 
 /**
  * First-launch catalog picker (requirement #2): one card per model with size,
@@ -173,7 +174,7 @@ fun ModelPickerScreen(
                     Text("Show large models", style = MaterialTheme.typography.titleSmall)
                     Text(
                         "Bonsai 2.5 27B — needs 12 GB RAM",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.tabular(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -337,7 +338,7 @@ private fun ModelCard(
                     Text(
                         "This device reports $deviceRamGb GB of usable RAM. The model needs " +
                             "${model.minRamGb} GB — generation may be killed under memory pressure.",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.tabular(),
                         color = scheme.error,
                         modifier = Modifier.weight(1f),
                     )

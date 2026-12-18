@@ -42,6 +42,9 @@ expect fun onMemoryPressure(handler: () -> Unit)
 /** Milliseconds since epoch (for progress-rate sampling). */
 expect fun currentTimeMillis(): Long
 
+/** Local timezone offset from UTC in minutes at [epochMs] (e.g. +120 for UTC+02:00). */
+expect fun localTimezoneOffsetMinutes(epochMs: Long = currentTimeMillis()): Int
+
 /** Battery state for the Deep-reasoning guard (plan §Chat engine). */
 data class BatteryInfo(
     val levelPercent: Int,
