@@ -1,5 +1,6 @@
 package com.bonsai.chat.chat
 
+import com.bonsai.chat.agent.AgentGate
 import com.bonsai.chat.engine.ChatRole
 import com.bonsai.chat.engine.GenEvent
 import com.bonsai.chat.engine.LlmEngine
@@ -43,6 +44,13 @@ class ChatViewModel(
      * failures too, which [onAnswerReady] deliberately skips.
      */
     private val onTurnFinished: (String) -> Unit = {},
+    /**
+     * The assistant switch — the single decision point for the agent surface
+     * (`agent/AgentGate.kt`). Read live, so flipping it in Settings takes
+     * effect on the next turn; the default reads the same settings store this
+     * view model already persists against.
+     */
+    private val agentGate: AgentGate = AgentGate { settingsStore.load() },
 ) {
     private var rag: RagAugmentor = rag
         private set
@@ -120,6 +128,8 @@ class ChatViewModel(
             isThinkingCollapsed = false,
             streamingSteps = emptyList(),
             searchNotice = null,
+            // One honest line per off-state turn; null the moment the switch is on.
+            agentNotice = if (agentGate.isEnabled) null else AgentGate.OFF_NOTICE,
             error = null,
         )
 
@@ -169,6 +179,12 @@ class ChatViewModel(
             putStep(ToolStep(STEP_LOAD, "Loaded model", "Warm in ${elapsedLabel(started)}"))
         }
 
+        // 0.5 agent pre-turn hook: the plan and memory command parsers and the
+        // routing of an actionable turn to the orchestrator. The gate runs none
+        // of it while the assistant is off, so no parser is reached and no plan
+        // is created, resumed or dispatched from an off-state turn.
+        agentGate.preTurn(userText)
+
         // 1. optional search augmentation
         var augmentation: RagAugmentor.Augmentation? = null
         if (searchOn) {
@@ -197,9 +213,16 @@ class ChatViewModel(
         }
 
         // 2. build engine history
+        // Agent prompt blocks (tool catalogue, memory block, plan state block)
+        // are asked for through the gate: it returns none while the assistant
+        // is off, so an off-state prompt is the plain system prompt and history.
+        val agentBlocks = agentGate.promptBlocks()
         val system = buildString {
             append("You are Bonsai, a helpful on-device assistant.")
             augmentation?.contextBlock?.let {
+                append("\n\n").append(it)
+            }
+            agentBlocks.forEach {
                 append("\n\n").append(it)
             }
         }

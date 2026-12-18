@@ -40,6 +40,20 @@ data class AppSettings(
      * voice. Falls back to the OS voice whenever the natural one cannot speak.
      */
     val voiceMode: String = VoiceMode.OS.name,
+    /**
+     * The assistant master switch, read by every agent entry point through
+     * `agent/AgentGate.kt`. Off by default and stays off until the user turns
+     * it on in Settings: while it is false the app is the plain chat app it
+     * ships as — no tool catalogue, memory block or plan state block is
+     * rendered into a prompt, no plan is created or resumed, no memory is
+     * written, no agent trigger is armed and no agent row reaches the briefing.
+     *
+     * Flipping it never touches stored data: plans, memory items, receipts,
+     * grants and schedules stay on disk and become inspectable again when the
+     * switch goes back on. Turning it on requests no permission and preloads
+     * nothing; it takes effect on the next turn.
+     */
+    val agentEnabled: Boolean = false,
 ) {
     val activeModel: BonsaiModelId get() = BonsaiModelId.of(activeModelId) ?: BonsaiModelId.BONSAI_4B
     val reasoning: ReasoningLevel get() = ReasoningLevel.of(reasoningLevel)

@@ -63,6 +63,12 @@ data class ChatUiState(
     val streamingSteps: List<ToolStep> = emptyList(),
     val isGenerating: Boolean = false,
     val searchNotice: String? = null,
+    /**
+     * The one honest line an off-state turn carries ("the assistant is off —
+     * this is plain chat"). Set by `ChatViewModel` from the opt-in gate, shown
+     * by the chat screen, never rendered into a prompt and never persisted.
+     */
+    val agentNotice: String? = null,
     val error: String? = null,
     /** One-shot message the UI shows as a banner (e.g. battery downgrade). */
     val toast: String? = null,

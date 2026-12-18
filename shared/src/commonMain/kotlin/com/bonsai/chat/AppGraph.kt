@@ -1,5 +1,6 @@
 package com.bonsai.chat
 
+import com.bonsai.chat.agent.AgentGate
 import com.bonsai.chat.chat.ChatRepository
 import com.bonsai.chat.chat.ChatViewModel
 import com.bonsai.chat.download.DownloadRepository
@@ -68,6 +69,15 @@ object AppGraph {
     lateinit var voicePack: VoicePackStore
         private set
 
+    /**
+     * The assistant switch and the single decision point for the agent surface.
+     * Reads settings live, so a switch flipped in Settings applies to the next
+     * turn. Later agent tickets register their prompt blocks, pre-turn hooks and
+     * wrapped entry points on this object rather than reading the flag directly.
+     */
+    lateinit var agentGate: AgentGate
+        private set
+
     private lateinit var naturalTts: PhononTtsEngine
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -86,6 +96,9 @@ object AppGraph {
         downloadRepo = DownloadRepository(downloader, scope)
         chatRepo = ChatRepository(fs, root)
         engine = LlamaLlmEngine()
+        // The agent gate is constructed before anything that could reach the
+        // agent surface, so every later ticket has exactly one place to hook in.
+        agentGate = AgentGate { settingsStore.load() }
         // provider client is created lazily per platform; Noop until the
         // user enables web search (avoids an idle HTTP engine)
         searchProvider = if (settingsStore.load().webSearchEnabled) {
@@ -128,6 +141,7 @@ object AppGraph {
                 // honour a memory warning (or a model switch) that had to wait
                 onTurnSettled()
             },
+            agentGate = agentGate,
         )
         session = VoiceSession(
             speech = speech,
@@ -249,6 +263,22 @@ object AppGraph {
         }
         chat.updateRag(RagAugmentor(searchProvider))
         updateSettings(settings().copy(webSearchEnabled = enabled))
+    }
+
+    /** True when the user has turned the assistant on. Off until they do. */
+    fun agentEnabled(): Boolean = agentGate.isEnabled
+
+    /**
+     * The assistant switch. It writes one boolean and nothing else: no service
+     * is constructed, no model is preloaded, no permission is requested, and no
+     * stored plan, memory item, receipt, grant or schedule is touched — they
+     * stay on disk and become reachable again when the switch goes back on.
+     * The gate reads settings live, so the change applies to the next turn.
+     */
+    fun setAgentEnabled(enabled: Boolean) {
+        val current = settings()
+        if (current.agentEnabled == enabled) return
+        updateSettings(current.copy(agentEnabled = enabled))
     }
 
     /** True when the active model weights exist on disk. */

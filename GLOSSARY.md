@@ -82,3 +82,26 @@ gate in `native/PIN.md`.
 A visible unit of work around an answer ("Loading model", "Searched the web"), recorded on
 a message as `ToolStep(id, label, detail, status)` with `ToolStepStatus { RUNNING, DONE,
 FAILED }`. Rendered as chips by `ui/chat/ToolStepChips.kt`.
+
+### Tool
+
+One capability the assistant can invoke, declared by `agent/tools/Tool.kt`: its name, its
+argument shape, its side effect, its confirmation policy, its retry safety, whether it may run
+in the background and its timeout. Failure is returned as a value, never thrown. Real
+implementations delegate to the `agent/platform` integration seam; tests use hand-written fakes.
+
+### Opt-in Gate
+
+`AgentGate` in `agent/AgentGate.kt`: the single decision point for the whole agent surface,
+reading `AppSettings.agentEnabled` (default `false`) on every check. Every agent entry point —
+the pre-turn hook in `ChatViewModel`, the prompt blocks, the Orchestrator, the memory and plan
+command parsers, the Schedule store and platform schedulers, the notification-action entry
+points and the briefing builder — goes through it, so no path bypasses the switch. While it is
+off no prompt block is rendered, no hook runs and no wrapped action is invoked; a turn is the
+plain chat turn. Toggling it never writes to or deletes stored data, and enabling it requests no
+permission and preloads nothing.
+
+### Agent Prompt Block
+
+One agent-side contribution to a prompt — the tool catalogue, the memory block or the plan state
+block — registered on the Opt-in Gate and rendered only while the gate is on.

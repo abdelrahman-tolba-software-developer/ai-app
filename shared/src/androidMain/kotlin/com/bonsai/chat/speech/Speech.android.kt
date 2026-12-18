@@ -1,8 +1,6 @@
 package com.bonsai.chat.speech
 
 import android.Manifest
-import android.app.Activity
-import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -17,6 +15,7 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import com.bonsai.chat.platform.AndroidBootstrap
+import com.bonsai.chat.platform.ForegroundActivity
 import java.util.Locale
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -290,44 +289,6 @@ private class AndroidSttEngine(private val app: Context) : SttEngine {
 
     private fun bestResult(bundle: Bundle?): String =
         bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
-}
-
-/**
- * Keeps a handle on the resumed Activity for the runtime permission prompt.
- * Cleared on pause, so it is not a leak across backgrounding.
- */
-private object ForegroundActivity {
-    private var activity: Activity? = null
-    private var attached = false
-
-    fun attach(app: Context) {
-        if (attached) return
-        val application = app.applicationContext as? Application ?: return
-        attached = true
-        application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
-            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
-
-            override fun onActivityStarted(activity: Activity) = Unit
-
-            override fun onActivityResumed(activity: Activity) {
-                this@ForegroundActivity.activity = activity
-            }
-
-            override fun onActivityPaused(activity: Activity) {
-                if (this@ForegroundActivity.activity === activity) this@ForegroundActivity.activity = null
-            }
-
-            override fun onActivityStopped(activity: Activity) = Unit
-
-            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
-
-            override fun onActivityDestroyed(activity: Activity) {
-                if (this@ForegroundActivity.activity === activity) this@ForegroundActivity.activity = null
-            }
-        })
-    }
-
-    fun current(): Activity? = activity
 }
 
 /** `SpeechRecognizer.ERROR_*` mapped to something a person can act on. */

@@ -273,6 +273,18 @@ fun ChatScreen(
             }
         }
 
+        // The single honest line an off-state turn carries: one sentence, no
+        // icon and no colour alarm, because an off assistant is the default
+        // state of the app rather than a failure.
+        ui.agentNotice?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = Spacing.screen, vertical = Spacing.xs),
+            )
+        }
+
         // ---- composer dock (Lumi chat + voice composer) ---------------------
         Surface(
             color = scheme.surface,

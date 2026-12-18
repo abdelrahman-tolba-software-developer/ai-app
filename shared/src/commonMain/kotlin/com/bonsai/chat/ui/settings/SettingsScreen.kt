@@ -110,6 +110,30 @@ fun SettingsScreen(onBack: () -> Unit) {
         }
 
         SectionCard(
+            title = "Assistant",
+            subtitle = "Off by default — with it off this is a plain chat app and nothing acts " +
+                "on your behalf. Turning it on adds tools that can open other apps (dialler, " +
+                "WhatsApp, Maps, calendar), memory that keeps the facts you ask it to remember, " +
+                "plans that survive interruption, and reminders. It asks for nothing when you " +
+                "switch it on, and switching it off again never deletes anything already stored.",
+        ) {
+            ToggleRow(
+                title = "Assistant",
+                description = if (settings.agentEnabled) {
+                    "On. Turn it off to go back to plain chat — stored plans, memories and " +
+                        "reminders stay on this device and are reachable again when you turn it on."
+                } else {
+                    "Off. Replies are ordinary chat; nothing is created, remembered or scheduled."
+                },
+                checked = settings.agentEnabled,
+                onChecked = {
+                    AppGraph.setAgentEnabled(it)
+                    update(settings.copy(agentEnabled = it))
+                },
+            )
+        }
+
+        SectionCard(
             title = "Reasoning",
             subtitle = "How long the model thinks before answering. Deep adds a battery " +
                 "guard: under 20% and unplugged it falls back to Extended.",

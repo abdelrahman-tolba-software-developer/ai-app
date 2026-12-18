@@ -27,3 +27,6 @@ fixtures/
 # Phonon (natural voice) build inputs/outputs: see native/phonon/build-android.sh
 native/phonon/xn-ptts/
 shared/src/androidMain/jniLibs/
+
+# Local scratch workspace (agent ticket drafts and other throwaway artefacts)
+.scratch/
