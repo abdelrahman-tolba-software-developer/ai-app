@@ -53,7 +53,10 @@ class MemoryStore(
     private val nowMs: () -> Long = { currentTimeMillis() },
 ) {
 
-    private val json = Json { ignoreUnknownKeys = true; prettyPrint = true }
+    // encodeDefaults: every item file records its provenance and importance
+    // explicitly, even when they are the defaults. A file that silently omits
+    // them is indistinguishable from a file written by an older, narrower shape.
+    private val json = Json { ignoreUnknownKeys = true; prettyPrint = true; encodeDefaults = true }
 
     private val dir: Path get() = rootDir.toPath() / "agent" / "memory"
 
