@@ -117,7 +117,7 @@ internal class FoldedText private constructor(
                 }
             }
             if (folded.isNotEmpty() && folded.last() == ' ') {
-                folded.deleteCharAt(folded.length - 1)
+                folded.deleteAt(folded.length - 1)
                 origin.removeAt(origin.size - 1)
             }
             return FoldedText(source, folded.toString(), origin.toIntArray())

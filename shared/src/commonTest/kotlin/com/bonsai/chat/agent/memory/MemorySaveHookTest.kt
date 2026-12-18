@@ -61,10 +61,10 @@ class MemorySaveHookTest {
     // ---- a turn that is not an instruction --------------------------------
 
     @Test
-    fun aMessageThatIsNotAnInstructionStoresNothing() {
+    fun aMessageThatIsNotAnInstructionStoresNothing() = runTest {
         val h = harness().enabled()
 
-        val outcome = h.hook.handle("Ahmed is my manager")
+        val outcome = h.turn("Ahmed is my manager")
 
         assertEquals(MemoryTurnOutcome.NotACommand, outcome)
         assertTrue(h.store.all().isEmpty(), "only an explicit instruction may store a fact")
@@ -73,10 +73,10 @@ class MemorySaveHookTest {
     }
 
     @Test
-    fun anArabicMessageThatIsNotAnInstructionStoresNothing() {
+    fun anArabicMessageThatIsNotAnInstructionStoresNothing() = runTest {
         val h = harness().enabled()
 
-        val outcome = h.hook.handle("أحمد هو مديري")
+        val outcome = h.turn("أحمد هو مديري")
 
         assertEquals(MemoryTurnOutcome.NotACommand, outcome)
         assertEquals(emptyList(), memoryFiles(h.fs))
@@ -85,10 +85,10 @@ class MemorySaveHookTest {
     // ---- an explicit instruction ------------------------------------------
 
     @Test
-    fun anExplicitInstructionStoresAnItemWithCategoryProvenanceAndImportance() {
+    fun anExplicitInstructionStoresAnItemWithCategoryProvenanceAndImportance() = runTest {
         val h = harness().enabled()
 
-        val outcome = h.hook.handle("Remember that my manager is Ahmed")
+        val outcome = h.turn("Remember that my manager is Ahmed")
 
         assertTrue(outcome is MemoryTurnOutcome.Saved, "expected a save, got $outcome")
         val saved = outcome as MemoryTurnOutcome.Saved
@@ -109,10 +109,10 @@ class MemorySaveHookTest {
     }
 
     @Test
-    fun anArabicInstructionStoresTheSameKindOfItem() {
+    fun anArabicInstructionStoresTheSameKindOfItem() = runTest {
         val h = harness().enabled()
 
-        val outcome = h.hook.handle("تذكر أن مديري هو أحمد")
+        val outcome = h.turn("تذكر أن مديري هو أحمد")
 
         assertTrue(outcome is MemoryTurnOutcome.Saved, "expected a save, got $outcome")
         val saved = outcome as MemoryTurnOutcome.Saved
@@ -124,10 +124,10 @@ class MemorySaveHookTest {
     }
 
     @Test
-    fun oneInstructionWithTwoFactsStoresTwoItems() {
+    fun oneInstructionWithTwoFactsStoresTwoItems() = runTest {
         val h = harness().enabled()
 
-        val outcome = h.hook.handle(
+        val outcome = h.turn(
             "Remember that my manager is Ahmed and I prefer contacting him through WhatsApp",
         )
 
@@ -141,11 +141,11 @@ class MemorySaveHookTest {
     }
 
     @Test
-    fun repeatingAnInstructionRefreshesTheItemInsteadOfAddingASecond() {
+    fun repeatingAnInstructionRefreshesTheItemInsteadOfAddingASecond() = runTest {
         val h = harness().enabled()
 
-        h.hook.handle("Remember that my manager is Ahmed")
-        val second = h.hook.handle("remember that my manager is Ahmed")
+        h.turn("Remember that my manager is Ahmed")
+        val second = h.turn("remember that my manager is Ahmed")
 
         val saved = second as MemoryTurnOutcome.Saved
         assertTrue(saved.created.isEmpty(), "a duplicate creates nothing")
@@ -158,10 +158,10 @@ class MemorySaveHookTest {
     // ---- refusals ----------------------------------------------------------
 
     @Test
-    fun aTokenShapedSecretIsRefusedInEnglishAndNothingIsWritten() {
+    fun aTokenShapedSecretIsRefusedInEnglishAndNothingIsWritten() = runTest {
         val h = harness().enabled()
 
-        val outcome = h.hook.handle("remember that my API key is sk-abcdef1234567890abcdef")
+        val outcome = h.turn("remember that my API key is sk-abcdef1234567890abcdef")
 
         assertTrue(outcome is MemoryTurnOutcome.Refused, "expected a refusal, got $outcome")
         val refused = outcome as MemoryTurnOutcome.Refused
@@ -174,10 +174,10 @@ class MemorySaveHookTest {
     }
 
     @Test
-    fun aTokenShapedSecretIsRefusedInArabicAndNothingIsWritten() {
+    fun aTokenShapedSecretIsRefusedInArabicAndNothingIsWritten() = runTest {
         val h = harness().enabled()
 
-        val outcome = h.hook.handle("تذكر أن رمز الدخول هو Bearer abcdefghijklmnop")
+        val outcome = h.turn("تذكر أن رمز الدخول هو Bearer abcdefghijklmnop")
 
         val refused = outcome as MemoryTurnOutcome.Refused
         assertEquals(RefusalReason.SECRET, refused.reason)
@@ -188,16 +188,16 @@ class MemorySaveHookTest {
     }
 
     @Test
-    fun anUnresolvableInstructionIsRefusedInTheUsersLanguageAndNothingIsWritten() {
+    fun anUnresolvableInstructionIsRefusedInTheUsersLanguageAndNothingIsWritten() = runTest {
         val english = harness().enabled()
-        val englishOutcome = english.hook.handle("save this address") as MemoryTurnOutcome.Refused
+        val englishOutcome = english.turn("save this address") as MemoryTurnOutcome.Refused
         assertEquals(RefusalReason.UNRESOLVED, englishOutcome.reason)
         assertEquals(MemoryLanguage.ENGLISH, englishOutcome.language)
         assertTrue(englishOutcome.message.startsWith("I could not tell what to remember"))
         assertEquals(emptyList(), memoryFiles(english.fs))
 
         val arabic = harness().enabled()
-        val arabicOutcome = arabic.hook.handle("احفظ هذا العنوان") as MemoryTurnOutcome.Refused
+        val arabicOutcome = arabic.turn("احفظ هذا العنوان") as MemoryTurnOutcome.Refused
         assertEquals(RefusalReason.UNRESOLVED, arabicOutcome.reason)
         assertEquals(MemoryLanguage.ARABIC, arabicOutcome.language)
         assertTrue(MemoryText.looksArabic(arabicOutcome.message))
@@ -262,6 +262,15 @@ class MemorySaveHookTest {
         fun enabled(): Harness {
             settings.save(settings.load().copy(agentEnabled = true))
             return this
+        }
+
+        /**
+         * One turn through the real [com.bonsai.chat.agent.AgentPreTurnHook]
+         * entry point, so the notice the user would see is produced too.
+         */
+        suspend fun turn(text: String): MemoryTurnOutcome {
+            hook.onUserTurn(text)
+            return hook.lastOutcome.value ?: error("the hook produced no outcome for \"$text\"")
         }
     }
 
