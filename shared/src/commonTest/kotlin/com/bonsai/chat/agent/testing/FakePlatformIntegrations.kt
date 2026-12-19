@@ -41,6 +41,8 @@ class FakePlatformIntegrations(
     var dialerAccepted: Boolean = false,
     /** What a WhatsApp chat hand-off answers. Absent by default. */
     var whatsAppAccepted: Boolean = false,
+    /** What a compose hand-off (app launch, SMS or email draft) answers. Absent by default. */
+    var handOffAccepted: Boolean = false,
     /**
      * What a runtime permission request answers. Absent by default: a test
      * that forgets to script it gets the denial, never an accidental grant.
@@ -89,6 +91,15 @@ class FakePlatformIntegrations(
 
     /** Every WhatsApp chat hand-off, in order, as (number, prefilledText). */
     val whatsAppChats = mutableListOf<Pair<String, String>>()
+
+    /** Every app launch, in order, by the name the model asked for. */
+    val openedApps = mutableListOf<String>()
+
+    /** Every SMS draft handed to the composer, in order, as (recipient, message). */
+    val smsDrafts = mutableListOf<Pair<String, String>>()
+
+    /** Every email draft handed to the composer, in order, as (to, subject, body). */
+    val emailDrafts = mutableListOf<Triple<String, String, String>>()
 
     override suspend fun lookupContacts(query: String): List<ContactCandidate> {
         contactQueries += query
@@ -154,6 +165,21 @@ class FakePlatformIntegrations(
     override suspend fun openWhatsAppChat(number: String, prefilledText: String): Boolean {
         whatsAppChats += number to prefilledText
         return whatsAppAccepted
+    }
+
+    override suspend fun openApp(app: String): Boolean {
+        openedApps += app
+        return handOffAccepted
+    }
+
+    override suspend fun composeSms(recipient: String, message: String): Boolean {
+        smsDrafts += recipient to message
+        return handOffAccepted
+    }
+
+    override suspend fun composeEmail(to: String, subject: String, body: String): Boolean {
+        emailDrafts += Triple(to, subject, body)
+        return handOffAccepted
     }
 
     override suspend fun isTargetAppInstalled(target: TargetApp): Boolean {

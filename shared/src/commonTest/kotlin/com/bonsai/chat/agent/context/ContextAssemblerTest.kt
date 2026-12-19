@@ -198,6 +198,88 @@ class ContextAssemblerTest {
         assertFalse(assembled.contextTooSmall)
     }
 
+    // ── time awareness: the model is told when now is ────────────────────────
+
+    @Test
+    fun theAgentPromptCarriesTheTimeBlockAfterTheStableRulesAndBeforeTheCatalogue() {
+        val assembler = ContextAssembler(
+            contextWindow = ContextAssembler.DEFAULT_CONTEXT_WINDOW,
+            timeBlock = { "CURRENT TIME\n2026-12-19T14:30:00+02:00 (Saturday, epoch_ms=1797683400000)" },
+        )
+
+        val assembled = assembler.assembleAgent(
+            history = listOf(user("remind me at four")),
+            registry = ToolRegistry(listOf(readOnlyTool("maps.search", "query"))),
+            userText = "remind me at four",
+        )
+
+        val p = assembled.systemPrompt
+        val discretion = p.indexOf(ContextAssembler.DISCRETION_RULE)
+        val time = p.indexOf("CURRENT TIME")
+        val epoch = p.indexOf("epoch_ms=1797683400000")
+        val catalogue = p.indexOf("maps.search(query:string)")
+
+        assertTrue(time >= 0, "the prompt names the current time at all: $p")
+        assertTrue(epoch > time, "it stamps the instant in milliseconds, not only in prose")
+        assertTrue(discretion in 0 until time, "the time comes after the rules that never change")
+        assertTrue(time < catalogue, "and before the catalogue, so the reusable prefix stays reusable")
+    }
+
+    @Test
+    fun thePlainPromptRendersNoTimeBlockBecauseItIsAnAgentSurface() {
+        var renders = 0
+        val assembler = ContextAssembler(
+            contextWindow = ContextAssembler.DEFAULT_CONTEXT_WINDOW,
+            timeBlock = { renders++; "CURRENT TIME" },
+        )
+
+        val assembled = assembler.assemblePlain(history = listOf(user("what time is it?")))
+
+        assertEquals(0, renders, "the pass-through prompt is byte-identical, so it renders no agent block")
+        assertFalse(assembled.systemPrompt.contains("CURRENT TIME"))
+    }
+
+    // ── discretion rule: understand, search only when needed, protect data ──
+
+    @Test
+    fun agentPromptCarriesTheDiscretionRuleBetweenTheRuleAndCatalogue() {
+        val assembler = ContextAssembler(ContextAssembler.DEFAULT_CONTEXT_WINDOW)
+
+        val assembled = assembler.assembleAgent(
+            history = listOf(user("find coffee near me")),
+            registry = ToolRegistry(listOf(readOnlyTool("maps.search", "query"))),
+            userText = "find coffee near me",
+        )
+
+        val p = assembled.systemPrompt
+        val rule = p.indexOf("If no tool is needed")
+        val discretion = p.indexOf(ContextAssembler.DISCRETION_RULE)
+        val catalogue = p.indexOf("maps.search(query:string)")
+
+        assertTrue(discretion >= 0, "the discretion rule is in the agent prompt")
+        assertTrue(rule < discretion, "the discretion rule follows the no-tool rule")
+        assertTrue(discretion < catalogue, "the discretion rule stays in the stable prefix, before the catalogue")
+        assertTrue(p.contains("Never send private details"), "it tells the model to keep private data out of searches")
+        assertTrue(p.contains("ask one short"), "it tells the model to ask rather than guess")
+        assertTrue(
+            p.contains("reply in plain text instead of searching"),
+            "it tells the model not to search on reflex",
+        )
+    }
+
+    @Test
+    fun offStatePlainPromptCarriesNoDiscretionSurface() {
+        val assembler = ContextAssembler(ContextAssembler.DEFAULT_CONTEXT_WINDOW)
+
+        val assembled = assembler.assemblePlain(history = listOf(user("call Ahmed")))
+
+        assertFalse(
+            assembled.systemPrompt.contains("Never send private details"),
+            "the discretion rule is agent-only, never in the plain pass-through",
+        )
+        assertEquals(legacyPlainSystem, assembled.systemPrompt)
+    }
+
     // ── CONTEXT_TOO_SMALL: fixed blocks alone exceed the budget ───────────
 
     @Test

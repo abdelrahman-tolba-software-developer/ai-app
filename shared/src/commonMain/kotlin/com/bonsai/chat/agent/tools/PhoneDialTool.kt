@@ -49,7 +49,10 @@ class PhoneDialTool : Tool {
             name = ARG_NUMBER,
             type = ArgType.STRING,
             required = true,
-            description = "The resolved phone number, as confirmed by the user.",
+            // The same words `sms.compose` uses, because it is the same rule: a
+            // name is refused rather than dialled, so the catalogue says how to
+            // get the number instead of leaving the model to guess.
+            description = "Resolved phone number; look up a contact first if needed.",
         ),
         ToolArg(
             name = ARG_DIRECT,
@@ -79,6 +82,18 @@ class PhoneDialTool : Tool {
                 ok = false,
                 payload = JsonObject(emptyMap()),
                 summary = "no number was supplied",
+                failure = FailureKind.MISSING_ARGUMENT,
+            )
+        }
+        // A word where a number belongs is refused here rather than at the
+        // dialler: `tel:Sara` opens a phone application showing a name, and the
+        // step would settle as a successful hand-off of something nobody can
+        // call. MISSING_ARGUMENT is the kind that makes the turn ask.
+        if (!PhoneNumber.diallable(number)) {
+            return ToolResult(
+                ok = false,
+                payload = JsonObject(emptyMap()),
+                summary = "\"$number\" is not a diallable phone number",
                 failure = FailureKind.MISSING_ARGUMENT,
             )
         }

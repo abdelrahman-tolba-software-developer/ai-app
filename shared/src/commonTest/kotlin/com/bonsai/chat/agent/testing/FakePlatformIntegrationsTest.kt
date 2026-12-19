@@ -109,6 +109,25 @@ class FakePlatformIntegrationsTest {
     }
 
     @Test
+    fun composeHandOffsAreOffByDefaultAndRecordWhatTheyWereGiven() = runTest {
+        val declined = FakePlatformIntegrations()
+        assertFalse(declined.openApp("maps"))
+        assertFalse(declined.composeSms("+15550101234", "Hi"))
+        assertFalse(declined.composeEmail("a@b.co", "S", "B"))
+        assertEquals(1, declined.openedApps.size, "the attempt is recorded even when refused")
+        assertEquals(1, declined.smsDrafts.size)
+        assertEquals(1, declined.emailDrafts.size)
+
+        val accepted = FakePlatformIntegrations(handOffAccepted = true)
+        assertTrue(accepted.composeSms("+15550101234", "Hi"))
+        assertTrue(accepted.composeEmail("a@b.co", "S", "B"))
+        assertTrue(accepted.openApp("whatsapp"))
+        assertEquals(listOf("whatsapp"), accepted.openedApps)
+        assertEquals(listOf("+15550101234" to "Hi"), accepted.smsDrafts)
+        assertEquals(listOf(Triple("a@b.co", "S", "B")), accepted.emailDrafts)
+    }
+
+    @Test
     fun absentIntegrationsReportEveryCapabilityMissing() = runTest {
         assertTrue(AbsentPlatformIntegrations.lookupContacts("Ahmed").isEmpty())
         assertNull(AbsentPlatformIntegrations.createCalendarEvent(CalendarEventDraft("t", 0L, 1L)))
@@ -118,5 +137,8 @@ class FakePlatformIntegrationsTest {
         assertFalse(AbsentPlatformIntegrations.isPermissionGranted(PlatformPermission.CONTACTS))
         assertFalse(AbsentPlatformIntegrations.isNetworkAvailable())
         assertFalse(AbsentPlatformIntegrations.hasExactAlarmPermission())
+        assertFalse(AbsentPlatformIntegrations.openApp("maps"))
+        assertFalse(AbsentPlatformIntegrations.composeSms("+15550101234", "Hi"))
+        assertFalse(AbsentPlatformIntegrations.composeEmail("a@b.co", "S", "B"))
     }
 }

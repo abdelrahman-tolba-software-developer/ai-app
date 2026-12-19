@@ -1,5 +1,6 @@
 package com.bonsai.chat.agent
 
+import com.bonsai.chat.agent.plan.PlanStateBlock
 import com.bonsai.chat.agent.platform.TargetApp
 import com.bonsai.chat.agent.protocol.AgentTurnParams
 import com.bonsai.chat.agent.protocol.ToolCallFrame
@@ -7,6 +8,7 @@ import com.bonsai.chat.agent.testing.FakeLlmEngine
 import com.bonsai.chat.agent.testing.FakeMonotonicClock
 import com.bonsai.chat.agent.testing.FakePlatformIntegrations
 import com.bonsai.chat.agent.testing.FakeTool
+import com.bonsai.chat.agent.tools.CONSENT_WAIT_MS
 import com.bonsai.chat.agent.tools.FailureKind
 import com.bonsai.chat.agent.tools.MapsSearchTool
 import com.bonsai.chat.agent.tools.Tool
@@ -31,9 +33,12 @@ import kotlin.test.assertTrue
  * platform integrations: what the model was shown, how many inference calls were
  * made, what was dispatched, and what sentence the user ends up with.
  *
- * The three properties the ticket cares about are asserted directly:
- *  - one strict parse and one dispatch — never two, never a retry;
+ * The four properties the ticket cares about are asserted directly:
+ *  - every round makes one strict parse and at most one dispatch, and a dispatch
+ *    is never retried;
  *  - nothing is dispatched from a payload the strict parse refused;
+ *  - a read hands its result back for one further round, but the loop stays
+ *    bounded, so the ordinary one-call case still costs one call;
  *  - with the assistant off, no prompt is built and nothing is invoked.
  */
 class AgentTurnTest {
@@ -96,6 +101,29 @@ class AgentTurnTest {
             "ADR 0001: the model opens the frame, the app never prefills it",
         )
         assertEquals(AgentTurnParams.params(), recorded.params, "greedy, Thinking Mode off")
+    }
+
+    @Test
+    fun thePlanStateBlockReachesItsOwnSeamWhateverOrderTheGateRenderedBlocksIn() = runTest {
+        val h = harness()
+        h.engine.scriptToolCall(MapsSearchTool.NAME, """{"query":"coffee"}""")
+        val planBlock = "${PlanStateBlock.HEADER}\n1. maps.search — settled — coffee found"
+        val memoryBlock = "MEMORY BLOCK: prefers flat whites"
+
+        // The plan block leads here, which is the order a positional split would
+        // get wrong: it would hand the plan block the memory budget and the memory
+        // block the plan-state budget, breaking ADR 0004's 500-then-250 shrink.
+        // Routing is by sentinel instead, so the prompt order is fixed.
+        h.turn.run(history("find coffee"), extraBlocks = listOf(planBlock, memoryBlock))
+
+        val system = h.engine.turns.single().systemPrompt.orEmpty()
+        assertTrue(system.contains(planBlock), "the rendered plan state is in the prompt: $system")
+        assertTrue(system.contains(memoryBlock), "and so is the memory block: $system")
+        assertTrue(
+            system.indexOf(memoryBlock) < system.indexOf(planBlock),
+            "the assembler appends memory before plan, so this is the only observable proof " +
+                "the plan block was routed to the plan seam rather than the memory one: $system",
+        )
     }
 
     @Test
@@ -178,7 +206,7 @@ class AgentTurnTest {
     }
 
     @Test
-    fun aToolThatOverrunsItsTimeoutSettlesFailedAndSaysNothingWasOpened() = runTest {
+    fun anExternalToolTimeoutSettlesUnknownWithoutRetrying() = runTest {
         val tool = FakeTool(name = "fake.tool", timeoutMs = 5_000L).apply { neverSettle = true }
         val h = harness(tools = listOf(tool))
         h.engine.scriptToolCall("fake.tool")
@@ -186,8 +214,45 @@ class AgentTurnTest {
         val handled = assertIs<AgentTurnResult.Handled>(h.turn.run(history("do the thing")))
 
         assertEquals(1, tool.callCount, "dispatched once and never retried")
-        assertEquals(stepSentence("fake.tool", StepOutcome.FAILED, FailureKind.TIMEOUT), handled.answer)
+        assertEquals(stepSentence("fake.tool", StepOutcome.UNKNOWN, FailureKind.TIMEOUT), handled.answer)
         assertEquals(ToolStepStatus.FAILED, handled.steps.single().status)
+    }
+
+    @Test
+    fun aToolThatStallsPastItsTimeoutButInsideItsConsentWaitStillSettles() = runTest {
+        val tool = FakeTool(
+            name = "fake.tool",
+            timeoutMs = 5_000L,
+            consentWaitMs = CONSENT_WAIT_MS,
+        ).apply { settleAfterMs = 60_000L }
+        val h = harness(tools = listOf(tool))
+        h.engine.scriptToolCall("fake.tool")
+
+        val handled = assertIs<AgentTurnResult.Handled>(h.turn.run(history("do the thing")))
+
+        assertEquals(1, tool.callCount, "one dispatch, and the wait was spent inside it")
+        assertEquals(
+            stepSentence("fake.tool", StepOutcome.UNVERIFIABLE, null),
+            handled.answer,
+            "the answer names what the tool said, not a timeout",
+        )
+        assertEquals(ToolStepStatus.DONE, handled.steps.single().status)
+    }
+
+    @Test
+    fun theSameStallTimesOutWhenTheToolDeclaredNoConsentWait() = runTest {
+        val tool = FakeTool(name = "fake.tool", timeoutMs = 5_000L).apply { settleAfterMs = 60_000L }
+        val h = harness(tools = listOf(tool))
+        h.engine.scriptToolCall("fake.tool")
+
+        val handled = assertIs<AgentTurnResult.Handled>(h.turn.run(history("do the thing")))
+
+        assertEquals(1, tool.callCount)
+        assertEquals(
+            stepSentence("fake.tool", StepOutcome.UNKNOWN, FailureKind.TIMEOUT),
+            handled.answer,
+            "the bound is the declaration, so a tool that never asks is not given the wait",
+        )
     }
 
     @Test
@@ -240,9 +305,32 @@ class AgentTurnTest {
         val h = harness()
         h.engine.script(GenEvent.Error("native generation failed"))
 
-        assertEquals(AgentTurnResult.NoToolCall, h.turn.run(history("find coffee")))
+        val handled = assertIs<AgentTurnResult.Handled>(h.turn.run(history("find coffee")))
+        assertTrue(handled.answer.contains("could not generate an action"))
+        assertEquals(
+            generationFailureSentence(ResponseLanguage.ENGLISH),
+            handled.answer,
+            "the sentence comes from the phrase function, so it cannot drift per language",
+        )
 
         assertTrue(h.integrations.mapsQueries.isEmpty())
+        assertTrue(h.integrations.appProbes.isEmpty())
+    }
+
+    @Test
+    fun anArabicTurnWhoseGenerationFailedIsAnsweredInArabic() = runTest {
+        val h = harness()
+        h.engine.script(GenEvent.Error("native generation failed"))
+
+        val handled = assertIs<AgentTurnResult.Handled>(h.turn.run(history("افتح الخرائط")))
+
+        assertEquals(generationFailureSentence(ResponseLanguage.ARABIC), handled.answer)
+        assertTrue(handled.answer.hasArabic(), handled.answer)
+        assertFalse(
+            handled.answer.contains("could not generate", ignoreCase = true),
+            "an Arabic turn must not fall back to the English wording: ${handled.answer}",
+        )
+        assertTrue(h.integrations.mapsQueries.isEmpty(), "a failed generation dispatches nothing")
         assertTrue(h.integrations.appProbes.isEmpty())
     }
 
@@ -311,6 +399,9 @@ class AgentTurnTest {
     }
 
     private fun history(text: String): List<EngineMessage> = listOf(EngineMessage(ChatRole.USER, text))
+
+    /** Same detection the phrase parity tests use: any character in the Arabic block. */
+    private fun String.hasArabic(): Boolean = any { it in '\u0600'..'\u06FF' }
 
     private companion object {
         const val MODEL_PATH = "/models/fake.gguf"

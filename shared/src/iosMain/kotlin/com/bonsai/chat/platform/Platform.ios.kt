@@ -15,6 +15,8 @@ import platform.CoreCrypto.CC_SHA256_CTX
 import platform.CoreCrypto.CC_SHA256_Final
 import platform.CoreCrypto.CC_SHA256_Init
 import platform.CoreCrypto.CC_SHA256_Update
+import platform.Foundation.dateWithTimeIntervalSince1970
+import platform.Foundation.localTimeZone
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSHomeDirectory
 import platform.Foundation.NSNotification
@@ -192,6 +194,12 @@ actual fun currentTimeMillis(): Long = memScoped {
     platform.posix.gettimeofday(tv.ptr, null)
     tv.tv_sec.toLong() * 1000L + tv.tv_usec.toLong() / 1000L
 }
+
+@OptIn(ExperimentalForeignApi::class)
+actual fun localTimezoneOffsetMinutes(epochMs: Long): Int =
+    (platform.Foundation.NSTimeZone.localTimeZone.secondsFromGMTForDate(
+        platform.Foundation.NSDate.dateWithTimeIntervalSince1970(epochMs / 1000.0),
+    ) / 60).toInt()
 
 @OptIn(ExperimentalForeignApi::class)
 actual fun batteryInfo(): BatteryInfo {

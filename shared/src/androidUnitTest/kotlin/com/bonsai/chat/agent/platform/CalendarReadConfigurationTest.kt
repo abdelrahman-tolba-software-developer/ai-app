@@ -95,7 +95,7 @@ class CalendarReadConfigurationTest {
             "CalendarContract.Instances.BEGIN",
             "Manifest.permission.READ_CALENDAR",
             "checkSelfPermission",
-            "AndroidCalendarPermission.requester",
+            "AndroidCalendarPermission.request.request()",
             "Dispatchers.IO",
             "runCatching",
         ).forEach { token ->

@@ -101,7 +101,15 @@ object ToolCallParser {
      * the caller's single repair turn carries the specific reason.
      */
     fun parse(raw: String): ToolCallParseResult {
-        val rawPayload = framePayload(raw) ?: return ToolCallParseResult.NoToolCall
+        val rawPayload = framePayload(raw) ?: run {
+            val text = stripCodeFence(raw.trim())
+            when {
+                text.startsWith("<tool_call>") && text.endsWith("</tool_call>") ->
+                    text.removePrefix("<tool_call>").removeSuffix("</tool_call>")
+                text.startsWith("{") && text.contains("\"name\"") && text.contains("\"args\"") -> text
+                else -> return ToolCallParseResult.NoToolCall
+            }
+        }
         val payload = stripCodeFence(rawPayload).trim()
         if (payload.isEmpty()) return emptyFrame()
 

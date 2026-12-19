@@ -103,16 +103,16 @@ class CatalogueTruncationTest {
     // ── ranking ────────────────────────────────────────────────────────────
 
     @Test
-    fun aReadOnlyToolOutranksARelevantExternalTool() {
+    fun aRelevantExternalToolOutranksAnUnrelatedReadOnlyTool() {
         val contacts = tool("contacts.lookup", "look a person up", "name", SideEffect.NONE)
         val relevantExternal = tool("maps.search", "search maps", "query", SideEffect.EXTERNAL)
 
         val ranked = CatalogueTruncation.rankTools(listOf(contacts, relevantExternal), "maps") { false }
 
         assertEquals(
-            "contacts.lookup",
+            "maps.search",
             ranked[0].name,
-            "the priority tier (read-only) leads even when the other entry matches the query",
+            "relevance must keep the requested external action visible",
         )
     }
 

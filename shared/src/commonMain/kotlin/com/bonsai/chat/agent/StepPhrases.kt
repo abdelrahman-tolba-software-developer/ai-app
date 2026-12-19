@@ -1,15 +1,18 @@
 package com.bonsai.chat.agent
 
 import com.bonsai.chat.agent.memory.MemoryText
+import com.bonsai.chat.agent.tools.AppOpenTool
 import com.bonsai.chat.agent.tools.CalendarCreateTool
 import com.bonsai.chat.agent.tools.CalendarDeleteTool
 import com.bonsai.chat.agent.tools.CalendarListTool
 import com.bonsai.chat.agent.tools.CalendarUpdateTool
 import com.bonsai.chat.agent.tools.ContactsLookupTool
+import com.bonsai.chat.agent.tools.EmailComposeTool
 import com.bonsai.chat.agent.tools.FailureKind
 import com.bonsai.chat.agent.tools.MapsNavigateTool
 import com.bonsai.chat.agent.tools.MapsSearchTool
 import com.bonsai.chat.agent.tools.PhoneDialTool
+import com.bonsai.chat.agent.tools.SmsComposeTool
 import com.bonsai.chat.agent.tools.WhatsAppOpenChatTool
 import com.bonsai.chat.engine.ChatRole
 import com.bonsai.chat.engine.EngineMessage
@@ -135,6 +138,24 @@ fun clarificationSentence(
             "أخبرني به وسأكمل — لن أخمّن شيئًا."
 }
 
+/**
+ * The answer when the model produced nothing usable to work from, so no tool was
+ * parsed and nothing dispatched.
+ *
+ * It belongs in the phrase file rather than inline at the call site for the same
+ * reason every other sentence here does: the turn's refusal language is decided
+ * from the user's own words, so an Arabic conversation must not be answered in
+ * English. Both forms say the same thing and no more — no action was attempted —
+ * because the assistant has no evidence of any effect.
+ */
+fun generationFailureSentence(language: ResponseLanguage = ResponseLanguage.ENGLISH): String =
+    when (language) {
+        ResponseLanguage.ENGLISH ->
+            "The assistant could not generate an action. No further action was attempted."
+        ResponseLanguage.ARABIC ->
+            "لم يتمكن المساعد من توليد أي إجراء، لذا لم أحاول تنفيذ أي شيء."
+    }
+
 /** How one tool is named in a sentence: the application, and what opening it means. */
 private data class ToolWording(val app: String, val opened: String)
 
@@ -165,6 +186,9 @@ fun stepChipLabel(toolName: String, language: ResponseLanguage = ResponseLanguag
             if (language == ResponseLanguage.ARABIC) "تسليم إلى واتساب" else "WhatsApp hand-off"
         MapsNavigateTool.NAME ->
             if (language == ResponseLanguage.ARABIC) "الملاحة في الخرائط" else "Maps navigation"
+        AppOpenTool.NAME -> if (language == ResponseLanguage.ARABIC) "فتح تطبيق" else "Open app"
+        SmsComposeTool.NAME -> if (language == ResponseLanguage.ARABIC) "مسودة رسالة" else "Message draft"
+        EmailComposeTool.NAME -> if (language == ResponseLanguage.ARABIC) "مسودة بريد إلكتروني" else "Email draft"
         else -> if (language == ResponseLanguage.ARABIC) "إجراء المساعد" else "Assistant action"
     }
 
@@ -184,7 +208,10 @@ fun stepChipDetail(
         ResponseLanguage.ENGLISH ->
             "Handed off to ${wording(toolName, language).app}; nothing after that can be read back."
         ResponseLanguage.ARABIC ->
-            "تم التسليم إلى ${wording(toolName, language).app}؛ لا يمكن قراءة أي شيء بعد ذلك."
+            // "التحويل" (handed across) rather than "التسليم", which is the word
+            // a courier status uses for "delivered" — the one claim this line may
+            // never make.
+            "تم التحويل إلى ${wording(toolName, language).app}؛ لا يمكن قراءة أي شيء بعد ذلك."
     }
 
     StepOutcome.FAILED -> failureSentence(wording(toolName, language), failure, language)
@@ -247,6 +274,44 @@ private fun wording(toolName: String, language: ResponseLanguage): ToolWording =
             ResponseLanguage.ARABIC -> ToolWording(
                 app = "واتساب",
                 opened = "فتحت محادثة واتساب ورسالتك جاهزة للمراجعة.",
+            )
+        }
+
+        // The three compose hand-offs name the application they opened and say
+        // the draft is ready to review — never that anything went out. `opened`
+        // is the sentence the user sees for `UNVERIFIABLE` and `LAUNCHED`, the
+        // only successes these tools can settle, so each one states a draft
+        // prepared in the app and leaves the sending to the user.
+        SmsComposeTool.NAME -> when (language) {
+            ResponseLanguage.ENGLISH -> ToolWording(
+                app = "Messages",
+                opened = "I opened Messages with your draft ready to review.",
+            )
+            ResponseLanguage.ARABIC -> ToolWording(
+                app = "تطبيق الرسائل",
+                opened = "فتحت تطبيق الرسائل ومسودتك جاهزة للمراجعة.",
+            )
+        }
+
+        EmailComposeTool.NAME -> when (language) {
+            ResponseLanguage.ENGLISH -> ToolWording(
+                app = "Mail",
+                opened = "I opened Mail with your email ready to review.",
+            )
+            ResponseLanguage.ARABIC -> ToolWording(
+                app = "تطبيق البريد",
+                opened = "فتحت تطبيق البريد وبريدك جاهز للمراجعة.",
+            )
+        }
+
+        AppOpenTool.NAME -> when (language) {
+            ResponseLanguage.ENGLISH -> ToolWording(
+                app = "the app you asked for",
+                opened = "I opened the app you asked for.",
+            )
+            ResponseLanguage.ARABIC -> ToolWording(
+                app = "التطبيق الذي طلبته",
+                opened = "فتحت التطبيق الذي طلبته.",
             )
         }
 

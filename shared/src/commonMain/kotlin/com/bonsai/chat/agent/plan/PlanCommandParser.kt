@@ -36,8 +36,13 @@ fun PlanLanguage.toResponseLanguage(): ResponseLanguage =
  * The deterministic Plan Command parser (ticket 19).
  *
  * It is a direct copy of the `MemoryCommandParser` idiom: detect the language by
- * script, strip politeness, fold, then try the user's language forms first and
- * the other language's second, so a form can never exist in one language only.
+ * script, strip politeness, fold, then try the anchored forms. The list tried is
+ * the user's **own** language, and it ends in the catch-all disambiguation form,
+ * so that list always resolves a message and the other language's list is a
+ * defensive fallback that is never reached. The reason a command cannot exist in
+ * one language only is therefore not this loop but the table itself: every
+ * English form has exactly one Arabic counterpart under the same id, which
+ * `PlanCommandParityTest` pins.
  * It never asks the model anything — whether a turn is a continue, a status
  * query, an outcome query, a cancel, a skip or an answer to a parked
  * clarification is decided here, by anchored patterns over the folded message,
@@ -69,10 +74,11 @@ class PlanCommandParser {
         for (candidate in order) {
             for (form in PlanIntentTable.formsFor(candidate)) {
                 val match = form.match.matchEntire(folded.folded) ?: continue
-                val group = match.groups[1]
-                // A literal form (continue, status, outcome, cancel) captures
-                // nothing; a skip or disambiguation form captures its tail, from
-                // which an ordinal or a reference is read.
+                // A literal form (continue, status, outcome, cancel) declares no capture
+                // group at all, so index 1 is out of bounds rather than absent — asking
+                // `groups[1]` directly throws an IndexOutOfBoundsException instead of
+                // returning null. Only a form that really has a tail is read further.
+                val group = if (match.groupValues.size > 1) match.groups[1] else null
                 return if (group == null) {
                     PlanCommandParseResult.Command(form.intent, language)
                 } else {

@@ -73,6 +73,10 @@ class CalendarListTool : Tool {
 
     override val timeoutMs: Long = 10_000L
 
+    // It asks for the calendar permission at first need, so the bound covers the
+    // user answering that dialog, not just the provider read.
+    override val consentWaitMs: Long = CONSENT_WAIT_MS
+
     override suspend fun execute(args: JsonObject, ctx: ToolContext): ToolResult {
         val from = (args[ARG_FROM] as? JsonPrimitive)?.longOrNull
         val to = (args[ARG_TO] as? JsonPrimitive)?.longOrNull

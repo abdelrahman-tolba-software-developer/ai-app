@@ -21,6 +21,8 @@ import kotlin.test.assertTrue
  *  - an attachment or a voice message is refused `UNSUPPORTED_CAPABILITY`, never
  *    silently dropped and never rerouted to another channel;
  *  - a missing WhatsApp installation fails `APP_NOT_INSTALLED` with no fallback;
+ *  - a contact's name where a number belongs fails `MISSING_ARGUMENT` rather than
+ *    reaching the hand-off and reporting a platform refusal;
  *  - no summary the tool can produce contains the word "sent".
  */
 class WhatsAppOpenChatToolTest {
@@ -153,6 +155,22 @@ class WhatsAppOpenChatToolTest {
         assertEquals(FailureKind.MISSING_ARGUMENT, noMessage.failure)
         assertEquals(FailureKind.MISSING_ARGUMENT, noNumber.failure)
         assertTrue(integrations.whatsAppChats.isEmpty())
+    }
+
+    @Test
+    fun aNameInsteadOfANumberAsksForTheNumberRatherThanBlamingWhatsApp() = runTest {
+        val result = WhatsAppOpenChatTool().execute(
+            args("""{"number":"Sara","message":"On my way"}"""),
+            context(installed),
+        )
+
+        assertFalse(result.ok)
+        assertEquals(
+            FailureKind.MISSING_ARGUMENT,
+            result.failure,
+            "the wa.me digit filter would have answered false and the step would have blamed the platform",
+        )
+        assertTrue(installed.whatsAppChats.isEmpty(), "no hand-off is attempted with an unresolved recipient")
     }
 
     @Test

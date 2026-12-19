@@ -1,0 +1,20 @@
+                        -H/Users/abdelrhmanabdelsalam/ai-app/native
+-DCMAKE_SYSTEM_NAME=Android
+-DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+-DCMAKE_SYSTEM_VERSION=26
+-DANDROID_PLATFORM=android-26
+-DANDROID_ABI=arm64-v8a
+-DCMAKE_ANDROID_ARCH_ABI=arm64-v8a
+-DANDROID_NDK=/Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358
+-DCMAKE_ANDROID_NDK=/Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358
+-DCMAKE_TOOLCHAIN_FILE=/Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/build/cmake/android.toolchain.cmake
+-DCMAKE_MAKE_PROGRAM=/Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/bin/ninja
+-DCMAKE_LIBRARY_OUTPUT_DIRECTORY=/Users/abdelrhmanabdelsalam/ai-app/shared/build/intermediates/cxx/RelWithDebInfo/1u1c1na6/obj/arm64-v8a
+-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=/Users/abdelrhmanabdelsalam/ai-app/shared/build/intermediates/cxx/RelWithDebInfo/1u1c1na6/obj/arm64-v8a
+-DCMAKE_BUILD_TYPE=RelWithDebInfo
+-B/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/arm64-v8a
+-GNinja
+-DANDROID_STL=c++_static
+-DBONSAI_ANDROID=ON
+                        Build command args: []
+                        Version: 2

@@ -1,5 +1,6 @@
 package com.bonsai.chat.agent.protocol
 
+import com.bonsai.chat.agent.calendar.IsoDateTime
 import com.bonsai.chat.agent.tools.ArgType
 import com.bonsai.chat.agent.tools.Tool
 import com.bonsai.chat.agent.tools.ToolArg
@@ -40,7 +41,18 @@ object ToolArgsValidator {
 
         val kept = LinkedHashMap<String, JsonElement>()
         for (arg in tool.args) {
-            val value = args[arg.name]
+            val supplied = args[arg.name]
+            // Any declared `*_epoch_ms` argument accepts an ISO-8601 string, which
+            // is what a small model can actually write: it keys off the argument's
+            // declared name rather than off which tool declared it, so a future
+            // tool cannot silently lose the conversion. An unparseable string is
+            // left as it is, so the type error below names the real problem.
+            val value = if (arg.name.endsWith("_epoch_ms") &&
+                supplied is JsonPrimitive && supplied.isString
+            ) {
+                IsoDateTime.parseToEpochMs(supplied.content)
+                    ?.let(::JsonPrimitive) ?: supplied
+            } else supplied
             if (value == null) {
                 if (arg.required) {
                     return ToolArgsResult.Invalid(

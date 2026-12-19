@@ -1,0 +1,107 @@
+{
+  "buildFiles": [
+    "/Users/abdelrhmanabdelsalam/ai-app/native/CMakeLists.txt",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/CMakeLists.txt",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/build-info.cmake",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/common.cmake",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/license.cmake",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/llama-config.cmake.in",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/win-app.cmake",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/CMakeLists.txt",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/cmake/common.cmake",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/cmake/ggml-config.cmake.in",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/CMakeLists.txt",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/CMakeLists.txt",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/CMakeLists.txt",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/CMakeLists.txt",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/hash/CMakeLists.txt",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/miniaudio/CMakeLists.txt",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/nlohmann/CMakeLists.txt",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/sheredom/CMakeLists.txt",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/wuffs/CMakeLists.txt"
+  ],
+  "cleanCommandsComponents": [
+    [
+      "/Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/bin/ninja",
+      "-C",
+      "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/arm64-v8a",
+      "clean"
+    ]
+  ],
+  "buildTargetsCommandComponents": [
+    "/Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/bin/ninja",
+    "-C",
+    "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/arm64-v8a",
+    "{LIST_OF_TARGETS_TO_BUILD}"
+  ],
+  "libraries": {
+    "llama::@4d575c21a85d08a4734b": {
+      "artifactName": "llama",
+      "abi": "arm64-v8a",
+      "output": "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/arm64-v8a/bin/libllama.so",
+      "runtimeFiles": [
+        "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/arm64-v8a/bin/libggml.so",
+        "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/arm64-v8a/bin/libggml-cpu.so",
+        "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/arm64-v8a/bin/libggml-base.so"
+      ]
+    },
+    "vendor-hash::@07aa81dbc76179b4fcbd": {
+      "artifactName": "vendor-hash",
+      "abi": "arm64-v8a",
+      "output": "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/arm64-v8a/llama-build/vendor/hash/libvendor-hash.a",
+      "runtimeFiles": []
+    },
+    "bonsai-bridge::@6890427a1f51a3e7e1df": {
+      "artifactName": "bonsai-bridge",
+      "abi": "arm64-v8a",
+      "output": "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/arm64-v8a/libbonsai-bridge.a",
+      "runtimeFiles": []
+    },
+    "ggml::@f396a578ed9d8d40c92e": {
+      "artifactName": "ggml",
+      "abi": "arm64-v8a",
+      "output": "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/arm64-v8a/bin/libggml.so",
+      "runtimeFiles": [
+        "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/arm64-v8a/bin/libggml-cpu.so",
+        "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/arm64-v8a/bin/libggml-base.so"
+      ]
+    },
+    "vendor-wuffs::@177ca239dbdff3160c06": {
+      "artifactName": "vendor-wuffs",
+      "abi": "arm64-v8a",
+      "output": "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/arm64-v8a/llama-build/vendor/wuffs/libvendor-wuffs.a",
+      "runtimeFiles": []
+    },
+    "ggml-base::@f396a578ed9d8d40c92e": {
+      "artifactName": "ggml-base",
+      "abi": "arm64-v8a",
+      "output": "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/arm64-v8a/bin/libggml-base.so",
+      "runtimeFiles": []
+    },
+    "bonsai::@6890427a1f51a3e7e1df": {
+      "artifactName": "bonsai",
+      "abi": "arm64-v8a",
+      "output": "/Users/abdelrhmanabdelsalam/ai-app/shared/build/intermediates/cxx/RelWithDebInfo/1u1c1na6/obj/arm64-v8a/libbonsai.so",
+      "runtimeFiles": [
+        "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/arm64-v8a/bin/libllama.so",
+        "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/arm64-v8a/bin/libggml.so",
+        "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/arm64-v8a/bin/libggml-cpu.so",
+        "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/arm64-v8a/bin/libggml-base.so"
+      ]
+    },
+    "bonsai-phonon::@6890427a1f51a3e7e1df": {
+      "artifactName": "bonsai-phonon",
+      "abi": "arm64-v8a",
+      "output": "/Users/abdelrhmanabdelsalam/ai-app/shared/build/intermediates/cxx/RelWithDebInfo/1u1c1na6/obj/arm64-v8a/libbonsai-phonon.so",
+      "runtimeFiles": []
+    },
+    "ggml-cpu::@f396a578ed9d8d40c92e": {
+      "artifactName": "ggml-cpu",
+      "abi": "arm64-v8a",
+      "output": "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/arm64-v8a/bin/libggml-cpu.so",
+      "runtimeFiles": [
+        "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/arm64-v8a/bin/libggml-base.so"
+      ]
+    }
+  }
+}

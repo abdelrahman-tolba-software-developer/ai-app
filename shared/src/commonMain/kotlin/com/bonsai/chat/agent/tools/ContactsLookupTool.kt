@@ -59,6 +59,10 @@ class ContactsLookupTool : Tool {
 
     override val timeoutMs: Long = 10_000L
 
+    // It asks for the contacts permission at first need, so the bound must cover
+    // the user answering that dialog, not just the query.
+    override val consentWaitMs: Long = CONSENT_WAIT_MS
+
     override suspend fun execute(args: JsonObject, ctx: ToolContext): ToolResult {
         val name = (args[ARG_NAME] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
         if (name.isEmpty()) {

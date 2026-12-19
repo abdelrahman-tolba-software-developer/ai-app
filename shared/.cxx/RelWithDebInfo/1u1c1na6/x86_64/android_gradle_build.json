@@ -1,0 +1,127 @@
+{
+  "buildFiles": [
+    "/Users/abdelrhmanabdelsalam/ai-app/native/CMakeLists.txt",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/CMakeLists.txt",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/build-info.cmake",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/common.cmake",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/license.cmake",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/llama-config.cmake.in",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/cmake/win-app.cmake",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/CMakeLists.txt",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/cmake/common.cmake",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/cmake/ggml-config.cmake.in",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/CMakeLists.txt",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/ggml/src/ggml-cpu/CMakeLists.txt",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/src/CMakeLists.txt",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/CMakeLists.txt",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/hash/CMakeLists.txt",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/miniaudio/CMakeLists.txt",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/nlohmann/CMakeLists.txt",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/sheredom/CMakeLists.txt",
+    "/Users/abdelrhmanabdelsalam/ai-app/native/llama.cpp/vendor/wuffs/CMakeLists.txt"
+  ],
+  "cleanCommandsComponents": [
+    [
+      "/Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/bin/ninja",
+      "-C",
+      "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/x86_64",
+      "clean"
+    ]
+  ],
+  "buildTargetsCommandComponents": [
+    "/Users/abdelrhmanabdelsalam/Library/Android/sdk/cmake/3.22.1/bin/ninja",
+    "-C",
+    "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/x86_64",
+    "{LIST_OF_TARGETS_TO_BUILD}"
+  ],
+  "libraries": {
+    "bonsai::@6890427a1f51a3e7e1df": {
+      "toolchain": "toolchain",
+      "abi": "x86_64",
+      "artifactName": "bonsai",
+      "output": "/Users/abdelrhmanabdelsalam/ai-app/shared/build/intermediates/cxx/RelWithDebInfo/1u1c1na6/obj/x86_64/libbonsai.so",
+      "runtimeFiles": [
+        "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/x86_64/bin/libllama.so",
+        "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/x86_64/bin/libggml.so",
+        "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/x86_64/bin/libggml-cpu.so",
+        "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/x86_64/bin/libggml-base.so"
+      ]
+    },
+    "bonsai-bridge::@6890427a1f51a3e7e1df": {
+      "toolchain": "toolchain",
+      "abi": "x86_64",
+      "artifactName": "bonsai-bridge",
+      "output": "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/x86_64/libbonsai-bridge.a"
+    },
+    "bonsai-phonon::@6890427a1f51a3e7e1df": {
+      "toolchain": "toolchain",
+      "abi": "x86_64",
+      "artifactName": "bonsai-phonon",
+      "output": "/Users/abdelrhmanabdelsalam/ai-app/shared/build/intermediates/cxx/RelWithDebInfo/1u1c1na6/obj/x86_64/libbonsai-phonon.so",
+      "runtimeFiles": []
+    },
+    "ggml::@f396a578ed9d8d40c92e": {
+      "toolchain": "toolchain",
+      "abi": "x86_64",
+      "artifactName": "ggml",
+      "output": "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/x86_64/bin/libggml.so",
+      "runtimeFiles": [
+        "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/x86_64/bin/libggml-cpu.so",
+        "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/x86_64/bin/libggml-base.so"
+      ]
+    },
+    "ggml-base::@f396a578ed9d8d40c92e": {
+      "toolchain": "toolchain",
+      "abi": "x86_64",
+      "artifactName": "ggml-base",
+      "output": "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/x86_64/bin/libggml-base.so",
+      "runtimeFiles": []
+    },
+    "ggml-cpu::@f396a578ed9d8d40c92e": {
+      "toolchain": "toolchain",
+      "abi": "x86_64",
+      "artifactName": "ggml-cpu",
+      "output": "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/x86_64/bin/libggml-cpu.so",
+      "runtimeFiles": [
+        "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/x86_64/bin/libggml-base.so"
+      ]
+    },
+    "llama::@4d575c21a85d08a4734b": {
+      "toolchain": "toolchain",
+      "abi": "x86_64",
+      "artifactName": "llama",
+      "output": "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/x86_64/bin/libllama.so",
+      "runtimeFiles": [
+        "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/x86_64/bin/libggml.so",
+        "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/x86_64/bin/libggml-cpu.so",
+        "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/x86_64/bin/libggml-base.so"
+      ]
+    },
+    "vendor-hash::@07aa81dbc76179b4fcbd": {
+      "toolchain": "toolchain",
+      "abi": "x86_64",
+      "artifactName": "vendor-hash",
+      "output": "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/x86_64/llama-build/vendor/hash/libvendor-hash.a"
+    },
+    "vendor-wuffs::@177ca239dbdff3160c06": {
+      "toolchain": "toolchain",
+      "abi": "x86_64",
+      "artifactName": "vendor-wuffs",
+      "output": "/Users/abdelrhmanabdelsalam/ai-app/shared/.cxx/RelWithDebInfo/1u1c1na6/x86_64/llama-build/vendor/wuffs/libvendor-wuffs.a"
+    }
+  },
+  "toolchains": {
+    "toolchain": {
+      "cCompilerExecutable": "/Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/clang.lld",
+      "cppCompilerExecutable": "/Users/abdelrhmanabdelsalam/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/clang++.lld"
+    }
+  },
+  "cFileExtensions": [
+    "c"
+  ],
+  "cppFileExtensions": [
+    "cpp",
+    "cxx",
+    "c"
+  ]
+}

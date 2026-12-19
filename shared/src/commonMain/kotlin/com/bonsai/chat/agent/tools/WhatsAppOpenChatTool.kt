@@ -44,7 +44,8 @@ class WhatsAppOpenChatTool : Tool {
             name = ARG_NUMBER,
             type = ArgType.STRING,
             required = true,
-            description = "The resolved phone number, as confirmed by the user.",
+            // One rule and one wording across `phone.dial` and `sms.compose`.
+            description = "Resolved phone number; look up a contact first if needed.",
         ),
         ToolArg(
             name = ARG_MESSAGE,
@@ -86,6 +87,19 @@ class WhatsAppOpenChatTool : Tool {
                 ok = false,
                 payload = JsonObject(emptyMap()),
                 summary = "a recipient number and a message are both required",
+                failure = FailureKind.MISSING_ARGUMENT,
+            )
+        }
+
+        // The same rule `phone.dial` and `sms.compose` apply, before the
+        // capability probe: handing "Sara" to a wa.me link reaches a digit filter
+        // that returns false, and the step would settle as though WhatsApp had
+        // refused — when what is missing is the number.
+        if (!PhoneNumber.diallable(number)) {
+            return ToolResult(
+                ok = false,
+                payload = JsonObject(emptyMap()),
+                summary = "\"$number\" is not a diallable phone number",
                 failure = FailureKind.MISSING_ARGUMENT,
             )
         }

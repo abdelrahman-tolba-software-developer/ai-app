@@ -205,7 +205,8 @@ class ChatViewModel(
             // settles, so it never becomes a persistent line under the composer.
             // `agentEverEnabled` is sticky and read from the same cached settings
             // this turn already uses, so the switch stays the one live read.
-            agentNotice = if (!agentEnabled && settings.agentEverEnabled) {
+            agentNotice = if (!agentEnabled && (settings.agentEverEnabled ||
+                    Regex("(?i)\\b(open|send|email|message|create|schedule)\\b").containsMatchIn(text))) {
                 AgentGate.OFF_NOTICE
             } else {
                 null
@@ -307,11 +308,12 @@ class ChatViewModel(
             }
         }
 
-        // 0.6 the Agent Turn: one inference call that may ask for exactly one
-        // tool. It is gated inside, so with the assistant off it builds no
-        // prompt, renders no catalogue, parses no Tool Call and invokes no
-        // tool — an off-state turn is still exactly the plain chat turn. When
-        // it settles a turn (one tool dispatched, or a payload refused) the
+        // 0.6 the Agent Turn: a bounded read-then-act loop whose every round is
+        // one inference call that may ask for exactly one tool. It is gated
+        // inside, so with the assistant off it builds no prompt, renders no
+        // catalogue, parses no Tool Call and invokes no tool — an off-state turn
+        // is still exactly the plain chat turn. When it settles a turn (one tool
+        // dispatched, or a payload refused) the
         // answer is the sentence the pure phrase function produced, and no
         // summarising model turn follows it. The turn is provided lazily, so an
         // off-state turn never even constructs the agent's stores.

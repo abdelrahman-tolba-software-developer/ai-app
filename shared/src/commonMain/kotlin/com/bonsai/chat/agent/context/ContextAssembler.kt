@@ -1,5 +1,6 @@
 package com.bonsai.chat.agent.context
 
+import com.bonsai.chat.agent.calendar.IsoDateTime
 import com.bonsai.chat.agent.protocol.ToolCallFrame
 import com.bonsai.chat.agent.tools.Tool
 import com.bonsai.chat.agent.tools.ToolRegistry
@@ -25,8 +26,11 @@ import com.bonsai.chat.engine.EngineMessage
  * 1. **Role** — "You are Bonsai, a helpful on-device assistant."
  * 2. **Frame contract** — the exact output frame description
  * 3. **No-tool rule** — "If no tool is needed, answer normally…"
- * 4. **Tool catalogue** — budget-truncated by relevance
- * 5. **Variable blocks** — memory block, plan state block, RAG augmentation
+ * 4. **Discretion rule** — search only when needed, never leak private data
+ * 5. **Current time** — the one line that changes every turn, so it sits after
+ *    everything reusable and before everything the model acts on
+ * 6. **Tool catalogue** — budget-truncated by relevance
+ * 7. **Variable blocks** — memory block, plan state block, RAG augmentation
  *
  * All blocks are capped against the loaded context window with a held-back
  * safety margin. When the total exceeds the budget, eviction is deterministic:
@@ -51,6 +55,7 @@ class ContextAssembler(
      * 4096). Read from [com.bonsai.chat.engine.ModelConfig.contextTokens].
      */
     private val contextWindow: Int,
+    private val timeBlock: () -> String = { IsoDateTime.currentTimePromptBlock() },
 ) {
 
     /**
@@ -162,7 +167,7 @@ class ContextAssembler(
         // Compute the actual sizes of the blocks we will render, then shrink
         // the allocation if the actual content is smaller (saves budget for
         // history).
-        val systemHeader = renderAgentHeader()
+        val systemHeader = renderAgentHeader() + "\n\n" + timeBlock()
         val systemTokens = ContextBudget.estimateTokens(systemHeader)
         // The system header is fixed; if it exceeds its cap that is a
         // programming error but we honour the real size.
@@ -302,6 +307,8 @@ class ContextAssembler(
      * 1. Role line
      * 2. Frame contract (how to emit a tool call)
      * 3. No-tool rule (answer normally when no tool is needed)
+     * 4. Discretion rule (understand first, search only when needed, protect
+     *    private data, ask when unsure, explain plainly without narrating reasoning)
      */
     private fun renderAgentHeader(): String = buildString {
         append(ROLE_LINE)
@@ -309,6 +316,8 @@ class ContextAssembler(
         append(FRAME_CONTRACT)
         append("\n")
         append(NO_TOOL_RULE)
+        append("\n")
+        append(DISCRETION_RULE)
     }
 
     /**
@@ -368,7 +377,10 @@ class ContextAssembler(
             append(ToolCallFrame.OPENER).append('\n')
             append("{\"name\":\"<tool name>\",\"args\":{...}}\n")
             append(ToolCallFrame.CLOSER).append('\n')
-            append("Write that frame and nothing else when a tool is needed.")
+            append("Write that frame and nothing else when a tool is needed. ")
+            append("For a contact name, first use contacts.lookup and wait for its result; never guess numbers or emails. ")
+            append("Messaging and email tools prepare drafts for the user to send, not delivery. ")
+            append("Example: <<TOOL>>\\n{\"name\":\"app.open\",\"args\":{\"app\":\"whatsapp\"}}\\n<<END>>")
         }
 
         /**
@@ -378,6 +390,31 @@ class ContextAssembler(
          */
         const val NO_TOOL_RULE: String =
             "If no tool is needed, answer normally in plain text and write no frame at all."
+
+        /**
+         * The discretion rule: how the assistant decides *whether* to reach for a
+         * tool rather than how to emit the frame. Placed right after the no-tool
+         * rule so the escape clause ("answer normally") is immediately followed by
+         * when it should, and when a search is safe. It is fixed prose, so it stays
+         * in the stable KV-cache prefix alongside the frame contract.
+         *
+         * Encodes the five behaviours the user asked for: understand intent first,
+         * call a tool only when the answer genuinely needs one (never search on
+         * reflex), ask rather than guess when a needed detail is missing, keep
+         * private data out of external searches and other apps unless the user
+         * volunteered it, and explain actions in plain language without narrating
+         * internal reasoning.
+         */
+        const val DISCRETION_RULE: String =
+            "First work out what the user actually wants. Use a tool only when the " +
+                "answer genuinely needs one; if you already know it or can answer from " +
+                "this conversation, reply in plain text instead of searching. When the " +
+                "request is ambiguous or a needed detail is missing, ask one short " +
+                "clarifying question rather than guessing. Never send private details " +
+                "— contacts, message contents, or anything the user did not volunteer " +
+                "for this purpose — to an external search or another app unless the " +
+                "user clearly asked you to. Tell the user plainly what you are doing " +
+                "and what you found; do not narrate your internal reasoning."
 
         /**
          * The error string the native bridge returns when the prompt reaches

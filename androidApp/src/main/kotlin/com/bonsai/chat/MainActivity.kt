@@ -36,33 +36,42 @@ class MainActivity : ComponentActivity() {
         }
 
     /**
-     * The runtime contacts-permission dialog. The contacts seam fires it at
-     * the moment a lookup first needs the address book (ADR 0005) and reports
-     * the denial honestly for that turn; the result needs no callback, because
-     * the next lookup re-reads the granted state itself.
+     * The runtime contacts-permission dialog. The contacts seam fires it at the
+     * moment a lookup first needs the address book (ADR 0005) and suspends on the
+     * answer, so the result is handed back here and the same turn can read once
+     * the user grants.
      */
     private val contactsPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> /* the seam re-probes */ }
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            AndroidContactsPermission.request.complete(granted)
+        }
 
     /**
      * The runtime calendar-permission dialog. The calendar seam fires it at the
-     * moment a date-range read first needs the events (ADR 0005) and reports the
-     * denial honestly for that turn; the result needs no callback, because the
-     * next read re-reads the granted state itself. Only READ_CALENDAR is asked.
+     * moment a date-range read first needs the events (ADR 0005) and suspends on
+     * the answer, so the result is handed back here. Only READ_CALENDAR is asked:
+     * a read never requests the write permission.
      */
     private val calendarPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> /* the seam re-probes */ }
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            AndroidCalendarPermission.request.complete(granted)
+        }
 
     /**
      * The runtime calendar **write**-permission dialog, separate from the read
      * one so a date-range read never triggers a WRITE_CALENDAR request. The
      * calendar write seam fires it at the moment a create, update or delete
-     * first needs to write (ADR 0005) and reports the denial honestly for that
-     * turn; the result needs no callback, because the next write re-reads the
-     * granted state itself.
+     * first needs to write (ADR 0005) and suspends on the answer, so the result
+     * is handed back here. Both halves are required: a write the app cannot read
+     * back is not a verified write.
      */
     private val calendarWritePermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> /* the seam re-probes */ }
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+            AndroidCalendarWritePermission.request.complete(
+                grants[Manifest.permission.WRITE_CALENDAR] == true &&
+                    grants[Manifest.permission.READ_CALENDAR] == true,
+            )
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -95,7 +104,9 @@ class MainActivity : ComponentActivity() {
         // separate permission from the read one; only a create, update or delete
         // requests it, never a read.
         AndroidCalendarWritePermission.requester = {
-            calendarWritePermissionLauncher.launch(Manifest.permission.WRITE_CALENDAR)
+            calendarWritePermissionLauncher.launch(arrayOf(
+                Manifest.permission.WRITE_CALENDAR, Manifest.permission.READ_CALENDAR,
+            ))
         }
         setContent {
             App()

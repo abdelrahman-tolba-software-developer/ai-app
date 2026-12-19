@@ -86,6 +86,10 @@ class CalendarUpdateTool : Tool {
 
     override val timeoutMs: Long = 10_000L
 
+    // It asks for the calendar write permission at first need, so the bound covers
+    // the user answering that dialog, not just the find, write and read-back.
+    override val consentWaitMs: Long = CONSENT_WAIT_MS
+
     override suspend fun execute(args: JsonObject, ctx: ToolContext): ToolResult {
         val id = (args[ARG_ID] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
         val title = (args[ARG_TITLE] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()

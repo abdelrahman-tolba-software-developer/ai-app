@@ -49,8 +49,29 @@ interface Tool {
 
     val timeoutMs: Long
 
+    /**
+     * Extra wall-clock this tool may spend waiting for the user to answer an
+     * operating-system permission dialog it raised itself.
+     *
+     * Zero for a tool that never asks: [timeoutMs] alone bounds it. A tool that
+     * calls [PlatformIntegrations.requestPermission] declares the allowance, so
+     * the bound is a property of the tool rather than a name prefix somewhere in
+     * the orchestrator — and a person who takes a minute to read a system dialog
+     * is not cut off while it is still on screen. A tool that does not declare it
+     * would settle `TIMEOUT` mid-dialog and then be handed an answer nobody is
+     * waiting for.
+     */
+    val consentWaitMs: Long get() = 0L
+
     suspend fun execute(args: JsonObject, ctx: ToolContext): ToolResult
 }
+
+/**
+ * The one place the consent wait is measured: two minutes is long enough to read
+ * a system dialog, check which app it came from and answer, and short enough that
+ * a turn the user walked away from still settles rather than hanging.
+ */
+internal const val CONSENT_WAIT_MS: Long = 120_000L
 
 /**
  * `NONE` tools are read-only: no receipt, no idempotency key, no confirmation.

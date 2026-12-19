@@ -73,6 +73,14 @@
              wa.me VIEW intent would also resolve to a browser and read as
              installed when it is not. Both the consumer and business editions
              are declared so either can open a chat. -->
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="smsto" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="mailto" />
+        </intent>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
         <!-- Contacts lookup reads the contacts provider by authority. The

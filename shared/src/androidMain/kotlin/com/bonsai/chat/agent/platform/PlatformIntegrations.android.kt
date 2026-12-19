@@ -64,6 +64,35 @@ object AndroidPlatformIntegrations : PlatformIntegrations by AbsentPlatformInteg
         else -> false
     }
 
+    private suspend fun launchIntent(intent: Intent): Boolean = withContext(Dispatchers.Main) {
+        val activity = ForegroundActivity.current() ?: return@withContext false
+        runCatching { activity.startActivity(intent) }.isSuccess
+    }
+
+    override suspend fun openApp(app: String): Boolean {
+        val context = appContext() ?: return false
+        val intent = when (app) {
+            "whatsapp" -> whatsappPackage()?.let { context.packageManager.getLaunchIntentForPackage(it) }
+            "maps" -> Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0"))
+            "phone" -> Intent(Intent.ACTION_DIAL)
+            "messages" -> Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MESSAGING)
+            "mail" -> Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_EMAIL)
+            "calendar" -> Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)
+            else -> null
+        } ?: return false
+        return launchIntent(intent)
+    }
+
+    override suspend fun composeSms(recipient: String, message: String): Boolean = launchIntent(
+        Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(recipient)))
+            .putExtra("sms_body", message),
+    )
+
+    override suspend fun composeEmail(to: String, subject: String, body: String): Boolean = launchIntent(
+        Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + Uri.encode(to) +
+            "?subject=" + Uri.encode(subject) + "&body=" + Uri.encode(body))),
+    )
+
     override suspend fun openMapsNavigation(destination: String): Boolean {
         val trimmed = destination.trim()
         if (trimmed.isEmpty()) return false
@@ -84,7 +113,12 @@ object AndroidPlatformIntegrations : PlatformIntegrations by AbsentPlatformInteg
         // ACTION_DIAL, which needs no permission and places no call.
         if (placeCall && !isPermissionGranted(PlatformPermission.CALL)) return false
         val action = if (placeCall) Intent.ACTION_CALL else Intent.ACTION_DIAL
-        val intent = Intent(action, Uri.parse("tel:$trimmed"))
+        // The number is model text that arrives already resolved, but it still
+        // becomes a URI: unencoded, a value carrying `?` would hand the dialler
+        // parameters of the caller's choosing (a `duration`, a second number).
+        // Uri.encode escapes to the unreserved set, and the dialler reads the
+        // decoded scheme-specific part, so "+1 (555) 010" survives as itself.
+        val intent = Intent(action, Uri.parse("tel:" + Uri.encode(trimmed)))
         val activity: Activity? = ForegroundActivity.current()
         val context: Context = activity ?: appContext() ?: return false
         if (activity == null) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -269,28 +303,30 @@ object AndroidPlatformIntegrations : PlatformIntegrations by AbsentPlatformInteg
             else -> return false
         }
         return runCatching {
-            context.checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED
+            context.checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED &&
+                (permission != PlatformPermission.CALENDAR_WRITE ||
+                    context.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED)
         }.getOrDefault(false)
     }
 
     /**
-     * Asks for [permission] at first need. The Android dialog is asynchronous
-     * and its result arrives in the Activity, so this fires the MainActivity-
-     * installed launcher and answers `false` for this turn: the tool then
-     * reports the denial honestly rather than claiming a grant it cannot see.
+     * Asks for [permission] at first need and waits for the answer.
+     *
+     * The Android dialog is asynchronous, so the wait is handed to
+     * [PermissionRequest]: the launcher `MainActivity` installs runs the system
+     * dialog, and this returns what the user actually chose. A grant obtained here
+     * lets the *same* turn read or write, which is what the caller's declared
+     * `consentWaitMs` budget is for. With no Activity alive there is no launcher,
+     * and the answer is a truthful false.
      */
     override suspend fun requestPermission(permission: PlatformPermission): Boolean {
         if (isPermissionGranted(permission)) return true
-        when (permission) {
-            PlatformPermission.CONTACTS -> AndroidContactsPermission.requester?.invoke()
-            PlatformPermission.CALENDAR -> AndroidCalendarPermission.requester?.invoke()
-            // The write tickets ask for WRITE_CALENDAR through its own launcher, so
-            // a calendar read never triggers a write-permission dialog.
-            PlatformPermission.CALENDAR_WRITE -> AndroidCalendarWritePermission.requester?.invoke()
-            // Nothing else is implemented yet; the absent answer is the truthful one.
-            else -> return false
+        return when (permission) {
+            PlatformPermission.CONTACTS -> AndroidContactsPermission.request.request()
+            PlatformPermission.CALENDAR -> AndroidCalendarPermission.request.request()
+            PlatformPermission.CALENDAR_WRITE -> AndroidCalendarWritePermission.request.request()
+            else -> false
         }
-        return false
     }
 
     private fun queryContacts(context: Context, query: String): List<ContactCandidate> {
@@ -314,7 +350,17 @@ object AndroidPlatformIntegrations : PlatformIntegrations by AbsentPlatformInteg
                 val displayName = cursor.getString(nameColumn) ?: continue
                 if (displayName.isBlank()) continue
                 val (phones, postal) = contactDetails(context, id)
-                candidates += ContactCandidate(id, displayName, phones, postal)
+                val emails = mutableListOf<String>()
+                context.contentResolver.query(
+                    ContactsContract.CommonDataKinds.Email.CONTENT_URI,
+                    arrayOf(ContactsContract.CommonDataKinds.Email.ADDRESS),
+                    "${ContactsContract.CommonDataKinds.Email.CONTACT_ID} = ?", arrayOf(id), null,
+                )?.use { emailCursor ->
+                    while (emailCursor.moveToNext()) {
+                        emailCursor.getString(0)?.takeIf { it.isNotBlank() }?.let(emails::add)
+                    }
+                }
+                candidates += ContactCandidate(id, displayName, phones, postal, emails.distinct())
             }
         }
         return candidates

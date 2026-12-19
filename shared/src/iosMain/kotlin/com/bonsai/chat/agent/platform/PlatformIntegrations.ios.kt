@@ -7,6 +7,7 @@ import platform.Contacts.CNAuthorizationStatusAuthorized
 import platform.Contacts.CNAuthorizationStatusLimited
 import platform.Contacts.CNAuthorizationStatusNotDetermined
 import platform.Contacts.CNContact
+import platform.Contacts.CNContactEmailAddressesKey
 import platform.Contacts.CNContactFamilyNameKey
 import platform.Contacts.CNContactGivenNameKey
 import platform.Contacts.CNContactIdentifierKey
@@ -33,9 +34,12 @@ import platform.Foundation.NSString
 import platform.Foundation.NSThread
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLComponents
-import platform.Foundation.NSURLQueryItem
 import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.Foundation.timeIntervalSince1970
+import platform.MessageUI.MFMessageComposeViewController
+import platform.MessageUI.MFMessageComposeViewControllerDelegateProtocol
+import platform.MessageUI.MessageComposeResult
+import platform.darwin.NSObject
 import platform.UIKit.UIApplication
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
@@ -94,6 +98,60 @@ object IosPlatformIntegrations : PlatformIntegrations by AbsentPlatformIntegrati
         TargetApp.WHATSAPP -> runCatching { onMain { canOpen(WHATSAPP_SCHEME) } }.getOrDefault(false)
         // Nothing else is implemented yet; the absent answer is the truthful one.
         else -> false
+    }
+
+    override suspend fun openApp(app: String): Boolean {
+        val scheme = when (app) {
+            "whatsapp" -> "whatsapp://"
+            "maps" -> "maps://"
+            "calendar" -> "calshow://"
+            "phone" -> "tel://"
+            "messages" -> "sms:"
+            "mail" -> "mailto:"
+            else -> return false
+        }
+        val url = NSURL(string = scheme) ?: return false
+        return openOnMain(url)
+    }
+
+    private val messageDelegate = object : NSObject(), MFMessageComposeViewControllerDelegateProtocol {
+        override fun messageComposeViewController(
+            controller: MFMessageComposeViewController,
+            didFinishWithResult: MessageComposeResult,
+        ) {
+            controller.dismissViewControllerAnimated(true, null)
+        }
+    }
+
+    override suspend fun composeSms(recipient: String, message: String): Boolean = onMain {
+        if (!MFMessageComposeViewController.canSendText()) return@onMain false
+        var presenter = UIApplication.sharedApplication.keyWindow?.rootViewController ?: return@onMain false
+        while (presenter.presentedViewController != null) presenter = presenter.presentedViewController!!
+        val composer = MFMessageComposeViewController()
+        composer.recipients = listOf(recipient)
+        composer.body = message
+        composer.messageComposeDelegate = messageDelegate
+        presenter.presentViewController(composer, true, null)
+        true
+    }
+
+    /**
+     * The Mail hand-off.
+     *
+     * The subject and body go through [QueryEncoding] rather than
+     * `queryItems`, because a body is the one value here that regularly carries
+     * `&` and `=` — and an unescaped `&` in a mailto query is read as another
+     * header, which is how "here are the details & let me know" ends up setting
+     * the subject line the user never approved.
+     */
+    override suspend fun composeEmail(to: String, subject: String, body: String): Boolean {
+        val components = NSURLComponents()
+        components.scheme = "mailto"
+        components.path = to
+        components.percentEncodedQuery = QueryEncoding.query(
+            listOf("subject" to subject, "body" to body),
+        )
+        return components.URL?.let { openOnMain(it) } ?: false
     }
 
     override suspend fun openMapsNavigation(destination: String): Boolean {
@@ -336,6 +394,7 @@ object IosPlatformIntegrations : PlatformIntegrations by AbsentPlatformIntegrati
                 CNContactFamilyNameKey,
                 CNContactPhoneNumbersKey,
                 CNContactPostalAddressesKey,
+                CNContactEmailAddressesKey,
             ),
             error = null,
         ) ?: return emptyList()
@@ -388,6 +447,8 @@ object IosPlatformIntegrations : PlatformIntegrations by AbsentPlatformIntegrati
             displayName = displayName,
             phoneNumbers = phones,
             postalAddress = postal,
+            emailAddresses = contact.emailAddresses.filterIsInstance<CNLabeledValue>()
+                .mapNotNull { it.value as? String }.filter { it.isNotBlank() },
         )
     }
 
@@ -474,40 +535,38 @@ object IosPlatformIntegrations : PlatformIntegrations by AbsentPlatformIntegrati
     }
 
     /**
-     * The Maps search URL, built through `NSURLComponents` so the query is
-     * percent-encoded by the platform rather than by hand.
+     * The Maps search URL. The query is encoded by [QueryEncoding] rather than
+     * by `NSURLComponents`, so a search for `coffee & tea` stays one search.
      */
     private fun mapsUrl(query: String): NSURL? {
         val components = NSURLComponents(string = MAPS_SEARCH_BASE) ?: return null
-        components.queryItems = listOf(NSURLQueryItem(name = "q", value = query))
+        components.percentEncodedQuery = QueryEncoding.query(listOf("q" to query))
         return components.URL
     }
 
     /**
-     * The Apple Maps navigation URL, built through `NSURLComponents` so the
-     * destination is percent-encoded by the platform. `daddr` sets the route's
-     * end point and `dirflg=d` asks for driving directions, which is what turns
-     * a bare map into a navigation hand-off.
+     * The Apple Maps navigation URL. `daddr` sets the route's end point and
+     * `dirflg=d` asks for driving directions, which is what turns a bare map
+     * into a navigation hand-off. The destination is model text, so it goes
+     * through [QueryEncoding] and cannot append a parameter of its own.
      */
     private fun mapsNavigationUrl(destination: String): NSURL? {
         val components = NSURLComponents(string = MAPS_SEARCH_BASE) ?: return null
-        components.queryItems = listOf(
-            NSURLQueryItem(name = "daddr", value = destination),
-            NSURLQueryItem(name = "dirflg", value = "d"),
+        components.percentEncodedQuery = QueryEncoding.query(
+            listOf("daddr" to destination, "dirflg" to "d"),
         )
         return components.URL
     }
 
     /**
-     * The WhatsApp chat URL, built through `NSURLComponents` so the prefilled
-     * text is percent-encoded by the platform rather than by hand — a message
-     * with `&` or `=` in it stays one value.
+     * The WhatsApp chat URL. The prefilled text is user-approved text that may
+     * contain anything, so [QueryEncoding] keeps it one value — a message with
+     * `&` or `=` in it stays the message the card showed.
      */
     private fun whatsappUrl(digits: String, text: String): NSURL? {
         val components = NSURLComponents(string = WHATSAPP_SEND_BASE) ?: return null
-        components.queryItems = listOf(
-            NSURLQueryItem(name = "phone", value = digits),
-            NSURLQueryItem(name = "text", value = text),
+        components.percentEncodedQuery = QueryEncoding.query(
+            listOf("phone" to digits, "text" to text),
         )
         return components.URL
     }

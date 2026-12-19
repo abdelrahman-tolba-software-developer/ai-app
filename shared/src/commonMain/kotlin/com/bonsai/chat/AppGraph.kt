@@ -33,14 +33,17 @@ import com.bonsai.chat.agent.schedule.NotificationActionEntry
 import com.bonsai.chat.agent.schedule.ScheduleHook
 import com.bonsai.chat.agent.schedule.ScheduleService
 import com.bonsai.chat.agent.schedule.ScheduleStore
+import com.bonsai.chat.agent.tools.AppOpenTool
 import com.bonsai.chat.agent.tools.CalendarCreateTool
 import com.bonsai.chat.agent.tools.CalendarDeleteTool
 import com.bonsai.chat.agent.tools.CalendarListTool
 import com.bonsai.chat.agent.tools.CalendarUpdateTool
 import com.bonsai.chat.agent.tools.ContactsLookupTool
+import com.bonsai.chat.agent.tools.EmailComposeTool
 import com.bonsai.chat.agent.tools.MapsNavigateTool
 import com.bonsai.chat.agent.tools.MapsSearchTool
 import com.bonsai.chat.agent.tools.PhoneDialTool
+import com.bonsai.chat.agent.tools.SmsComposeTool
 import com.bonsai.chat.agent.tools.ToolRegistry
 import com.bonsai.chat.agent.tools.WhatsAppOpenChatTool
 import com.bonsai.chat.chat.ChatRepository
@@ -309,8 +312,9 @@ object AppGraph {
     }
 
     /**
-     * The Agent Turn: one inference call that may ask for exactly one tool, one
-     * strict parse, at most one dispatch. Reached only through [agentGate], so
+     * The Agent Turn: a bounded read-then-act loop whose every round is one
+     * inference call that may ask for exactly one tool, one strict parse, at most
+     * one dispatch. Reached only through [agentGate], so
      * with the assistant off no catalogue is rendered and no tool runs. Built
      * lazily through the provider handed to [chat]: an off-state turn never
      * forces it, so it never forces [stepAuthorizer] or [grantStore].
@@ -491,6 +495,9 @@ object AppGraph {
                 // are data on each tool, not branches in the orchestrator.
                 PhoneDialTool(),
                 WhatsAppOpenChatTool(),
+                AppOpenTool(),
+                SmsComposeTool(),
+                EmailComposeTool(),
                 MapsNavigateTool(),
             ),
         )

@@ -47,7 +47,7 @@ object CatalogueTruncation {
         for (tool in ranked) {
             val line = ToolRegistry.renderLine(tool)
             val lineTokens = ContextBudget.estimateTokens(line) + 1 // +1 for the newline
-            if (usedTokens + lineTokens > budgetTokens && lines.isNotEmpty()) break
+            if (usedTokens + lineTokens > budgetTokens) continue
             lines += line
             usedTokens += lineTokens
         }
@@ -79,8 +79,8 @@ object CatalogueTruncation {
         // Sort: priority tier first, then by score descending, then by
         // registration index for stability.
         return scored.sortedWith(
-            compareByDescending<ScoredTool> { it.priority }
-                .thenByDescending { it.score }
+            compareByDescending<ScoredTool> { it.score }
+                .thenByDescending { it.priority }
                 .thenBy { it.index },
         ).map { it.tool }
     }

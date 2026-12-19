@@ -91,7 +91,17 @@ class ToolRegistry(tools: List<Tool>) {
                     val type = arg.type.name.lowercase()
                     if (arg.required) "${arg.name}:$type" else "${arg.name}:$type?"
                 }
-            return "${tool.name}($declared) — ${tool.description}"
+            val hints = tool.args.filter { it.description.isNotBlank() }.joinToString("; ") {
+                "${it.name}: ${it.description}"
+            }
+            // The hint is derived from what the tool declared, not from which
+            // tool it is: the validator normalises any `*_epoch_ms` argument, so
+            // the catalogue must tell the model about the same set of tools.
+            val dates = if (tool.args.any { it.name.endsWith("_epoch_ms") }) {
+                " Date arguments accept ISO-8601 strings (YYYY-MM-DDTHH:MM with optional UTC offset) or epoch milliseconds."
+            } else ""
+            return "${tool.name}($declared) — ${tool.description}$dates" +
+                if (hints.isBlank()) "" else " [$hints]"
         }
     }
 }

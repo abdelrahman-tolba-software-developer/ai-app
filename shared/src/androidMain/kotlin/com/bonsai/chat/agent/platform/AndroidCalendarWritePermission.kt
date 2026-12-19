@@ -19,15 +19,27 @@ package com.bonsai.chat.agent.platform
  * asking for a permission a read does not need is exactly what the read-only
  * ticket forbade.
  *
- * The request is fire-and-forget by construction: the system dialog is async and
- * its result arrives in the Activity, not here, so the seam answers `false` for
- * this turn and the tool reports the denial honestly. Once the user grants, the
- * next write sees `isPermissionGranted` as true and never asks again. When no
- * launcher is installed — no Activity is alive — a request does nothing, which is
- * honest: there is no foreground to ask from.
+ * The request suspends rather than firing and forgetting: the system dialog is
+ * async and its result arrives in the Activity, which hands it to
+ * [PermissionRequest.complete], so this seam answers with what the user actually
+ * chose and the same write goes on in that turn. A tool that can reach this line
+ * declares the extra wait its step is allowed (`consentWaitMs`), because reading a
+ * dialog takes time. Once the user grants, every later write sees
+ * `isPermissionGranted` as true and never asks again. When no launcher is
+ * installed — no Activity is alive — a request does nothing and answers false,
+ * which is honest: there is no foreground to ask from.
  */
 object AndroidCalendarWritePermission {
 
     /** Installs the launcher that shows the system permission dialog. */
-    var requester: (() -> Unit)? = null
+    val request = PermissionRequest()
+
+    /**
+     * The launcher MainActivity installs on create and clears on destroy. Clearing
+     * it answers an in-flight request as a denial rather than leaving a turn
+     * waiting for a dialog that is going away with the Activity.
+     */
+    var requester: (() -> Unit)?
+        get() = request.requester
+        set(value) { if (value == null) request.clear() else request.requester = value }
 }

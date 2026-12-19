@@ -32,7 +32,7 @@
 9. [Conclusion](#conclusion)
 
 ## Introduction
-This document explains how Kotlin Multiplatform is used to share business logic while delegating platform-specific behaviors to Android and iOS. It focuses on the expect/actual pattern for platform abstractions such as GPU offloading, memory pressure handling, and battery awareness; the native bridge layer that provides a stable C ABI across Android JNI and iOS cinterop; Gradle build configuration for different targets; examples of adding platform features without changing shared logic; testing strategies for cross-platform code; and limitations and trade-offs including file system differences and platform-specific optimizations.
+This document explains how Kotlin Multiplatform is used to share business logic while delegating platform-specific behaviors to Android and iOS. It focuses on the expect/actual pattern for platform abstractions such as GPU offloading, memory pressure handling, battery awareness, and timezone offset calculation; the native bridge layer that provides a stable C ABI across Android JNI and iOS cinterop; Gradle build configuration for different targets; examples of adding platform features without changing shared logic; testing strategies for cross-platform code; and limitations and trade-offs including file system differences and platform-specific optimizations.
 
 ## Project Structure
 The project separates shared business logic from platform implementations:
@@ -79,7 +79,7 @@ G --> F
 - [CMakeLists.txt:1-45](file://native/CMakeLists.txt#L1-L45)
 
 ## Core Components
-- Platform abstraction layer: declares expect functions/classes for storage roots, device RAM, network metering, SHA-256 streaming, memory pressure callbacks, time, and battery info. Implementations live in androidMain and iosMain.
+- Platform abstraction layer: declares expect functions/classes for storage roots, device RAM, network metering, SHA-256 streaming, memory pressure callbacks, time, local timezone offset, and battery info. Implementations live in androidMain and iosMain.
 - Native bridge: a narrow C ABI (bonsai_*) over llama.cpp, compiled once per platform and consumed via Android JNI and iOS cinterop.
 - Engine and graph: LlamaLlmEngine orchestrates loading, generation, cancellation, and unloading through the bridge; AppGraph wires repositories and uses expect/actuals for GPU/KV cache tuning and memory pressure handling.
 
@@ -89,9 +89,9 @@ Key responsibilities:
 - The C ABI isolates native changes from Kotlin.
 
 **Section sources**
-- [Platform.kt:1-52](file://shared/src/commonMain/kotlin/com/bonsai/chat/platform/Platform.kt#L1-L52)
-- [Platform.android.kt:1-112](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/Platform.android.kt#L1-L112)
-- [Platform.ios.kt:1-165](file://shared/src/iosMain/kotlin/com/bonsai/chat/platform/Platform.ios.kt#L1-L165)
+- [Platform.kt:1-55](file://shared/src/commonMain/kotlin/com/bonsai/chat/platform/Platform.kt#L1-L55)
+- [Platform.android.kt:1-115](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/Platform.android.kt#L1-L115)
+- [Platform.ios.kt:1-216](file://shared/src/iosMain/kotlin/com/bonsai/chat/platform/Platform.ios.kt#L1-L216)
 - [AppGraph.kt:1-156](file://shared/src/commonMain/kotlin/com/bonsai/chat/AppGraph.kt#L1-L156)
 - [LlamaLlmEngine.kt:1-134](file://shared/src/commonMain/kotlin/com/bonsai/chat/engine/LlamaLlmEngine.kt#L1-L134)
 - [bonsai_bridge.h:1-63](file://native/bridge/bonsai_bridge.h#L1-L63)
@@ -136,6 +136,7 @@ The platform abstraction defines minimal primitives needed by shared code:
 - Streaming SHA-256
 - Memory pressure registration
 - Current time
+- Local timezone offset in minutes at an epoch timestamp
 - Battery state
 
 Android and iOS provide actuals tailored to each OS. Android registers component callbacks for low-memory events and reads battery/storage/network via Android APIs. iOS observes memory-pressure notifications and uses CoreCrypto and Foundation APIs.
@@ -150,6 +151,7 @@ class PlatformCommon {
 +isNetworkUnmetered() Boolean
 +onMemoryPressure(handler) void
 +currentTimeMillis() Long
++localTimezoneOffsetMinutes(epochMs) Int
 +batteryInfo() BatteryInfo
 }
 class Sha256Common {
@@ -165,6 +167,7 @@ class PlatformAndroid {
 +isNetworkUnmetered() Boolean
 +onMemoryPressure(handler) void
 +currentTimeMillis() Long
++localTimezoneOffsetMinutes(epochMs) Int
 +batteryInfo() BatteryInfo
 }
 class PlatformIOS {
@@ -175,6 +178,7 @@ class PlatformIOS {
 +isNetworkUnmetered() Boolean
 +onMemoryPressure(handler) void
 +currentTimeMillis() Long
++localTimezoneOffsetMinutes(epochMs) Int
 +batteryInfo() BatteryInfo
 }
 class Sha256Android {
@@ -194,14 +198,39 @@ Sha256Common <|.. Sha256IOS : "actual"
 ```
 
 **Diagram sources**
-- [Platform.kt:1-52](file://shared/src/commonMain/kotlin/com/bonsai/chat/platform/Platform.kt#L1-L52)
-- [Platform.android.kt:1-112](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/Platform.android.kt#L1-L112)
-- [Platform.ios.kt:1-165](file://shared/src/iosMain/kotlin/com/bonsai/chat/platform/Platform.ios.kt#L1-L165)
+- [Platform.kt:1-55](file://shared/src/commonMain/kotlin/com/bonsai/chat/platform/Platform.kt#L1-L55)
+- [Platform.android.kt:1-115](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/Platform.android.kt#L1-L115)
+- [Platform.ios.kt:1-216](file://shared/src/iosMain/kotlin/com/bonsai/chat/platform/Platform.ios.kt#L1-L216)
 
 **Section sources**
-- [Platform.kt:1-52](file://shared/src/commonMain/kotlin/com/bonsai/chat/platform/Platform.kt#L1-L52)
-- [Platform.android.kt:1-112](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/Platform.android.kt#L1-L112)
-- [Platform.ios.kt:1-165](file://shared/src/iosMain/kotlin/com/bonsai/chat/platform/Platform.ios.kt#L1-L165)
+- [Platform.kt:1-55](file://shared/src/commonMain/kotlin/com/bonsai/chat/platform/Platform.kt#L1-L55)
+- [Platform.android.kt:1-115](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/Platform.android.kt#L1-L115)
+- [Platform.ios.kt:1-216](file://shared/src/iosMain/kotlin/com/bonsai/chat/platform/Platform.ios.kt#L1-L216)
+
+### Timezone Offset Handling Across Platforms
+To keep timestamps consistent across platforms, the platform abstraction exposes `localTimezoneOffsetMinutes(epochMs)` returning the UTC offset in minutes for any given epoch timestamp. This avoids relying on platform-specific formatters and ensures deterministic behavior when formatting or comparing times.
+
+- Android implementation uses `java.util.TimeZone.getDefault().getOffset(epochMs)` and divides milliseconds by 60,000 to obtain minutes.
+- iOS implementation uses `NSTimeZone.localTimeZone.secondsFromGMTForDate(...)` with the epoch converted to seconds, then divides by 60.
+
+```mermaid
+flowchart TD
+Start(["Call localTimezoneOffsetMinutes(epochMs)"]) --> Android{"Target: Android?"}
+Android --> |Yes| TZAndroid["java.util.TimeZone.getDefault().getOffset(epochMs) / 60_000"]
+Android --> |No| TZIOS["NSTimeZone.localTimeZone.secondsFromGMTForDate(epochMs/1000) / 60"]
+TZAndroid --> Return(["Return offset in minutes"])
+TZIOS --> Return
+```
+
+**Diagram sources**
+- [Platform.kt:45-46](file://shared/src/commonMain/kotlin/com/bonsai/chat/platform/Platform.kt#L45-L46)
+- [Platform.android.kt:105-106](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/Platform.android.kt#L105-L106)
+- [Platform.ios.kt:198-202](file://shared/src/iosMain/kotlin/com/bonsai/chat/platform/Platform.ios.kt#L198-L202)
+
+**Section sources**
+- [Platform.kt:45-46](file://shared/src/commonMain/kotlin/com/bonsai/chat/platform/Platform.kt#L45-L46)
+- [Platform.android.kt:105-106](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/Platform.android.kt#L105-L106)
+- [Platform.ios.kt:198-202](file://shared/src/iosMain/kotlin/com/bonsai/chat/platform/Platform.ios.kt#L198-L202)
 
 ### GPU Offloading and KV Cache Tuning via Expect/Actual
 GPU offloading and quantized KV cache are exposed as internal expect functions in AppGraph with platform-specific actuals:
@@ -401,6 +430,7 @@ GRADLE --> BRH
 - KV prefix reuse: avoids re-evaluating common prefixes across turns.
 - Batch flushing: batches ~8 tokens or every 25 ms to balance latency and throughput.
 - Platform tuning: iOS offloads all layers and uses q8_0 KV cache; Android runs CPU with f16 KV cache until fork upgrade.
+- Timezone calculations: `localTimezoneOffsetMinutes` performs lightweight arithmetic on epoch timestamps and should be called sparingly in hot paths.
 
 [No sources needed since this section provides general guidance]
 
@@ -410,13 +440,16 @@ Common issues and where to look:
 - Generation errors: verify prompt length vs context window and sampler parameters.
 - Memory pressure: ensure handlers are registered and invoked on both platforms.
 - Build issues: confirm CMake variables, ABI filters, and cinterop def files.
+- Timezone inconsistencies: verify that callers pass explicit epoch timestamps when formatting or comparing times across regions.
 
 **Section sources**
 - [LlamaLlmEngine.kt:39-130](file://shared/src/commonMain/kotlin/com/bonsai/chat/engine/LlamaLlmEngine.kt#L39-L130)
 - [bonsai_bridge.cpp:133-359](file://native/bridge/bonsai_bridge.cpp#L133-L359)
 - [Platform.android.kt:17-43](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/Platform.android.kt#L17-L43)
-- [Platform.ios.kt:133-148](file://shared/src/iosMain/kotlin/com/bonsai/chat/platform/Platform.ios.kt#L133-L148)
+- [Platform.ios.kt:174-189](file://shared/src/iosMain/kotlin/com/bonsai/chat/platform/Platform.ios.kt#L174-L189)
+- [Platform.android.kt:105-106](file://shared/src/androidMain/kotlin/com/bonsai/chat/platform/Platform.android.kt#L105-L106)
+- [Platform.ios.kt:198-202](file://shared/src/iosMain/kotlin/com/bonsai/chat/platform/Platform.ios.kt#L198-L202)
 - [build.gradle.kts (shared):66-93](file://shared/build.gradle.kts#L66-L93)
 
 ## Conclusion
-Kotlin Multiplatform enables robust sharing of business logic while cleanly isolating platform-specific behavior through expect/actual declarations. The narrow C ABI at the native boundary ensures consistent behavior across Android JNI and iOS cinterop, simplifying upgrades and reducing risk. Gradle and CMake coordinate target-specific builds, and tests in commonTest validate critical invariants across platforms. While there are trade-offs—such as file system differences and platform-specific optimizations—the design keeps shared code portable and maintainable.
+Kotlin Multiplatform enables robust sharing of business logic while cleanly isolating platform-specific behavior through expect/actual declarations. The narrow C ABI at the native boundary ensures consistent behavior across Android JNI and iOS cinterop, simplifying upgrades and reducing risk. Gradle and CMake coordinate target-specific builds, and tests in commonTest validate critical invariants across platforms. While there are trade-offs—such as file system differences and platform-specific optimizations—the design keeps shared code portable and maintainable. Timezone handling is now consistently abstracted via `localTimezoneOffsetMinutes`, ensuring deterministic cross-platform behavior without relying on platform-specific formatters.

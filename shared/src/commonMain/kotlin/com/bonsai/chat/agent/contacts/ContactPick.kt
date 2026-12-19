@@ -194,6 +194,7 @@ object ContactPickCodec {
                 KEY_PHONES,
                 buildJsonArray { contact.phoneNumbers.forEach { add(JsonPrimitive(it)) } },
             )
+            put("emails", buildJsonArray { contact.emailAddresses.forEach { add(JsonPrimitive(it)) } })
             if (contact.postalAddress != null) {
                 put(KEY_ADDRESS, contact.postalAddress)
             } else {
@@ -240,6 +241,9 @@ object ContactPickCodec {
                 ?.mapNotNull { it.jsonPrimitive.contentOrNull }
                 .orEmpty(),
             postalAddress = resolved[KEY_ADDRESS]?.jsonPrimitive?.contentOrNull,
+            emailAddresses = (resolved["emails"] as? JsonArray)?.mapNotNull {
+                (it as? JsonPrimitive)?.contentOrNull
+            }.orEmpty(),
         ).takeIf { it.id.isNotEmpty() && it.displayName.isNotEmpty() }
     }.getOrNull()
 

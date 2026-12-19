@@ -61,10 +61,18 @@ object PlanIntentTable {
     private fun regex(source: String): Regex = Regex(MemoryText.fold(source))
 
     private fun form(intent: PlanIntent, language: PlanLanguage, id: String, source: String) =
-        PlanForm(intent, language, id, regex(source))
+        PlanForm(intent, language, id, regex(source + TRAILING_PUNCTUATION))
 
     /** Optional separator a user may type after the verb. */
     private const val SEP = "[,،:]?"
+
+    /**
+     * Sentence punctuation a phone appends after a command, allowed at the end of
+     * every form. "continue." has to mean the same thing as "continue": the
+     * anchored literal forms would otherwise miss it and the catch-all
+     * disambiguation form would swallow it, turning an order into an answer.
+     */
+    private const val TRAILING_PUNCTUATION = "[\\.!?،؛؟]*"
 
     /**
      * English forms, in precedence order: the specific literal commands first,
@@ -179,7 +187,13 @@ object PlanIntentTable {
      * when the span names no position — a free reference or a name.
      */
     fun ordinalOf(foldedSpan: String): Int? {
-        val tokens = MemoryText.tokens(foldedSpan.trim().lowercase())
+        val span = foldedSpan.trim().lowercase()
+        // A multi-word ordinal ("الحادي عشر") is a single table entry but several
+        // whitespace-separated tokens, so it can only be recognised from the span
+        // as a whole. Read token by token it would never match, leaving the two
+        // highest declared ordinals unreachable.
+        ordinals.firstOrNull { it.text == span.trim(*EDGE_PUNCTUATION) }?.let { return it.value }
+        val tokens = MemoryText.tokens(span)
         for (token in tokens) {
             val cleaned = token.trim(*EDGE_PUNCTUATION)
             if (cleaned.isEmpty()) continue

@@ -1,6 +1,8 @@
 package com.bonsai.chat.agent.grants
 
+import com.bonsai.chat.agent.calendar.IsoDateTime
 import com.bonsai.chat.agent.tools.Tool
+import com.bonsai.chat.platform.localTimezoneOffsetMinutes
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -32,7 +34,14 @@ internal object ConfirmationFields {
     fun resolve(tool: Tool, args: JsonObject, language: GrantLanguage): List<ResolvedField> =
         tool.args.mapNotNull { arg ->
             val element = args[arg.name] ?: return@mapNotNull null
-            val value = render(element)
+            val value = if (arg.name.endsWith("_epoch_ms")) {
+                // A raw epoch means nothing on a card the user is approving, so the
+                // row shows the same date-shaped text the prompt was given, in the
+                // device's own zone. Any other shape stays as the plain render.
+                (element as? JsonPrimitive)?.content?.toLongOrNull()?.let { epoch ->
+                    IsoDateTime.formatEpochStamp(epoch, localTimezoneOffsetMinutes(epoch))
+                } ?: render(element)
+            } else render(element)
             if (value.isBlank()) return@mapNotNull null
             ResolvedField(label = GrantPhrases.fieldLabel(arg.name, language), value = value)
         }

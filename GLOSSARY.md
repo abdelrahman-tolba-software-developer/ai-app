@@ -87,8 +87,42 @@ FAILED }`. Rendered as chips by `ui/chat/ToolStepChips.kt`.
 
 One capability the assistant can invoke, declared by `agent/tools/Tool.kt`: its name, its
 argument shape, its side effect, its confirmation policy, its retry safety, whether it may run
-in the background and its timeout. Failure is returned as a value, never thrown. Real
-implementations delegate to the `agent/platform` integration seam; tests use hand-written fakes.
+in the background, whether its effect can be read back (`verifiable`) and its timeout. Every one
+of those is data the dispatcher reads, never a branch on `name` — which is why a new tool gets
+the existing behaviour for free by declaring the same shape. Failure is returned as a value,
+never thrown. Real implementations delegate to the `agent/platform` integration seam; tests use
+hand-written fakes.
+
+### Settle
+
+`settle(tool, result)` in `agent/StepOutcome.kt`: the one pure function that turns a dispatched
+step's result plus the tool's declared properties into a `StepOutcome`. It is where the honesty
+invariant is enforced rather than merely requested: a read-only tool settles `COMPLETED`, a
+verifiable write settles `VERIFIED` only when its own read-back matched and `COMPLETED` when the
+write was merely acknowledged, and a tool declaring `verifiable = false` can only ever settle
+`LAUNCHED` or `UNVERIFIABLE` — never an outcome a sentence could upgrade into a claim that the
+effect happened.
+
+### Hand-off
+
+A tool that opens another application and stops there: prepare-and-hand-off, so the platform's
+acceptance is the last fact the app ever learns. Every hand-off declares `sideEffect = EXTERNAL`,
+`verifiable = false` and `backgroundCapable = false` (`agent/tools/ComposeTools.kt`,
+`PhoneDialTool.kt`, `WhatsAppOpenChatTool.kt`, and the Maps search), so it settles `LAUNCHED` or
+`UNVERIFIABLE` and no phrase in `agent/StepPhrases.kt` for it claims a send, a call or a save —
+in English or in Arabic. Deliberate over-refusal beats a confident verb about someone else's
+app; `FailureKind.MISSING_ARGUMENT` is the honest answer when the model supplied a name where a
+number was required.
+
+### Consent Wait
+
+`Tool.consentWaitMs` in `agent/tools/Tool.kt`: extra wall-clock a step may spend because the tool
+can block on an operating-system permission dialog it raised itself (`CONSENT_WAIT_MS`, one
+measured value). A tool that never asks leaves it at zero and is bounded by `timeoutMs` alone; a
+tool that reaches `PlatformIntegrations.requestPermission` declares the allowance, so the dispatch
+bound in `agent/AgentTurn.kt` and `agent/plan/PlanOrchestrator.kt` is `timeoutMs + consentWaitMs`
+— a person reading a dialog is not cut off while it is still on screen, and a tool that stalls
+past both still settles `TIMEOUT` rather than hanging the turn.
 
 ### Opt-in Gate
 

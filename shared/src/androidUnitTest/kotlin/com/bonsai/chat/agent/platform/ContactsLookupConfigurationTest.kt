@@ -69,7 +69,7 @@ class ContactsLookupConfigurationTest {
             "LIKE ? ESCAPE",
             "Manifest.permission.READ_CONTACTS",
             "checkSelfPermission",
-            "AndroidContactsPermission.requester",
+            "AndroidContactsPermission.request.request()",
             "Dispatchers.IO",
             "runCatching",
         ).forEach { token ->

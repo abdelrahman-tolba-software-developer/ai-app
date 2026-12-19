@@ -10,6 +10,7 @@ import com.bonsai.chat.agent.tools.ToolArg
 import com.bonsai.chat.agent.tools.ToolContext
 import com.bonsai.chat.agent.tools.ToolResult
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -31,6 +32,8 @@ class FakeTool(
     override val verifiable: Boolean = false,
     override val backgroundCapable: Boolean = false,
     override val timeoutMs: Long = 5_000L,
+    /** Declared like a real permission-asking tool, so the dispatch bound is testable. */
+    override val consentWaitMs: Long = 0L,
 ) : Tool {
 
     /** One dispatch: the arguments and the context the tool was handed. */
@@ -62,10 +65,18 @@ class FakeTool(
     /** Dispatches and then never settles (a tool that times out). */
     var neverSettle = false
 
+    /**
+     * How long the scripted execution stalls before it returns. Under `runTest`
+     * the wait is virtual, so this stands in for a user reading a system dialog
+     * without any test having to sleep for real.
+     */
+    var settleAfterMs = 0L
+
     override suspend fun execute(args: JsonObject, ctx: ToolContext): ToolResult {
         calls += Call(args, ctx)
         if (crashAfterDispatch) throw SimulatedProcessDeath(name)
         if (neverSettle) awaitCancellation()
+        if (settleAfterMs > 0) delay(settleAfterMs)
         scriptedThrow?.let { throw it }
         return result
     }

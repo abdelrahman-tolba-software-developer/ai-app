@@ -98,7 +98,8 @@ class ToolRegistryTest {
         )
 
         assertEquals(
-            "fake.tool(required_one:string, optional_one:string?) — A scripted tool.",
+            "fake.tool(required_one:string, optional_one:string?) — A scripted tool. " +
+                            "[optional_one: scripted argument; required_one: scripted argument]",
             registry.catalogue(),
         )
     }
@@ -109,6 +110,51 @@ class ToolRegistryTest {
 
         assertTrue(line.startsWith("maps.search(query:string) — "), line)
         assertTrue(line.contains("Search the maps application"), line)
+    }
+
+    @Test
+    fun theDateHintFollowsTheDeclaredEpochArgumentAndNotTheToolName() {
+        // What the model is told and what the validator accepts must be the same
+        // set of tools, or a catalogue would advertise a conversion it withholds
+        // — and the only thing the two of them can both read is the declaration.
+        val dated = FakeTool(
+            name = "reminders.create",
+            args = listOf(FakeTool.arg("due_epoch_ms", ArgType.NUMBER)),
+        )
+        val undated = FakeTool(name = "notes.append", args = listOf(FakeTool.arg("text")))
+
+        val lines = ToolRegistry(listOf(dated, undated)).catalogue().lines()
+
+        assertTrue(lines[0].contains("ISO-8601"), lines[0])
+        assertFalse(lines[1].contains("ISO-8601"), lines[1])
+    }
+
+    @Test
+    fun theDateHintIsOnExactlyTheToolsThatDeclareAnEpochArgument() {
+        val registry = ToolRegistry(
+            listOf(
+                CalendarListTool(), CalendarCreateTool(), CalendarUpdateTool(), CalendarDeleteTool(),
+                MapsSearchTool(),
+            ),
+        )
+
+        val dated = registry.all().filter { tool ->
+            tool.args.any { it.name.endsWith("_epoch_ms") }
+        }.map { it.name }
+
+        assertEquals(
+            listOf("calendar.create", "calendar.list", "calendar.update"),
+            dated.sorted(),
+            "delete carries no date and maps never did",
+        )
+        registry.all().forEach { tool ->
+            val line = ToolRegistry.renderLine(tool)
+            assertEquals(
+                tool.name in dated,
+                line.contains("ISO-8601"),
+                "the catalogue must advertise the conversion for '$tool.name' exactly when the validator applies it",
+            )
+        }
     }
 
     @Test

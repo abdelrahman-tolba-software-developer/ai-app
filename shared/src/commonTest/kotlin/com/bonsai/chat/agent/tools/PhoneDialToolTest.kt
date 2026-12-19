@@ -21,8 +21,8 @@ import kotlin.test.assertTrue
  *    permission;
  *  - direct placement checks the OS call permission and, when it is missing,
  *    fails `PERMISSION_DENIED` rather than placing anything;
- *  - an absent phone application, a refused hand-off and a blank number are all
- *    values, never exceptions;
+ *  - an absent phone application, a refused hand-off, a blank number and a
+ *    contact's name where a number belongs are all values, never exceptions;
  *  - the tool is foreground-only, unverifiable and never auto-retried.
  */
 class PhoneDialToolTest {
@@ -128,6 +128,21 @@ class PhoneDialToolTest {
 
         assertFalse(result.ok)
         assertEquals(FailureKind.PLATFORM_ERROR, result.failure)
+    }
+
+    @Test
+    fun aNameInsteadOfANumberIsRefusedBeforeThePhoneApplicationIsProbed() = runTest {
+        val integrations = FakePlatformIntegrations(
+            installedApps = setOf(TargetApp.DIALER),
+            dialerAccepted = true,
+        )
+
+        val result = PhoneDialTool().execute(args("""{"number":"Sara"}"""), context(integrations))
+
+        assertFalse(result.ok)
+        assertEquals(FailureKind.MISSING_ARGUMENT, result.failure, "the turn should ask for the number")
+        assertTrue(integrations.appProbes.isEmpty(), "a payload that cannot be dialled opens nothing")
+        assertTrue(integrations.dialerRequests.isEmpty(), "and the dialler never sees a word")
     }
 
     @Test

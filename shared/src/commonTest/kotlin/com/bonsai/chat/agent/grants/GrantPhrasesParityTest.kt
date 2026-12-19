@@ -156,6 +156,7 @@ class GrantPhrasesParityTest {
         /** One argument name per canonical label group in [GrantPhrases.fieldLabel]. */
         val CANONICAL_ARGS = listOf(
             "to", "number", "message", "destination", "query", "title", "start", "end", "notes",
+            "recipient", "subject", "body", "app",
         )
     }
 }

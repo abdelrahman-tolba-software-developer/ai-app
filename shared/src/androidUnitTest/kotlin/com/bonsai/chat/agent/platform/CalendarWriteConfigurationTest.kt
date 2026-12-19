@@ -75,7 +75,7 @@ class CalendarWriteConfigurationTest {
             "override suspend fun deleteCalendarEvent",
             "CalendarContract.Events.CONTENT_URI",
             "Manifest.permission.WRITE_CALENDAR",
-            "AndroidCalendarWritePermission.requester",
+            "AndroidCalendarWritePermission.request.request()",
             "PlatformPermission.CALENDAR_WRITE",
         ).forEach { token ->
             assertTrue(code.contains(token), "$ANDROID_ACTUAL must still use $token")

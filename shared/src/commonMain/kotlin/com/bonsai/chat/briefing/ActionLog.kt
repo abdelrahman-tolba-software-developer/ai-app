@@ -102,11 +102,16 @@ internal fun dayStart(timestampMs: Long): Long {
 private const val DAY_MS = 86_400_000L
 
 /**
- * Formats a day-start timestamp into a human-readable label. Kept simple and
- * deterministic: "Day N" from epoch is not useful, so we compute a weekday and
- * date from the day number. The format matches the existing [dayLabel] in
- * `ui/common/Format.kt` but is self-contained here so the pure builder has no
- * platform dependency.
+ * Formats a day-start timestamp into a human-readable label: "Thu 18 Dec".
+ *
+ * Self-contained on purpose — no clock, no zone, no platform dependency — so the
+ * pure builder stays deterministic. It is **not** the same function, or the same
+ * format, as `ui/common/Format.kt`'s [dayLabel]: that one spells "Thu, Dec 18" and
+ * reads the device's local zone, while this one is UTC because [dayStart] groups in
+ * UTC. The two therefore name different days for the same instant either side of
+ * local midnight, which is visible wherever the two surfaces sit next to each other.
+ * Changing either half without the other would move a heading away from the entries
+ * under it, so both are pinned by `ActionLogDayLabelTest`.
  */
 internal fun formatDayLabel(dayStartMs: Long): String {
     val days = dayStartMs / DAY_MS

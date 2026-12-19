@@ -27,13 +27,17 @@ object IsoDateTime {
     fun currentTimePromptBlock(
         epochMs: Long = currentTimeMillis(),
         offsetMinutes: Int = localTimezoneOffsetMinutes(epochMs),
-    ): String = "$PROMPT_HEADER\n${formatNowForPrompt(epochMs, offsetMinutes)}"
+    ): String = "$PROMPT_HEADER\n${formatEpochStamp(epochMs, offsetMinutes)}"
 
     /**
      * Formats [epochMs] in the timezone at [offsetMinutes] as:
      * `2026-12-19T14:30:00+02:00 (Saturday, epoch_ms=1797683400000)`.
+     *
+     * The name says what it returns rather than who asks: the prompt block stamps
+     * the current instant with it, and a confirmation card stamps the event's own
+     * instant, so the same rendering serves both without either claiming "now".
      */
-    fun formatNowForPrompt(epochMs: Long, offsetMinutes: Int): String {
+    fun formatEpochStamp(epochMs: Long, offsetMinutes: Int): String {
         val localMs = epochMs + offsetMinutes * 60_000L
         val totalSeconds = floorDiv(localMs, 1_000L)
         val days = floorDiv(totalSeconds, 86_400L)
@@ -63,7 +67,7 @@ object IsoDateTime {
      */
     fun parseToEpochMs(
         raw: String,
-        defaultOffsetMinutes: Int = localTimezoneOffsetMinutes(),
+        defaultOffsetMinutes: Int? = null,
     ): Long? {
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) return null
@@ -92,16 +96,17 @@ object IsoDateTime {
             fracStr.take(3).padEnd(3, '0').toIntOrNull() ?: return null
         }
 
-        val offsetMinutes = if (tzStr.isEmpty()) {
-            defaultOffsetMinutes
-        } else {
-            parseOffsetMinutes(tzStr) ?: return null
-        }
-
         val days = daysFromCivil(year, month, day)
-        val localEpochSeconds = days * 86_400L + hour * 3600L + minute * 60L + second
-        val utcEpochSeconds = localEpochSeconds - offsetMinutes * 60L
-        return utcEpochSeconds * 1_000L + millis
+        val localMs = (days * 86_400L + hour * 3600L + minute * 60L + second) * 1_000L + millis
+        if (tzStr.isNotEmpty()) return localMs - (parseOffsetMinutes(tzStr) ?: return null) * 60_000L
+        if (defaultOffsetMinutes != null) return localMs - defaultOffsetMinutes * 60_000L
+        // Resolve the timezone at the requested date, not today's offset.
+        // Gaps and repeated local times require an explicit offset from the user.
+        val offsets = listOf(-86_400_000L, 0L, 86_400_000L)
+            .map { localTimezoneOffsetMinutes(localMs + it) }.distinct()
+        return offsets.map { localMs - it * 60_000L }.filter { utc ->
+            utc + localTimezoneOffsetMinutes(utc) * 60_000L == localMs
+        }.singleOrNull()
     }
 
     private fun parseOffsetMinutes(tz: String): Int? {

@@ -910,7 +910,10 @@ class PlanOrchestrator(
      * [CancellationException] is rethrown — cancelling a plan is not a failure.
      */
     private suspend fun attemptOnce(tool: Tool, args: JsonObject, ctx: ToolContext): Attempt = try {
-        Attempt.Returned(withTimeout(tool.timeoutMs) { tool.execute(args, ctx) })
+        // The bound is declared, not inferred from the tool's name: a tool that
+        // asks the OS for a permission carries the wait for the answer in
+        // [Tool.consentWaitMs], so a user reading a dialog is never timed out.
+        Attempt.Returned(withTimeout(tool.timeoutMs + tool.consentWaitMs) { tool.execute(args, ctx) })
     } catch (_: TimeoutCancellationException) {
         Attempt.TimedOut
     } catch (c: CancellationException) {

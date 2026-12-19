@@ -105,6 +105,37 @@ interface PlatformIntegrations {
      */
     suspend fun openWhatsAppChat(number: String, prefilledText: String): Boolean
 
+    /**
+     * Launches the application named by [app] (`whatsapp`, `maps`, `calendar`,
+     * `phone`, `messages`, `mail`) at its own front door.
+     *
+     * No payload crosses this boundary, so there is nothing for the user to
+     * review and nothing to read back: true only when the platform accepted the
+     * launch, and the step settles `UNVERIFIABLE` — the app being open is the
+     * whole claim.
+     */
+    suspend fun openApp(app: String): Boolean = false
+
+    /**
+     * Opens the system SMS composer with [recipient] and [message] ready.
+     *
+     * Prepare-and-hand-off exactly as [openWhatsAppChat]: the user reviews and
+     * presses send, and whether they did is never observable here. True when the
+     * platform presented the composer.
+     */
+    suspend fun composeSms(recipient: String, message: String): Boolean = false
+
+    /**
+     * Opens the system mail composer with [to], [subject] and [body] ready.
+     *
+     * One recipient, because a card that names the first address while
+     * composing to a list would be showing something other than what it sends.
+     * The text is composed verbatim and encoded by the platform layer so it
+     * cannot become additional headers. True when the composer was presented;
+     * no send is ever read back.
+     */
+    suspend fun composeEmail(to: String, subject: String, body: String): Boolean = false
+
     suspend fun isTargetAppInstalled(target: TargetApp): Boolean
 
     suspend fun isPermissionGranted(permission: PlatformPermission): Boolean
@@ -112,11 +143,18 @@ interface PlatformIntegrations {
     /**
      * Asks the operating system for [permission] at the moment a tool first
      * needs it (ADR 0005) — never at startup and never as a side effect of
-     * enabling the assistant. True only when the permission is held by the
-     * time the call returns; a platform that shows an asynchronous dialog
-     * answers false, and the tool reports `PERMISSION_DENIED` honestly rather
-     * than waiting on the user. An OS permission is never a substitute for a
-     * Grant, and requesting one creates no Grant.
+     * enabling the assistant.
+     *
+     * The call answers when the user's answer is known. Android shows the system
+     * dialog and suspends until its result arrives (or the screen is destroyed,
+     * which is a denial rather than a lie); iOS awaits the framework's own
+     * completion. True only when the permission is held by the time the call
+     * returns. A platform that cannot show a dialog for [permission] answers
+     * false at once, and the tool reports `PERMISSION_DENIED` naming that reason
+     * — never a silent retry and never a guessed grant.
+     *
+     * An OS permission is never a substitute for a Grant, and requesting one
+     * creates no Grant.
      */
     suspend fun requestPermission(permission: PlatformPermission): Boolean
 
@@ -131,6 +169,7 @@ data class ContactCandidate(
     val displayName: String,
     val phoneNumbers: List<String> = emptyList(),
     val postalAddress: String? = null,
+    val emailAddresses: List<String> = emptyList(),
 )
 
 data class CalendarEventRef(val id: String)
@@ -170,6 +209,9 @@ object AbsentPlatformIntegrations : PlatformIntegrations {
     override suspend fun openMapsNavigation(destination: String): Boolean = false
     override suspend fun openDialer(number: String, placeCall: Boolean): Boolean = false
     override suspend fun openWhatsAppChat(number: String, prefilledText: String): Boolean = false
+    override suspend fun openApp(app: String): Boolean = false
+    override suspend fun composeSms(recipient: String, message: String): Boolean = false
+    override suspend fun composeEmail(to: String, subject: String, body: String): Boolean = false
     override suspend fun isTargetAppInstalled(target: TargetApp): Boolean = false
     override suspend fun isPermissionGranted(permission: PlatformPermission): Boolean = false
     override suspend fun requestPermission(permission: PlatformPermission): Boolean = false
